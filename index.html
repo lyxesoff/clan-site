@@ -1168,10 +1168,7 @@
                     <div class="stat-num">TOP</div>
                     <div>Сыгранный состав</div>
                 </div>
-                <div class="stat-card">
-                    <div class="stat-num">@TimoshckAa</div>
-                    <div>Связь с админом</div>
-                </div>
+
             </div>
         </section>
 
@@ -1396,7 +1393,6 @@
             <div class="join-banner">
                 <h3>📩 КАК ВСТУПИТЬ В КЛАН 📩</h3>
                 <div class="join-links">
-                    <a href="https://t.me/TimoshckAa" target="_blank" class="tg-link-btn">✈️ Написать админу в ТГ: @TimoshckAa</a>
                     <a href="https://t.me/GiftPulseCheckBot" target="_blank" class="tg-link-btn" style="background: #7c3aed;">🤖 Подать заявку через TG BOT</a>
                     <button class="btn-primary" style="padding: 12px 24px; font-size: 0.95rem;" onclick="switchTab('apply')">🌐 Оставить заявку на сайте</button>
                 </div>
@@ -2652,6 +2648,23 @@
             box.scrollTop = box.scrollHeight;
         }
 
+        async function insertDirectMessageSafe(toUserId, text) {
+            let res = await supabaseClient.from("direct_messages").insert({
+                sender_id: currentUser.id,
+                recipient_id: toUserId,
+                receiver_id: toUserId,
+                message: text
+            });
+            if (res.error && /receiver_id/i.test(res.error.message || "")) {
+                res = await supabaseClient.from("direct_messages").insert({
+                    sender_id: currentUser.id,
+                    recipient_id: toUserId,
+                    message: text
+                });
+            }
+            return res;
+        }
+
         async function sendHubDirectMessage(e) {
             e.preventDefault();
             if (!currentUser || !activeFriendId) return;
@@ -2659,11 +2672,7 @@
             const text = input.value.trim();
             if (!text) return;
 
-            const { error } = await supabaseClient.from("direct_messages").insert({
-                sender_id: currentUser.id,
-                recipient_id: activeFriendId,
-                message: text
-            });
+            const { error } = await insertDirectMessageSafe(activeFriendId, text);
 
             if (error) {
                 showToast(error.message || "Не удалось отправить сообщение", true);
@@ -2883,11 +2892,7 @@
             const text = input.value.trim();
             if (!text) return;
 
-            const { error } = await supabaseClient.from("direct_messages").insert({
-                sender_id: currentUser.id,
-                recipient_id: activeFriendId,
-                message: text
-            });
+            const { error } = await insertDirectMessageSafe(activeFriendId, text);
 
             if (error) {
                 showToast(error.message || "Не удалось отправить", true);
@@ -2987,7 +2992,8 @@
                     payload => {
                         if (payload && payload.new && currentUser) {
                             const m = payload.new;
-                            if (m.recipient_id === currentUser.id || m.sender_id === currentUser.id) {
+                            const toId = m.recipient_id || m.receiver_id;
+                            if (toId === currentUser.id || m.sender_id === currentUser.id) {
                                 loadDirectMessages();
                                 loadHubDirectMessages();
                             }
