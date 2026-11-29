@@ -2596,7 +2596,7 @@
         function initGlobalTradeNotifications() {
             if (globalTradeNotifyChannel) return;
             globalTradeNotifyChannel = supabaseClient.channel("clan-trade-global-invites", {
-                config: { broadcast: { self: false } }
+                config: { broadcast: { self: false, ack: true } }
             });
             globalTradeNotifyChannel
                 .on("broadcast", { event: "trade_invite" }, payload => {
@@ -2622,11 +2622,15 @@
                 status: "incoming_pending",
                 myAccepted: false,
                 partnerAccepted: false,
+                myFinalConfirmed: false,
+                partnerFinalConfirmed: false,
                 partnerWc: 0,
                 partnerItems: []
             };
             myTradeSelectedIds = new Set();
             myTradeWcOffer = 0;
+            const myWcInp = document.getElementById("tradeMyWcInput");
+            if (myWcInp) myWcInp.value = "0";
             renderTradePlayerSelect();
             const sel = document.getElementById("tradeTargetSelect");
             if (sel) sel.value = fromId;
@@ -2635,6 +2639,7 @@
             toggleModal("tradeModal", true);
             showToast(`Входящий трейд от ${fromName}!`);
         }
+
         let activeTradeSession = null;
         let myTradeSelectedIds = new Set();
         let myTradeWcOffer = 0;
@@ -2649,7 +2654,7 @@
                 tradeChannel = null;
             }
             tradeChannel = supabaseClient.channel(roomName, {
-                config: { broadcast: { self: false } }
+                config: { broadcast: { self: false, ack: true } }
             });
 
             tradeChannel
@@ -2664,6 +2669,8 @@
                         status: "incoming_pending",
                         myAccepted: false,
                         partnerAccepted: false,
+                        myFinalConfirmed: false,
+                        partnerFinalConfirmed: false,
                         partnerWc: 0,
                         partnerItems: []
                     };
@@ -2682,6 +2689,8 @@
                             status: "active",
                             myAccepted: false,
                             partnerAccepted: false,
+                            myFinalConfirmed: false,
+                            partnerFinalConfirmed: false,
                             partnerWc: 0,
                             partnerItems: []
                         };
@@ -2689,6 +2698,9 @@
                     activeTradeSession.status = "active";
                     activeTradeSession.partnerAccepted = false;
                     activeTradeSession.myAccepted = false;
+                    activeTradeSession.myFinalConfirmed = false;
+                    activeTradeSession.partnerFinalConfirmed = false;
+                    renderTradeIncomingBanner();
                     showToast(`${activeTradeSession.partnerName} принял трейд!`);
                     renderTradeSessionUI();
                     broadcastMyTradeState();
@@ -2711,22 +2723,37 @@
                             status: "active",
                             myAccepted: false,
                             partnerAccepted: false,
+                            myFinalConfirmed: false,
+                            partnerFinalConfirmed: false,
                             partnerWc: 0,
                             partnerItems: []
                         };
                     }
+                    activeTradeSession.status = "active";
                     activeTradeSession.partnerWc = Math.max(0, Math.floor(Number(msg.wc) || 0));
                     activeTradeSession.partnerItems = Array.isArray(msg.items) ? msg.items : [];
                     activeTradeSession.partnerAccepted = Boolean(msg.accepted);
+                    activeTradeSession.partnerFinalConfirmed = Boolean(msg.finalConfirmed);
                     renderTradeSessionUI();
                 })
-                .on("broadcast", { event: "trade_confirm_toggle" }, payload => {
+                .on("broadcast", { event: "trade_final_press" }, payload => {
                     const msg = payload.payload;
-                    if (!msg || !currentUser || msg.toId !== currentUser.id || !activeTradeSession) return;
-                    activeTradeSession.partnerAccepted = Boolean(msg.accepted);
-                    activeTradeSession.partnerWc = Math.max(0, Math.floor(Number(msg.wc) || 0));
-                    activeTradeSession.partnerItems = Array.isArray(msg.items) ? msg.items : activeTradeSession.partnerItems;
+                    if (!msg || !currentUser || msg.toId !== currentUser.id) return;
+                    if (!activeTradeSession) return;
+                    activeTradeSession.partnerFinalConfirmed = true;
+                    if (typeof msg.wc !== "undefined") {
+                        activeTradeSession.partnerWc = Math.max(0, Math.floor(Number(msg.wc) || 0));
+                    }
+                    if (Array.isArray(msg.items)) {
+                        activeTradeSession.partnerItems = msg.items;
+                    }
                     renderTradeSessionUI();
+                    checkAndRunAtomicExchange();
+                })
+                .on("broadcast", { event: "trade_cancel_complete" }, payload => {
+                    const msg = payload.payload;
+                    if (!msg || !currentUser || msg.toId !== currentUser.id) return;
+                    resetTradeSession("Трейд отменён вторым игроком.");
                 })
                 .subscribe();
         }
@@ -2738,8 +2765,15 @@
             }
             myTradeSelectedIds = new Set();
             myTradeWcOffer = 0;
-            document.getElementById("tradeMyWcInput").value = "0";
+            const myWcInp = document.getElementById("tradeMyWcInput");
+            if (myWcInp) myWcInp.value = "0";
             renderTradePlayerSelect();
+            if (activeTradeSession && activeTradeSession.partnerId) {
+                const sel = document.getElementById("tradeTargetSelect");
+                if (sel) sel.value = activeTradeSession.partnerId;
+                subscribeTradeChannel(getTradeRoomName(currentUser.id, activeTradeSession.partnerId));
+                renderTradeIncomingBanner();
+            }
             renderTradeSessionUI();
             toggleModal("tradeModal", true);
         }
@@ -2796,6 +2830,8 @@
                     status: "draft",
                     myAccepted: false,
                     partnerAccepted: false,
+                    myFinalConfirmed: false,
+                    partnerFinalConfirmed: false,
                     partnerWc: 0,
                     partnerItems: []
                 };
@@ -2821,6 +2857,8 @@
                 status: "waiting_accept",
                 myAccepted: false,
                 partnerAccepted: false,
+                myFinalConfirmed: false,
+                partnerFinalConfirmed: false,
                 partnerWc: 0,
                 partnerItems: []
             };
@@ -2844,7 +2882,6 @@
                     payload: invitePayload
                 });
             }
-            // Send a visible "Посмотреть трейд" message in chat for the partner
             try {
                 await supabaseClient.from("chat_messages").insert({
                     user_id: currentUser.id,
@@ -2885,6 +2922,8 @@
             activeTradeSession.status = "active";
             activeTradeSession.myAccepted = false;
             activeTradeSession.partnerAccepted = false;
+            activeTradeSession.myFinalConfirmed = false;
+            activeTradeSession.partnerFinalConfirmed = false;
             renderTradeIncomingBanner();
             renderTradeSessionUI();
 
@@ -2928,6 +2967,8 @@
             if (activeTradeSession) {
                 activeTradeSession.myAccepted = false;
                 activeTradeSession.partnerAccepted = false;
+                activeTradeSession.myFinalConfirmed = false;
+                activeTradeSession.partnerFinalConfirmed = false;
             }
             renderTradeSessionUI();
             broadcastMyTradeState();
@@ -2946,6 +2987,8 @@
             if (activeTradeSession) {
                 activeTradeSession.myAccepted = false;
                 activeTradeSession.partnerAccepted = false;
+                activeTradeSession.myFinalConfirmed = false;
+                activeTradeSession.partnerFinalConfirmed = false;
             }
             renderTradeSessionUI();
             broadcastMyTradeState();
@@ -2953,7 +2996,9 @@
         }
 
         async function broadcastMyTradeState() {
-            if (!activeTradeSession || !currentUser || !tradeChannel) return;
+            if (!activeTradeSession || !currentUser) return;
+            const roomName = activeTradeSession.room || getTradeRoomName(currentUser.id, activeTradeSession.partnerId);
+            if (!tradeChannel) subscribeTradeChannel(roomName);
             const items = getSelectedTradeInventoryItems();
             await tradeChannel.send({
                 type: "broadcast",
@@ -2964,7 +3009,8 @@
                     toId: activeTradeSession.partnerId,
                     wc: myTradeWcOffer,
                     items,
-                    accepted: Boolean(activeTradeSession.myAccepted)
+                    accepted: Boolean(activeTradeSession.myAccepted),
+                    finalConfirmed: Boolean(activeTradeSession.myFinalConfirmed)
                 }
             });
         }
@@ -2992,6 +3038,8 @@
                     status: "active",
                     myAccepted: false,
                     partnerAccepted: false,
+                    myFinalConfirmed: false,
+                    partnerFinalConfirmed: false,
                     partnerWc: 0,
                     partnerItems: []
                 };
@@ -2999,12 +3047,18 @@
                 activeTradeSession.status = "active";
             }
             activeTradeSession.myAccepted = !activeTradeSession.myAccepted;
+            if (!activeTradeSession.myAccepted) {
+                activeTradeSession.myFinalConfirmed = false;
+            }
             renderTradeSessionUI();
             await broadcastMyTradeState();
         }
 
-        function finalizeTradeExchange() {
-            if (!activeTradeSession) return;
+        function checkAndRunAtomicExchange() {
+            if (!activeTradeSession || activeTradeSession.status !== "active") return;
+            if (!activeTradeSession.myAccepted || !activeTradeSession.partnerAccepted) return;
+            if (!activeTradeSession.myFinalConfirmed || !activeTradeSession.partnerFinalConfirmed) return;
+
             const myCurrentWc = getWcBalance();
             const sendWc = Math.min(myTradeWcOffer, myCurrentWc);
             const recvWc = Math.max(0, Math.floor(Number(activeTradeSession.partnerWc) || 0));
@@ -3031,7 +3085,7 @@
             resetTradeSession("Обмен успешно завершён! Можете начать новый трейд.");
         }
 
-        function executeTradeIfBothReady() {
+        async function executeTradeIfBothReady() {
             if (!currentUser) {
                 toggleModal("authModal", true);
                 return;
@@ -3045,10 +3099,32 @@
                 return;
             }
             if (!activeTradeSession.partnerAccepted) {
-                showToast("Обмен невозможен: второй игрок ещё не нажал «Вы готовы к обмену»", true);
+                showToast("Второй игрок ещё не нажал «Вы готовы к обмену»", true);
                 return;
             }
-            finalizeTradeExchange();
+
+            activeTradeSession.myFinalConfirmed = true;
+            renderTradeSessionUI();
+
+            const roomName = activeTradeSession.room || getTradeRoomName(currentUser.id, activeTradeSession.partnerId);
+            if (!tradeChannel) subscribeTradeChannel(roomName);
+            await tradeChannel.send({
+                type: "broadcast",
+                event: "trade_final_press",
+                payload: {
+                    fromId: currentUser.id,
+                    toId: activeTradeSession.partnerId,
+                    wc: myTradeWcOffer,
+                    items: getSelectedTradeInventoryItems()
+                }
+            });
+
+            if (!activeTradeSession.partnerFinalConfirmed) {
+                showToast("Вы нажали «Принять обмен». Ждём нажатия «Принять обмен» от второго игрока!");
+                return;
+            }
+
+            checkAndRunAtomicExchange();
         }
 
         function renderTradeSessionUI() {
@@ -3126,9 +3202,9 @@
             if (partnerNameEl) partnerNameEl.textContent = activeTradeSession.partnerName || "Партнёр";
             if (partnerWcEl) partnerWcEl.textContent = String(activeTradeSession.partnerWc || 0);
             if (partnerReadyEl) {
-                partnerReadyEl.textContent = activeTradeSession.partnerAccepted
-                    ? `✅ ${activeTradeSession.partnerName}: готов к обмену`
-                    : `⏳ ${activeTradeSession.partnerName}: не готов к обмену`;
+                const rText = activeTradeSession.partnerAccepted ? "готов к обмену" : "не готов к обмену";
+                const pText = activeTradeSession.partnerFinalConfirmed ? " • нажал «Принять обмен»" : "";
+                partnerReadyEl.textContent = `${activeTradeSession.partnerAccepted ? "✅" : "⏳"} ${activeTradeSession.partnerName}: ${rText}${pText}`;
             }
 
             if (partnerItemsEl) {
@@ -3163,14 +3239,20 @@
             const bothReady = Boolean(activeTradeSession.myAccepted && activeTradeSession.partnerAccepted);
             if (finalBtn) {
                 finalBtn.style.opacity = bothReady ? "1" : "0.55";
-                finalBtn.textContent = bothReady ? "Принять обмен (оба готовы)" : "Принять обмен";
+                if (activeTradeSession.myFinalConfirmed && !activeTradeSession.partnerFinalConfirmed) {
+                    finalBtn.textContent = "Принято вами — ждём второго игрока...";
+                } else if (bothReady) {
+                    finalBtn.textContent = "Принять обмен (оба готовы)";
+                } else {
+                    finalBtn.textContent = "Принять обмен";
+                }
             }
 
             if (statusText) {
                 if (activeTradeSession.status === "waiting_accept") {
                     statusText.textContent = `⏳ Ожидаем, пока ${activeTradeSession.partnerName} примет трейд...`;
                 } else if (activeTradeSession.status === "active") {
-                    statusText.textContent = `Трейд с ${activeTradeSession.partnerName} — положите предметы/WC, нажмите «Вы готовы к обмену» и «Принять обмен».`;
+                    statusText.textContent = `Трейд с ${activeTradeSession.partnerName}: оба должны нажать «Вы готовы к обмену» и «Принять обмен».`;
                 }
             }
         }
