@@ -2995,7 +2995,7 @@
                     partnerWc: 0,
                     partnerItems: []
                 };
-            } else {
+            } else if (activeTradeSession.status !== "active") {
                 activeTradeSession.status = "active";
             }
             activeTradeSession.myAccepted = !activeTradeSession.myAccepted;
@@ -3036,27 +3036,17 @@
                 toggleModal("authModal", true);
                 return;
             }
-            if (!activeTradeSession) {
-                const sel = document.getElementById("tradeTargetSelect");
-                const targetId = sel ? sel.value : "";
-                if (!targetId) {
-                    showToast("Выберите игрока для трейда", true);
-                    return;
-                }
-                const prof = profilesCache[targetId] || { username: "Игрок" };
-                activeTradeSession = {
-                    room: getTradeRoomName(currentUser.id, targetId),
-                    initiatorId: currentUser.id,
-                    partnerId: targetId,
-                    partnerName: prof.username || "Игрок",
-                    status: "active",
-                    myAccepted: true,
-                    partnerAccepted: false,
-                    partnerWc: 0,
-                    partnerItems: []
-                };
-            } else if (!activeTradeSession.myAccepted) {
-                activeTradeSession.myAccepted = true;
+            if (!activeTradeSession || activeTradeSession.status !== "active") {
+                showToast("Сначала начните и примите трейд с игроком", true);
+                return;
+            }
+            if (!activeTradeSession.myAccepted) {
+                showToast("Сначала нажмите «Вы готовы к обмену»", true);
+                return;
+            }
+            if (!activeTradeSession.partnerAccepted) {
+                showToast("Обмен невозможен: второй игрок ещё не нажал «Вы готовы к обмену»", true);
+                return;
             }
             finalizeTradeExchange();
         }
@@ -3170,10 +3160,10 @@
                     : "linear-gradient(180deg,#65a30d,#4d7c0f)";
             }
 
-            const readyToAccept = Boolean(activeTradeSession.myAccepted);
+            const bothReady = Boolean(activeTradeSession.myAccepted && activeTradeSession.partnerAccepted);
             if (finalBtn) {
-                finalBtn.style.opacity = readyToAccept ? "1" : "0.82";
-                finalBtn.textContent = "Принять обмен";
+                finalBtn.style.opacity = bothReady ? "1" : "0.55";
+                finalBtn.textContent = bothReady ? "Принять обмен (оба готовы)" : "Принять обмен";
             }
 
             if (statusText) {
