@@ -8,6 +8,7 @@
     <link rel="shortcut icon" type="image/jpeg" href="favicon.jpg?v=2">
     <link rel="apple-touch-icon" href="favicon.jpg?v=2">
     <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <style>
         :root {
             --bg-dark: #090a0f;
@@ -16,6 +17,8 @@
             --accent-glow: rgba(124, 58, 237, 0.5);
             --accent-2: #06b6d4;
             --danger: #ef4444;
+            --success: #10b981;
+            --warning: #f59e0b;
             --text-main: #f8fafc;
             --text-muted: #94a3b8;
             --border: rgba(255, 255, 255, 0.08);
@@ -244,6 +247,23 @@
             border: 1px solid var(--border);
             font-weight: 600;
             font-size: 0.88rem;
+        }
+
+        .verify-pill {
+            font-size: 0.72rem;
+            padding: 2px 8px;
+            border-radius: 999px;
+            font-weight: 700;
+        }
+
+        .verify-ok {
+            background: rgba(16, 185, 129, 0.18);
+            color: #34d399;
+        }
+
+        .verify-no {
+            background: rgba(245, 158, 11, 0.18);
+            color: #fbbf24;
         }
 
         .logout-btn {
@@ -575,6 +595,85 @@
             box-shadow: 0 0 15px rgba(124, 58, 237, 0.25);
         }
 
+        /* Чат */
+        .chat-box {
+            background: var(--card-bg);
+            border: 1px solid var(--border);
+            border-radius: 22px;
+            padding: 24px;
+            backdrop-filter: blur(12px);
+        }
+
+        .chat-notice {
+            background: rgba(245, 158, 11, 0.12);
+            border: 1px solid rgba(245, 158, 11, 0.4);
+            color: #fde68a;
+            padding: 16px 20px;
+            border-radius: 14px;
+            margin-bottom: 18px;
+            font-size: 0.92rem;
+            line-height: 1.5;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 12px;
+        }
+
+        .chat-messages {
+            height: 410px;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            padding: 14px;
+            background: rgba(9, 10, 15, 0.65);
+            border: 1px solid var(--border);
+            border-radius: 14px;
+            margin-bottom: 16px;
+        }
+
+        .chat-msg {
+            background: rgba(255, 255, 255, 0.03);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 10px 14px;
+        }
+
+        .chat-msg-head {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 4px;
+            font-size: 0.82rem;
+        }
+
+        .chat-msg-author {
+            font-weight: 800;
+            color: var(--accent-2);
+        }
+
+        .chat-msg-time {
+            color: #64748b;
+            font-size: 0.75rem;
+        }
+
+        .chat-msg-text {
+            font-size: 0.92rem;
+            color: #e2e8f0;
+            word-break: break-word;
+            white-space: pre-wrap;
+        }
+
+        .chat-form {
+            display: flex;
+            gap: 10px;
+        }
+
+        .chat-form input {
+            flex: 1;
+        }
+
         .modal-overlay {
             position: fixed;
             inset: 0;
@@ -601,8 +700,8 @@
             border: 1px solid var(--accent);
             border-radius: 20px;
             padding: 30px;
-            width: 90%;
-            max-width: 400px;
+            width: 92%;
+            max-width: 430px;
             position: relative;
             box-shadow: 0 0 40px rgba(124, 58, 237, 0.35);
         }
@@ -616,6 +715,54 @@
             color: var(--text-muted);
             font-size: 1.5rem;
             cursor: pointer;
+        }
+
+        .auth-tabs {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 8px;
+            margin-bottom: 18px;
+        }
+
+        .auth-tab-btn {
+            padding: 9px;
+            border-radius: 10px;
+            border: 1px solid var(--border);
+            background: rgba(255, 255, 255, 0.04);
+            color: var(--text-muted);
+            font-weight: 700;
+            cursor: pointer;
+            transition: 0.2s;
+        }
+
+        .auth-tab-btn.active {
+            background: rgba(124, 58, 237, 0.25);
+            border-color: var(--accent);
+            color: #fff;
+        }
+
+        .form-error {
+            display: none;
+            background: rgba(239, 68, 68, 0.14);
+            border: 1px solid rgba(239, 68, 68, 0.45);
+            color: #fca5a5;
+            padding: 10px 12px;
+            border-radius: 10px;
+            font-size: 0.83rem;
+            margin-bottom: 14px;
+            line-height: 1.4;
+        }
+
+        .form-info {
+            display: none;
+            background: rgba(16, 185, 129, 0.14);
+            border: 1px solid rgba(16, 185, 129, 0.45);
+            color: #6ee7b7;
+            padding: 10px 12px;
+            border-radius: 10px;
+            font-size: 0.83rem;
+            margin-bottom: 14px;
+            line-height: 1.45;
         }
 
         .toast {
@@ -655,6 +802,7 @@
         <nav>
             <button class="nav-btn active" onclick="switchTab('home', this)">Главная</button>
             <button class="nav-btn" onclick="switchTab('news', this)">Новости</button>
+            <button class="nav-btn" onclick="switchTab('chat', this)">Чат</button>
             <button class="nav-btn" onclick="switchTab('rules', this)">Устав и Правила</button>
             <button class="nav-btn" onclick="switchTab('apply', this)">Заявка в клан</button>
             <a href="https://discord.gg/UvTQsuUcxz" target="_blank" rel="noopener noreferrer" class="nav-social-btn nav-discord">DISCORD</a>
@@ -664,6 +812,7 @@
             <button class="btn-primary" id="openAuthBtn" onclick="toggleModal('authModal', true)">Регистрация / Вход</button>
             <div class="user-badge" id="userBadge">
                 <span>👤 <b id="displayUsername">Player</b></span>
+                <span id="verifyStatusBadge" class="verify-pill verify-no">Не подтверждена</span>
                 <button class="logout-btn" onclick="logout()" title="Выйти">✕</button>
             </div>
         </div>
@@ -674,9 +823,10 @@
         <section id="home" class="tab-content active">
             <div class="hero">
                 <h1>ЖЕСТКАЯ ДИСЦИПЛИНА И <span>ДОМИНАЦИЯ</span></h1>
-                <p>Официальный портал клана. Изучай устав, следи за новостями вайпов и рейдов, подавай заявку в основной состав.</p>
+                <p>Официальный портал клана. Изучай устав, следи за новостями вайпов и рейдов, общайся в клановом чате и подавай заявку в основной состав.</p>
                 <div style="display: flex; gap: 14px; justify-content: center; flex-wrap: wrap;">
                     <button class="btn-primary" style="font-size: 1rem; padding: 14px 30px;" onclick="switchTab('apply')">Подать заявку 🚀</button>
+                    <button class="btn-secondary" style="font-size: 1rem; padding: 14px 26px;" onclick="switchTab('chat')">Открыть чат 💬</button>
                     <button class="btn-secondary" style="font-size: 1rem; padding: 14px 26px;" onclick="switchTab('rules')">Читать устав 📜</button>
                 </div>
             </div>
@@ -710,6 +860,33 @@
 
             <div class="news-grid" id="newsContainer">
                 <p style="color: var(--text-muted);">Загрузка новостей...</p>
+            </div>
+        </section>
+
+        <!-- ЧАТ -->
+        <section id="chat" class="tab-content">
+            <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; margin-bottom: 20px;">
+                <h2 class="section-title" style="margin-bottom: 0;">💬 Чат клана</h2>
+                <button class="btn-secondary" onclick="loadChatMessages()">🔄 Обновить чат</button>
+            </div>
+
+            <div class="chat-box">
+                <div class="chat-notice" id="chatAccessNotice">
+                    <span id="chatAccessText">Чтобы писать в чат, войдите в аккаунт и подтвердите почту по ссылке из письма.</span>
+                    <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+                        <button class="btn-primary" id="chatAuthBtn" onclick="toggleModal('authModal', true)">Войти / Регистрация</button>
+                        <button class="btn-secondary" id="resendVerifyBtn" style="display: none;" onclick="resendVerificationEmail()">✉️ Отправить письмо ещё раз</button>
+                    </div>
+                </div>
+
+                <div class="chat-messages" id="chatMessages">
+                    <p style="color: var(--text-muted); font-size: 0.9rem;">Загрузка сообщений...</p>
+                </div>
+
+                <form class="chat-form" onsubmit="sendChatMessage(event)">
+                    <input type="text" id="chatInput" maxlength="500" placeholder="Напишите сообщение..." disabled required>
+                    <button type="submit" id="chatSendBtn" class="btn-primary" disabled>Отправить</button>
+                </form>
             </div>
         </section>
 
@@ -850,29 +1027,53 @@
         </section>
     </main>
 
-    <!-- Модальное окно регистрации -->
+    <!-- Модальное окно регистрации и входа -->
     <div class="modal-overlay" id="authModal">
         <div class="modal-card">
             <button class="close-modal" onclick="toggleModal('authModal', false)">×</button>
-            <h2 style="margin-bottom: 8px;">Аккаунт бойца</h2>
-            <p style="color: var(--text-muted); font-size: 0.85rem; margin-bottom: 20px;">Зарегистрируйся или войди — данные сохраняются в базу клана.</p>
-            <form onsubmit="handleAuth(event)">
+            <h2 style="margin-bottom: 6px;">Аккаунт бойца</h2>
+            <p style="color: var(--text-muted); font-size: 0.84rem; margin-bottom: 16px;">Пароль — минимум 8 символов. После регистрации подтвердите почту по письму.</p>
+
+            <div class="auth-tabs">
+                <button type="button" class="auth-tab-btn active" id="tabRegisterBtn" onclick="setAuthMode('register')">Регистрация</button>
+                <button type="button" class="auth-tab-btn" id="tabLoginBtn" onclick="setAuthMode('login')">Вход</button>
+            </div>
+
+            <div class="form-error" id="authErrorBox"></div>
+            <div class="form-info" id="authInfoBox"></div>
+
+            <!-- Форма регистрации -->
+            <form id="registerForm" onsubmit="handleRegister(event)">
                 <div class="input-group">
-                    <label>Тип действия</label>
-                    <select id="authMethod">
-                        <option value="Регистрация">🆕 Регистрация нового аккаунта</option>
-                        <option value="Вход">🔑 Вход в существующий</option>
-                    </select>
+                    <label>Никнейм</label>
+                    <input type="text" id="regUsername" minlength="2" maxlength="32" placeholder="Например: ShadowHunter" required>
                 </div>
                 <div class="input-group">
-                    <label>Логин / Игровой ник</label>
-                    <input type="text" id="authLogin" placeholder="Введи ник..." required>
+                    <label>Почта (Email)</label>
+                    <input type="email" id="regEmail" placeholder="name@example.com" required>
+                </div>
+                <div class="input-group">
+                    <label>Пароль (минимум 8 символов)</label>
+                    <input type="password" id="regPassword" minlength="8" placeholder="Минимум 8 символов" required>
+                </div>
+                <div class="input-group">
+                    <label>Повторите пароль</label>
+                    <input type="password" id="regPasswordConfirm" minlength="8" placeholder="Повторите пароль" required>
+                </div>
+                <button type="submit" id="regSubmitBtn" class="btn-primary" style="width: 100%; padding: 12px;">Зарегистрироваться</button>
+            </form>
+
+            <!-- Форма входа -->
+            <form id="loginForm" style="display: none;" onsubmit="handleLogin(event)">
+                <div class="input-group">
+                    <label>Почта (Email)</label>
+                    <input type="email" id="loginEmail" placeholder="name@example.com" required>
                 </div>
                 <div class="input-group">
                     <label>Пароль</label>
-                    <input type="password" id="authPass" placeholder="••••••••" required>
+                    <input type="password" id="loginPassword" minlength="8" placeholder="••••••••" required>
                 </div>
-                <button type="submit" id="authSubmitBtn" class="btn-primary" style="width: 100%; padding: 12px;">Продолжить</button>
+                <button type="submit" id="loginSubmitBtn" class="btn-primary" style="width: 100%; padding: 12px;">Войти</button>
             </form>
         </div>
     </div>
@@ -880,53 +1081,366 @@
     <div class="toast" id="toast">Успешно!</div>
 
     <script>
-        (function() {
-            document.addEventListener('contextmenu', e => e.preventDefault());
-            document.addEventListener('keydown', e => {
-                const key = e.key ? e.key.toUpperCase() : '';
-                if (
-                    e.key === 'F12' ||
-                    (e.ctrlKey && e.shiftKey && ['I', 'J', 'C', 'K'].includes(key)) ||
-                    (e.ctrlKey && ['U', 'S', 'P'].includes(key)) ||
-                    (e.metaKey && e.altKey && ['I', 'J', 'C', 'U'].includes(key))
-                ) {
-                    e.preventDefault();
-                    e.stopPropagation();
-                    return false;
-                }
-            }, true);
-
-            let devtoolsTriggered = false;
-            function blockDevTools() {
-                if (devtoolsTriggered) return;
-                devtoolsTriggered = true;
-                document.body.innerHTML = `
-                    <div style="height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;background:#090a0f;color:#ef4444;font-family:sans-serif;text-align:center;padding:20px;">
-                        <h1 style="font-size:2rem;margin-bottom:10px;">⛔ ДОСТУП К ИСХОДНОМУ КОДУ ЗАБЛОКИРОВАН</h1>
-                        <p style="color:#94a3b8;">Закройте инструменты разработчика и обновите страницу.</p>
-                    </div>
-                `;
-            }
-
-            setInterval(() => {
-                const widthDiff = window.outerWidth - window.innerWidth > 170;
-                const heightDiff = window.outerHeight - window.innerHeight > 170;
-                if (widthDiff || heightDiff) {
-                    blockDevTools();
-                }
-                const start = performance.now();
-                debugger;
-                if (performance.now() - start > 120) {
-                    blockDevTools();
-                }
-            }, 1500);
-        })();
+        const SUPABASE_URL = "https://snwwvxdspzjgvdqtrnql.supabase.co";
+        const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_gKLEwaEhSOD3jlTGU_kWOg_W0P0D6AY";
+        const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
 
         const GOOGLE_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbz5zKHdxuVaH3_hX_zGeMps3UYBTmq4gQX3Lizil0_OHGyPDbo1jRB_a5zbip58bsQrCw/exec";
         const APPLY_COOLDOWN_MS = 60 * 60 * 1000;
         let cooldownTimerInterval = null;
         let clientIdentityKey = "clan_cd_default";
         let clientIP = "unknown";
+
+        let currentUser = null;
+        let chatChannel = null;
+
+        function setAuthMessage(errorText = "", infoText = "") {
+            const errBox = document.getElementById("authErrorBox");
+            const infoBox = document.getElementById("authInfoBox");
+            if (errorText) {
+                errBox.textContent = errorText;
+                errBox.style.display = "block";
+            } else {
+                errBox.textContent = "";
+                errBox.style.display = "none";
+            }
+
+            if (infoText) {
+                infoBox.textContent = infoText;
+                infoBox.style.display = "block";
+            } else {
+                infoBox.textContent = "";
+                infoBox.style.display = "none";
+            }
+        }
+
+        function setAuthMode(mode) {
+            const regForm = document.getElementById("registerForm");
+            const loginForm = document.getElementById("loginForm");
+            const regTab = document.getElementById("tabRegisterBtn");
+            const loginTab = document.getElementById("tabLoginBtn");
+            setAuthMessage("", "");
+
+            if (mode === "login") {
+                regForm.style.display = "none";
+                loginForm.style.display = "block";
+                loginTab.classList.add("active");
+                regTab.classList.remove("active");
+            } else {
+                loginForm.style.display = "none";
+                regForm.style.display = "block";
+                regTab.classList.add("active");
+                loginTab.classList.remove("active");
+            }
+        }
+
+        function getUserNickname(user) {
+            if (!user) return "";
+            const metaNick = user.user_metadata && user.user_metadata.username;
+            if (metaNick && String(metaNick).trim()) return String(metaNick).trim();
+            return (user.email || "Боец").split("@")[0];
+        }
+
+        function isEmailVerified(user) {
+            return Boolean(user && user.email_confirmed_at);
+        }
+
+        async function handleRegister(e) {
+            e.preventDefault();
+            setAuthMessage("", "");
+
+            const username = document.getElementById("regUsername").value.trim();
+            const email = document.getElementById("regEmail").value.trim();
+            const password = document.getElementById("regPassword").value;
+            const passwordConfirm = document.getElementById("regPasswordConfirm").value;
+            const btn = document.getElementById("regSubmitBtn");
+
+            if (username.length < 2) {
+                setAuthMessage("Никнейм должен содержать минимум 2 символа.");
+                return;
+            }
+            if (password.length < 8) {
+                setAuthMessage("Пароль должен быть не менее 8 символов.");
+                return;
+            }
+            if (password !== passwordConfirm) {
+                setAuthMessage("Пароли не совпадают. Проверьте оба поля.");
+                return;
+            }
+
+            btn.disabled = true;
+            btn.textContent = "Регистрация...";
+
+            try {
+                const { data, error } = await supabaseClient.auth.signUp({
+                    email,
+                    password,
+                    options: {
+                        data: { username },
+                        emailRedirectTo: "https://mywolfclan.online/"
+                    }
+                });
+
+                if (error) {
+                    setAuthMessage(error.message || "Ошибка регистрации.");
+                } else {
+                    setAuthMessage(
+                        "",
+                        `Аккаунт создан! Письмо с подтверждением отправлено на ${email}. Перейдите по ссылке в письме (проверьте также «Спам»), а затем войдите.`
+                    );
+                    e.target.reset();
+                }
+            } catch (err) {
+                setAuthMessage("Не удалось связаться с сервером авторизации.");
+            } finally {
+                btn.disabled = false;
+                btn.textContent = "Зарегистрироваться";
+            }
+        }
+
+        async function handleLogin(e) {
+            e.preventDefault();
+            setAuthMessage("", "");
+
+            const email = document.getElementById("loginEmail").value.trim();
+            const password = document.getElementById("loginPassword").value;
+            const btn = document.getElementById("loginSubmitBtn");
+
+            if (password.length < 8) {
+                setAuthMessage("Пароль должен быть не менее 8 символов.");
+                return;
+            }
+
+            btn.disabled = true;
+            btn.textContent = "Вход...";
+
+            try {
+                const { data, error } = await supabaseClient.auth.signInWithPassword({
+                    email,
+                    password
+                });
+
+                if (error) {
+                    setAuthMessage(error.message || "Неверная почта или пароль.");
+                } else {
+                    currentUser = data.user;
+                    updateAuthUI();
+                    toggleModal("authModal", false);
+                    e.target.reset();
+                    if (isEmailVerified(currentUser)) {
+                        showToast(`С возвращением, ${getUserNickname(currentUser)}!`);
+                    } else {
+                        showToast("Вход выполнен. Подтвердите почту для доступа к чату!", true);
+                    }
+                }
+            } catch (err) {
+                setAuthMessage("Ошибка при входе.");
+            } finally {
+                btn.disabled = false;
+                btn.textContent = "Войти";
+            }
+        }
+
+        async function resendVerificationEmail() {
+            if (!currentUser || !currentUser.email) {
+                toggleModal("authModal", true);
+                return;
+            }
+            const { error } = await supabaseClient.auth.resend({
+                type: "signup",
+                email: currentUser.email,
+                options: { emailRedirectTo: "https://mywolfclan.online/" }
+            });
+            if (error) {
+                showToast(error.message || "Не удалось отправить письмо", true);
+            } else {
+                showToast(`Письмо отправлено повторно на ${currentUser.email}`);
+            }
+        }
+
+        async function logout() {
+            await supabaseClient.auth.signOut();
+            currentUser = null;
+            updateAuthUI();
+            showToast("Вы вышли из аккаунта");
+        }
+
+        function updateAuthUI() {
+            const authBtn = document.getElementById("openAuthBtn");
+            const userBadge = document.getElementById("userBadge");
+            const displayUsername = document.getElementById("displayUsername");
+            const verifyBadge = document.getElementById("verifyStatusBadge");
+            const appNick = document.getElementById("appNick");
+
+            const chatNotice = document.getElementById("chatAccessNotice");
+            const chatAccessText = document.getElementById("chatAccessText");
+            const chatAuthBtn = document.getElementById("chatAuthBtn");
+            const resendBtn = document.getElementById("resendVerifyBtn");
+            const chatInput = document.getElementById("chatInput");
+            const chatSendBtn = document.getElementById("chatSendBtn");
+
+            if (currentUser) {
+                const nick = getUserNickname(currentUser);
+                const verified = isEmailVerified(currentUser);
+
+                authBtn.style.display = "none";
+                userBadge.style.display = "flex";
+                displayUsername.textContent = nick;
+
+                if (verified) {
+                    verifyBadge.textContent = "Почта подтверждена";
+                    verifyBadge.className = "verify-pill verify-ok";
+                } else {
+                    verifyBadge.textContent = "Не подтверждена";
+                    verifyBadge.className = "verify-pill verify-no";
+                }
+
+                if (appNick && !appNick.value) appNick.value = nick;
+
+                if (verified) {
+                    chatNotice.style.display = "none";
+                    chatInput.disabled = false;
+                    chatSendBtn.disabled = false;
+                    chatInput.placeholder = `Написать в чат как ${nick}...`;
+                } else {
+                    chatNotice.style.display = "flex";
+                    chatAccessText.textContent = `Почта (${currentUser.email}) ещё не подтверждена. Перейдите по ссылке из письма, чтобы писать в чат.`;
+                    chatAuthBtn.style.display = "none";
+                    resendBtn.style.display = "inline-block";
+                    chatInput.disabled = true;
+                    chatSendBtn.disabled = true;
+                    chatInput.placeholder = "Подтвердите почту для отправки сообщений...";
+                }
+            } else {
+                authBtn.style.display = "block";
+                userBadge.style.display = "none";
+
+                chatNotice.style.display = "flex";
+                chatAccessText.textContent = "Чтобы писать в чат, зарегистрируйтесь или войдите и подтвердите почту.";
+                chatAuthBtn.style.display = "inline-block";
+                resendBtn.style.display = "none";
+                chatInput.disabled = true;
+                chatSendBtn.disabled = true;
+                chatInput.placeholder = "Войдите в аккаунт для отправки сообщений...";
+            }
+        }
+
+        function escapeHtml(text) {
+            const div = document.createElement("div");
+            div.textContent = text;
+            return div.innerHTML;
+        }
+
+        function formatChatTime(isoString) {
+            try {
+                const d = new Date(isoString);
+                return d.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+            } catch (e) {
+                return "";
+            }
+        }
+
+        function appendChatMessage(msg, scrollToBottom = true) {
+            const box = document.getElementById("chatMessages");
+            if (!box) return;
+
+            const emptyPlaceholder = box.querySelector("p");
+            if (emptyPlaceholder && emptyPlaceholder.textContent.includes("Сообщений пока нет")) {
+                box.innerHTML = "";
+            }
+
+            const el = document.createElement("div");
+            el.className = "chat-msg";
+            el.innerHTML = `
+                <div class="chat-msg-head">
+                    <span class="chat-msg-author">${escapeHtml(msg.username)}</span>
+                    <span class="chat-msg-time">${escapeHtml(formatChatTime(msg.created_at))}</span>
+                </div>
+                <div class="chat-msg-text">${escapeHtml(msg.message)}</div>
+            `;
+            box.appendChild(el);
+            if (scrollToBottom) {
+                box.scrollTop = box.scrollHeight;
+            }
+        }
+
+        async function loadChatMessages() {
+            const box = document.getElementById("chatMessages");
+            try {
+                const { data, error } = await supabaseClient
+                    .from("chat_messages")
+                    .select("id, username, message, created_at")
+                    .order("created_at", { ascending: true })
+                    .limit(100);
+
+                if (error) throw error;
+
+                if (!data || !data.length) {
+                    box.innerHTML = `<p style="color: var(--text-muted); font-size: 0.9rem;">Сообщений пока нет. Напишите первым!</p>`;
+                    return;
+                }
+
+                box.innerHTML = "";
+                data.forEach(m => appendChatMessage(m, false));
+                box.scrollTop = box.scrollHeight;
+            } catch (err) {
+                box.innerHTML = `<p style="color: var(--text-muted); font-size: 0.9rem;">Не удалось загрузить сообщения чата.</p>`;
+            }
+        }
+
+        function initChatRealtime() {
+            if (chatChannel) return;
+            chatChannel = supabaseClient
+                .channel("public:chat_messages")
+                .on(
+                    "postgres_changes",
+                    { event: "INSERT", schema: "public", table: "chat_messages" },
+                    payload => {
+                        if (payload && payload.new) {
+                            appendChatMessage(payload.new, true);
+                        }
+                    }
+                )
+                .subscribe();
+        }
+
+        async function sendChatMessage(e) {
+            e.preventDefault();
+            if (!currentUser || !isEmailVerified(currentUser)) {
+                showToast("Подтвердите почту, чтобы писать в чат!", true);
+                return;
+            }
+
+            const input = document.getElementById("chatInput");
+            const btn = document.getElementById("chatSendBtn");
+            const text = input.value.trim();
+            if (!text) return;
+
+            btn.disabled = true;
+            const { error } = await supabaseClient.from("chat_messages").insert({
+                user_id: currentUser.id,
+                username: getUserNickname(currentUser),
+                message: text
+            });
+
+            btn.disabled = false;
+            if (error) {
+                showToast(error.message || "Ошибка отправки сообщения", true);
+            } else {
+                input.value = "";
+            }
+        }
+
+        async function initAuthSession() {
+            const { data } = await supabaseClient.auth.getSession();
+            currentUser = data && data.session ? data.session.user : null;
+            updateAuthUI();
+
+            supabaseClient.auth.onAuthStateChange((_event, session) => {
+                currentUser = session ? session.user : null;
+                updateAuthUI();
+            });
+        }
 
         function getDeviceFingerprint() {
             try {
@@ -1097,12 +1611,20 @@
                 const targetBtn = Array.from(document.querySelectorAll('.nav-btn')).find(b => b.getAttribute('onclick').includes(tabId));
                 if (targetBtn) targetBtn.classList.add('active');
             }
+
+            if (tabId === 'chat') {
+                loadChatMessages();
+            }
         }
 
         function toggleModal(modalId, show) {
             const modal = document.getElementById(modalId);
-            if (show) modal.classList.add('open');
-            else modal.classList.remove('open');
+            if (show) {
+                setAuthMessage("", "");
+                modal.classList.add('open');
+            } else {
+                modal.classList.remove('open');
+            }
         }
 
         function showToast(text, isError = false) {
@@ -1112,55 +1634,6 @@
             toast.style.boxShadow = isError ? '0 10px 25px rgba(239, 68, 68, 0.4)' : '0 10px 25px rgba(16, 185, 129, 0.4)';
             toast.classList.add('show');
             setTimeout(() => toast.classList.remove('show'), 3500);
-        }
-
-        async function handleAuth(e) {
-            e.preventDefault();
-            const login = document.getElementById('authLogin').value.trim();
-            const method = document.getElementById('authMethod').value;
-            const btn = document.getElementById('authSubmitBtn');
-            if (!login) return;
-
-            btn.disabled = true;
-            btn.textContent = "Сохранение...";
-
-            await sendToGoogleSheet({
-                type: "register",
-                login: login,
-                method: method,
-                ip: clientIP
-            });
-
-            localStorage.setItem('clan_user', login);
-            updateAuthUI();
-            toggleModal('authModal', false);
-            btn.disabled = false;
-            btn.textContent = "Продолжить";
-            showToast(`Добро пожаловать, ${login}!`);
-        }
-
-        function logout() {
-            localStorage.removeItem('clan_user');
-            updateAuthUI();
-            showToast('Вы вышли из аккаунта');
-        }
-
-        function updateAuthUI() {
-            const user = localStorage.getItem('clan_user');
-            const authBtn = document.getElementById('openAuthBtn');
-            const userBadge = document.getElementById('userBadge');
-            const displayUsername = document.getElementById('displayUsername');
-            const appNick = document.getElementById('appNick');
-
-            if (user) {
-                authBtn.style.display = 'none';
-                userBadge.style.display = 'flex';
-                displayUsername.textContent = user;
-                if (appNick && !appNick.value) appNick.value = user;
-            } else {
-                authBtn.style.display = 'block';
-                userBadge.style.display = 'none';
-            }
         }
 
         async function submitApplication(e) {
@@ -1265,7 +1738,8 @@
         initParticles();
         animateParticles();
         loadNews();
-        updateAuthUI();
+        initAuthSession();
+        initChatRealtime();
         initClientIdentity();
     </script>
 </body>
