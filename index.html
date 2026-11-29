@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+!DOCTYPE html>
 <html lang="ru">
 <head>
     <meta charset="UTF-8">
@@ -1109,6 +1109,247 @@
             .rule-item { flex-direction: column; gap: 10px; }
             .friends-layout, .social-hub-grid { grid-template-columns: 1fr; }
         }
+    
+        .wc-pill {
+            display: none;
+            align-items: center;
+            gap: 6px;
+            background: rgba(245, 158, 11, 0.14);
+            border: 1px solid rgba(245, 158, 11, 0.45);
+            color: #fde68a;
+            padding: 7px 12px;
+            border-radius: 999px;
+            font-weight: 800;
+            font-size: 0.84rem;
+            white-space: nowrap;
+        }
+
+        .shop-section-block {
+            margin-bottom: 34px;
+        }
+
+        .shop-section-heading {
+            font-size: 1.25rem;
+            font-weight: 900;
+            color: var(--accent-2);
+            margin-bottom: 14px;
+            padding-left: 12px;
+            border-left: 4px solid var(--accent-2);
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .cases-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 20px;
+        }
+
+        .case-card {
+            background: var(--card-bg);
+            border: 1px solid var(--border);
+            border-radius: 20px;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            transition: 0.25s;
+        }
+
+        .case-card:hover {
+            border-color: var(--accent);
+            transform: translateY(-3px);
+        }
+
+        .case-photo {
+            width: 100%;
+            height: 155px;
+            object-fit: cover;
+            display: block;
+            background: #0d1019;
+            border-bottom: 1px solid var(--border);
+        }
+
+        .case-card-body {
+            padding: 18px;
+        }
+
+        .case-drops-mini {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px;
+            margin: 10px 0 14px;
+        }
+
+        .drop-pill {
+            font-size: 0.72rem;
+            font-weight: 700;
+            padding: 4px 8px;
+            border-radius: 8px;
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid var(--border);
+            color: #e2e8f0;
+        }
+
+        .drop-pill.gold-glow {
+            background: rgba(250, 204, 21, 0.16);
+            border-color: rgba(250, 204, 21, 0.75);
+            color: #fef08a;
+            box-shadow: 0 0 14px rgba(250, 204, 21, 0.35);
+        }
+
+        .spinner-stage {
+            background: rgba(9, 10, 15, 0.88);
+            border: 1px solid rgba(124, 58, 237, 0.45);
+            border-radius: 20px;
+            padding: 20px;
+            margin-top: 22px;
+        }
+
+        .spinner-window {
+            position: relative;
+            overflow: hidden;
+            border-radius: 16px;
+            border: 1px solid var(--border);
+            background: #07080d;
+            padding: 16px 0;
+            margin: 14px 0;
+        }
+
+        .spinner-center-line {
+            position: absolute;
+            top: 0;
+            bottom: 0;
+            left: 50%;
+            width: 3px;
+            transform: translateX(-50%);
+            background: #ffffff;
+            box-shadow: 0 0 14px rgba(255, 255, 255, 0.9), 0 0 28px rgba(124, 58, 237, 0.7);
+            z-index: 5;
+            pointer-events: none;
+        }
+
+        .spinner-track {
+            display: flex;
+            gap: 12px;
+            will-change: transform;
+            padding-left: 12px;
+        }
+
+        .spin-tile {
+            width: 138px;
+            min-width: 138px;
+            background: rgba(22, 26, 40, 0.95);
+            border: 2px solid rgba(148, 163, 184, 0.25);
+            border-radius: 14px;
+            padding: 10px;
+            text-align: center;
+            flex-shrink: 0;
+            position: relative;
+        }
+
+        .spin-tile.rarity-common { border-color: rgba(148, 163, 184, 0.45); }
+        .spin-tile.rarity-rare { border-color: rgba(56, 189, 248, 0.65); }
+        .spin-tile.rarity-mythic { border-color: rgba(168, 85, 247, 0.75); }
+        .spin-tile.rarity-gold {
+            border-color: #facc15;
+            background: linear-gradient(180deg, rgba(250, 204, 21, 0.22), rgba(22, 26, 40, 0.96));
+            box-shadow: 0 0 18px rgba(250, 204, 21, 0.45);
+        }
+
+        .spin-tile img {
+            width: 100%;
+            height: 76px;
+            object-fit: cover;
+            border-radius: 10px;
+            margin-bottom: 8px;
+            background: #0c0e16;
+        }
+
+        .spin-tile-name {
+            font-size: 0.78rem;
+            font-weight: 800;
+            color: #fff;
+            line-height: 1.25;
+            margin-bottom: 4px;
+        }
+
+        .spin-tile-val {
+            font-size: 0.72rem;
+            font-weight: 700;
+            color: #fde68a;
+        }
+
+        .won-item-card {
+            display: none;
+            margin-top: 16px;
+            background: rgba(18, 21, 33, 0.95);
+            border: 1px solid rgba(250, 204, 21, 0.55);
+            border-radius: 16px;
+            padding: 16px;
+            align-items: center;
+            justify-content: space-between;
+            gap: 14px;
+            flex-wrap: wrap;
+        }
+
+        .won-item-card.show {
+            display: flex;
+        }
+
+        .services-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 18px;
+        }
+
+        .service-card {
+            background: var(--card-bg);
+            border: 1px solid rgba(250, 204, 21, 0.45);
+            border-radius: 20px;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+        }
+
+        .service-card img {
+            width: 100%;
+            height: 145px;
+            object-fit: cover;
+            display: block;
+        }
+
+        .inv-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(185px, 1fr));
+            gap: 12px;
+            margin-top: 10px;
+        }
+
+        .inv-card {
+            background: rgba(9, 10, 15, 0.75);
+            border: 1px solid var(--border);
+            border-radius: 14px;
+            padding: 10px;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            gap: 8px;
+        }
+
+        .inv-card.gold-glow {
+            border-color: #facc15;
+            box-shadow: 0 0 14px rgba(250, 204, 21, 0.3);
+        }
+
+        .inv-card img {
+            width: 100%;
+            height: 88px;
+            object-fit: cover;
+            border-radius: 10px;
+        }
+
     </style>
 </head>
 <body ondragstart="return false;" ondrop="return false;">
@@ -1121,6 +1362,7 @@
         <div class="logo" onclick="switchTab('home')">⚡ CLAN PORTAL</div>
         <nav>
             <button class="nav-btn active" onclick="switchTab('home', this)">Главная</button>
+            <button class="nav-btn" onclick="switchTab('shop', this)">🛒 Магазин</button>
             <button class="nav-btn" onclick="switchTab('news', this)">Новости</button>
             <button class="nav-btn" onclick="switchTab('people', this)">
                 Люди и чаты <span class="nav-badge-count" id="incomingBadgeCount" style="display:none;">0</span>
@@ -1132,6 +1374,7 @@
             <a href="https://t.me/GiftPulseCheckBot" target="_blank" rel="noopener noreferrer" class="nav-social-btn nav-tg">TG BOT</a>
         </nav>
         <div class="auth-area">
+            <div class="wc-pill" id="headerWcPill" title="Ваш баланс WC">🪙 <span id="headerWcBalance">0</span> WC</div>
             <button class="btn-primary" id="openAuthBtn" onclick="toggleModal('authModal', true)">Регистрация / Вход</button>
             <button class="user-profile-pill" id="userBadge" onclick="openProfileModal()" title="Открыть профиль">
                 <span class="avatar-circle" id="headerAvatar"></span>
@@ -1167,6 +1410,107 @@
                 <div class="stat-card">
                     <div class="stat-num">TOP</div>
                     <div>Сыгранный состав</div>
+                </div>
+            </div>
+        </section>
+
+        <!-- НОВОСТИ -->
+        
+        <!-- МАГАЗИН: КЕЙСЫ + УСЛУГИ -->
+        <section id="shop" class="tab-content">
+            <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; margin-bottom: 22px;">
+                <h2 class="section-title" style="margin-bottom: 0;">🛒 Магазин клана</h2>
+                <div class="wc-pill" style="display: inline-flex; font-size: 0.95rem; padding: 9px 16px;">
+                    🪙 Баланс: <span id="shopWcBalance">0</span> WC
+                </div>
+            </div>
+
+            <div class="shop-section-block">
+                <div class="shop-section-heading">1. Кейсы</div>
+                <div class="cases-grid">
+                    <div class="case-card">
+                        <img class="case-photo" src="https://images.unsplash.com/photo-1542751371-adc38448a05e?auto=format&fit=crop&w=800&q=80" alt="Обычный кейс">
+                        <div class="case-card-body">
+                            <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
+                                <h3 style="font-size:1.2rem;font-weight:900;">📦 Обычный кейс</h3>
+                                <span class="news-tag">100 WC</span>
+                            </div>
+                            <p style="color:var(--text-muted);font-size:0.86rem;margin-top:8px;line-height:1.45;">
+                                Валюта от 10 до 100 WC, скины CS:GO и редкий премиум-дроп.
+                            </p>
+                            <div class="case-drops-mini">
+                                <span class="drop-pill">100 WC — 20%</span>
+                                <span class="drop-pill">50 / 40 / 30 / 20 / 10 WC — 78.99%</span>
+                                <span class="drop-pill gold-glow">✨ ПРЕМИУМ — 1.01%</span>
+                                <span class="drop-pill">🔫 Скины CS:GO</span>
+                            </div>
+                            <button type="button" class="btn-primary" style="width:100%;padding:12px;" onclick="startCaseSpin('common')">Крутить Обычный кейс (100 WC)</button>
+                        </div>
+                    </div>
+
+                    <div class="case-card" style="border-color: rgba(250, 204, 21, 0.45);">
+                        <img class="case-photo" src="https://images.unsplash.com/photo-1511512578047-dfb367046420?auto=format&fit=crop&w=800&q=80" alt="Босс кейс">
+                        <div class="case-card-body">
+                            <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
+                                <h3 style="font-size:1.2rem;font-weight:900;color:#fef08a;">👑 Босс кейс</h3>
+                                <span class="role-tag role-tag-premium" style="font-size:0.8rem;padding:4px 10px;">350 WC</span>
+                            </div>
+                            <p style="color:var(--text-muted);font-size:0.86rem;margin-top:8px;line-height:1.45;">
+                                Усиленные скины CS:GO, крупные пачки WC и повышенный шанс на ПРЕМИУМ.
+                            </p>
+                            <div class="case-drops-mini">
+                                <span class="drop-pill">🔫 AK-47 / AWP / Karambit</span>
+                                <span class="drop-pill">🪙 Крупный WC-дроп</span>
+                                <span class="drop-pill gold-glow">✨ ПРЕМИУМ — 1.01%</span>
+                            </div>
+                            <button type="button" class="btn-primary" style="width:100%;padding:12px;" onclick="startCaseSpin('boss')">Крутить Босс кейс (350 WC)</button>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="spinner-stage">
+                    <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
+                        <strong id="spinnerStatusTitle">🎡 Барабан открытия кейсов</strong>
+                        <span style="font-size:0.78rem;color:var(--text-muted);">Белая линия по центру — выигрышный квадрат</span>
+                    </div>
+
+                    <div class="spinner-window">
+                        <div class="spinner-center-line"></div>
+                        <div class="spinner-track" id="caseSpinnerTrack"></div>
+                    </div>
+
+                    <div class="won-item-card" id="wonItemActionCard">
+                        <div style="display:flex;align-items:center;gap:12px;">
+                            <img id="wonItemImg" src="" alt="drop" style="width:76px;height:56px;object-fit:cover;border-radius:10px;border:1px solid var(--border);">
+                            <div>
+                                <div id="wonItemName" style="font-weight:900;font-size:1rem;color:#fff;"></div>
+                                <div id="wonItemSellInfo" style="font-size:0.82rem;color:#fde68a;margin-top:2px;"></div>
+                            </div>
+                        </div>
+                        <div style="display:flex;gap:10px;flex-wrap:wrap;">
+                            <button type="button" class="btn-primary" id="takeWonItemBtn" onclick="takeWonItemToInventory()">🎒 Забрать в инвентарь</button>
+                            <button type="button" class="btn-secondary" id="sellWonItemBtn" onclick="sellWonItemForWc()">🪙 Продать за WC</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="shop-section-block">
+                <div class="shop-section-heading">2. Услуги</div>
+                <div class="services-grid">
+                    <div class="service-card">
+                        <img src="https://images.unsplash.com/photo-1550745165-9bc0b252726f?auto=format&fit=crop&w=800&q=80" alt="Премиум статус">
+                        <div class="case-card-body">
+                            <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
+                                <h3 style="font-size:1.15rem;font-weight:900;color:#fef08a;">👑 Премиум</h3>
+                                <span class="role-tag role-tag-premium" style="font-size:0.8rem;padding:4px 10px;">1250 WC</span>
+                            </div>
+                            <p style="color:var(--text-muted);font-size:0.86rem;margin-top:8px;line-height:1.45;">
+                                Приписка <strong style="color:#fef08a;">ПРЕМИУМ</strong> в профиле, чатах и списках игроков.
+                            </p>
+                            <button type="button" class="btn-primary" style="width:100%;padding:12px;margin-top:12px;" onclick="buyPremiumService()">Купить Премиум за 1250 WC</button>
+                        </div>
+                    </div>
                 </div>
             </div>
         </section>
@@ -1511,10 +1855,21 @@
                 <button type="button" class="btn-danger" onclick="logout()">Выйти из аккаунта</button>
             </div>
 
-            <div class="profile-tabs">
-                <button type="button" class="profile-tab-btn active" id="pTabInfo" onclick="switchProfileTab('info')">👤 Профиль и коды</button>
-                <button type="button" class="profile-tab-btn" id="pTabSecurity" onclick="switchProfileTab('security')">🔒 Безопасность</button>
-                <button type="button" class="profile-tab-btn" id="pTabFriends" onclick="switchProfileTab('friends')">👥 Друзья и чаты</button>
+            <div class="profile-tabs" style="grid-template-columns: repeat(4, 1fr);">
+                <button type="button" class="profile-tab-btn active" id="pTabInfo" onclick="switchProfileTab('info')">👤 Профиль</button>
+                <button type="button" class="profile-tab-btn" id="pTabInventory" onclick="switchProfileTab('inventory')">🎒 Инвентарь</button>
+                <button type="button" class="profile-tab-btn" id="pTabSecurity" onclick="switchProfileTab('security')">🔒 Защита</button>
+                <button type="button" class="profile-tab-btn" id="pTabFriends" onclick="switchProfileTab('friends')">👥 Друзья</button>
+            </div>
+
+            <div id="profileTabInventory" style="display: none;">
+                <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:10px;">
+                    <div style="font-weight:800;font-size:0.95rem;">🎒 Ваш инвентарь (<span id="inventoryCountLabel">0</span>)</div>
+                    <div class="wc-pill" style="display:inline-flex;">🪙 <span id="profileWcBalance">0</span> WC</div>
+                </div>
+                <div class="inv-grid" id="profileInventoryGrid">
+                    <p style="color:var(--text-muted);font-size:0.84rem;">Инвентарь пока пуст.</p>
+                </div>
             </div>
 
             <div id="profileTabInfo">
@@ -1596,6 +1951,404 @@
     <div class="toast" id="toast">Успешно!</div>
 
     <script>
+        
+        const WC_STORAGE_PREFIX = "clan_wc_balance_";
+        const INV_STORAGE_PREFIX = "clan_inventory_";
+
+        const CSGO_SKINS = [
+            {
+                id: "ak_redline",
+                name: "AK-47 | Красная линия",
+                rarity: "mythic",
+                sellWc: 140,
+                img: "https://images.unsplash.com/photo-1595590424283-b8f17842773f?auto=format&fit=crop&w=600&q=80"
+            },
+            {
+                id: "awp_asiimov",
+                name: "AWP | Азимов",
+                rarity: "gold",
+                sellWc: 260,
+                img: "https://images.unsplash.com/photo-1542751371-adc38448a05e?auto=format&fit=crop&w=600&q=80"
+            },
+            {
+                id: "m4a1s_printstream",
+                name: "M4A1-S | Поток информации",
+                rarity: "mythic",
+                sellWc: 190,
+                img: "https://images.unsplash.com/photo-1511512578047-dfb367046420?auto=format&fit=crop&w=600&q=80"
+            },
+            {
+                id: "glock_water",
+                name: "Glock-18 | Водяной",
+                rarity: "rare",
+                sellWc: 65,
+                img: "https://images.unsplash.com/photo-1550745165-9bc0b252726f?auto=format&fit=crop&w=600&q=80"
+            },
+            {
+                id: "usp_neo",
+                name: "USP-S | Нео-нуар",
+                rarity: "rare",
+                sellWc: 85,
+                img: "https://images.unsplash.com/photo-1538481199705-c710c4e965fc?auto=format&fit=crop&w=600&q=80"
+            },
+            {
+                id: "karambit_fade",
+                name: "★ Керамбит | Градиент",
+                rarity: "gold",
+                sellWc: 450,
+                img: "https://images.unsplash.com/photo-1509198397868-475647b2a1e5?auto=format&fit=crop&w=600&q=80"
+            }
+        ];
+
+        const PREMIUM_REWARD_ITEM = {
+            id: "premium_badge_drop",
+            name: "👑 Статус ПРЕМИУМ",
+            rarity: "gold",
+            sellWc: 500,
+            isPremiumBadge: true,
+            img: "https://images.unsplash.com/photo-1518709268805-4e9042af9f23?auto=format&fit=crop&w=600&q=80"
+        };
+
+        let isCaseSpinning = false;
+        let pendingWonItem = null;
+
+        function getWcKey() {
+            return WC_STORAGE_PREFIX + (currentUser ? currentUser.id : "guest");
+        }
+
+        function getInvKey() {
+            return INV_STORAGE_PREFIX + (currentUser ? currentUser.id : "guest");
+        }
+
+        function getWcBalance() {
+            const raw = localStorage.getItem(getWcKey());
+            if (raw === null) {
+                localStorage.setItem(getWcKey(), "500");
+                return 500;
+            }
+            const num = Number(raw);
+            return Number.isFinite(num) ? Math.max(0, Math.floor(num)) : 500;
+        }
+
+        function setWcBalance(amount) {
+            const safe = Math.max(0, Math.floor(Number(amount) || 0));
+            localStorage.setItem(getWcKey(), String(safe));
+            renderWcDisplays();
+        }
+
+        function renderWcDisplays() {
+            const bal = getWcBalance();
+            const headerPill = document.getElementById("headerWcPill");
+            const headerBal = document.getElementById("headerWcBalance");
+            const shopBal = document.getElementById("shopWcBalance");
+            const profBal = document.getElementById("profileWcBalance");
+
+            if (headerPill) headerPill.style.display = currentUser ? "inline-flex" : "none";
+            if (headerBal) headerBal.textContent = String(bal);
+            if (shopBal) shopBal.textContent = String(bal);
+            if (profBal) profBal.textContent = String(bal);
+        }
+
+        function getInventoryItems() {
+            try {
+                const raw = localStorage.getItem(getInvKey());
+                const parsed = raw ? JSON.parse(raw) : [];
+                return Array.isArray(parsed) ? parsed : [];
+            } catch (e) {
+                return [];
+            }
+        }
+
+        function saveInventoryItems(items) {
+            localStorage.setItem(getInvKey(), JSON.stringify(items));
+            renderInventoryUI();
+        }
+
+        function addItemToInventory(item) {
+            const items = getInventoryItems();
+            items.unshift({
+                uid: "inv_" + Date.now() + "_" + Math.random().toString(36).slice(2, 7),
+                name: item.name,
+                rarity: item.rarity || "common",
+                sellWc: Number(item.sellWc) || 25,
+                isPremiumBadge: Boolean(item.isPremiumBadge),
+                img: item.img
+            });
+            saveInventoryItems(items);
+        }
+
+        function renderInventoryUI() {
+            const grid = document.getElementById("profileInventoryGrid");
+            const countLabel = document.getElementById("inventoryCountLabel");
+            const items = getInventoryItems();
+            if (countLabel) countLabel.textContent = String(items.length);
+            if (!grid) return;
+
+            if (!items.length) {
+                grid.innerHTML = `<p style="color:var(--text-muted);font-size:0.84rem;">Инвентарь пока пуст. Откройте кейс в магазине!</p>`;
+                return;
+            }
+
+            grid.innerHTML = items.map(it => {
+                const goldClass = it.rarity === "gold" ? "gold-glow" : "";
+                const equipBtn = it.isPremiumBadge
+                    ? `<button type="button" class="btn-primary" style="padding:5px 8px;font-size:0.72rem;" onclick="activateInventoryPremium('${escapeHtml(it.uid)}')">Активировать</button>`
+                    : "";
+                return `
+                    <div class="inv-card ${goldClass}">
+                        <div>
+                            <img src="${escapeHtml(it.img)}" alt="${escapeHtml(it.name)}">
+                            <div style="font-weight:800;font-size:0.8rem;margin-top:6px;line-height:1.25;">${escapeHtml(it.name)}</div>
+                            <div style="font-size:0.72rem;color:#fde68a;margin-top:2px;">Цена продажи: ${it.sellWc} WC</div>
+                        </div>
+                        <div style="display:flex;gap:6px;flex-wrap:wrap;">
+                            ${equipBtn}
+                            <button type="button" class="btn-secondary" style="padding:5px 8px;font-size:0.72rem;flex:1;" onclick="sellInventoryItem('${escapeHtml(it.uid)}')">Продать</button>
+                        </div>
+                    </div>
+                `;
+            }).join("");
+        }
+
+        async function activateInventoryPremium(uid) {
+            const items = getInventoryItems();
+            const target = items.find(x => x.uid === uid);
+            if (!target) return;
+
+            if (currentUser) {
+                const nextBadge = isCurrentUserAdmin() ? "АДМИН" : "ПРЕМИУМ";
+                const { data } = await supabaseClient
+                    .from("profiles")
+                    .update({ badge: nextBadge })
+                    .eq("id", currentUser.id)
+                    .select()
+                    .single();
+                if (data) {
+                    currentProfile = data;
+                    profilesCache[currentUser.id] = data;
+                    updateAuthUI();
+                }
+            }
+            const filtered = items.filter(x => x.uid !== uid);
+            saveInventoryItems(filtered);
+            showToast("Статус ПРЕМИУМ активирован!");
+        }
+
+        function sellInventoryItem(uid) {
+            const items = getInventoryItems();
+            const idx = items.findIndex(x => x.uid === uid);
+            if (idx === -1) return;
+            const [sold] = items.splice(idx, 1);
+            saveInventoryItems(items);
+            setWcBalance(getWcBalance() + (Number(sold.sellWc) || 25));
+            showToast(`Продано: ${sold.name} (+${sold.sellWc} WC)`);
+        }
+
+        function rollCommonCurrencyDrop() {
+            const r = Math.random() * 100;
+            if (r < 1.01) {
+                return { ...PREMIUM_REWARD_ITEM, dropLabel: "1.01% • ПРЕМИУМ" };
+            }
+            if (r < 21.01) {
+                return {
+                    id: "wc_100",
+                    name: "100 WC",
+                    rarity: "mythic",
+                    sellWc: 100,
+                    wcAmount: 100,
+                    dropLabel: "20% шанс • 100 WC",
+                    img: "https://images.unsplash.com/photo-1621761191319-c6fb62004040?auto=format&fit=crop&w=600&q=80"
+                };
+            }
+            const subWeights = [
+                { amt: 50, w: 15 },
+                { amt: 40, w: 16 },
+                { amt: 30, w: 17 },
+                { amt: 20, w: 15.99 },
+                { amt: 10, w: 15 }
+            ];
+            const totalW = subWeights.reduce((acc, x) => acc + x.w, 0);
+            let pick = Math.random() * totalW;
+            let chosenAmt = 10;
+            for (const sw of subWeights) {
+                if (pick <= sw.w) {
+                    chosenAmt = sw.amt;
+                    break;
+                }
+                pick -= sw.w;
+            }
+            return {
+                id: "wc_" + chosenAmt,
+                name: `${chosenAmt} WC`,
+                rarity: "common",
+                sellWc: chosenAmt,
+                wcAmount: chosenAmt,
+                dropLabel: `${chosenAmt} WC`,
+                img: "https://images.unsplash.com/photo-1621761191319-c6fb62004040?auto=format&fit=crop&w=600&q=80"
+            };
+        }
+
+        function rollCasePrize(caseType) {
+            if (caseType === "common") {
+                if (Math.random() < 0.35) {
+                    const skin = CSGO_SKINS[Math.floor(Math.random() * CSGO_SKINS.length)];
+                    return { ...skin, dropLabel: `${skin.sellWc} WC` };
+                }
+                return rollCommonCurrencyDrop();
+            }
+
+            const r = Math.random() * 100;
+            if (r < 1.01) {
+                return { ...PREMIUM_REWARD_ITEM, dropLabel: "1.01% • ПРЕМИУМ" };
+            }
+            if (r < 65) {
+                const skin = CSGO_SKINS[Math.floor(Math.random() * CSGO_SKINS.length)];
+                return { ...skin, dropLabel: `${skin.sellWc} WC` };
+            }
+            const bossAmounts = [150, 200, 300, 500];
+            const amt = bossAmounts[Math.floor(Math.random() * bossAmounts.length)];
+            return {
+                id: "wc_boss_" + amt,
+                name: `${amt} WC`,
+                rarity: amt >= 300 ? "gold" : "mythic",
+                sellWc: amt,
+                wcAmount: amt,
+                dropLabel: `${amt} WC`,
+                img: "https://images.unsplash.com/photo-1621761191319-c6fb62004040?auto=format&fit=crop&w=600&q=80"
+            };
+        }
+
+        function buildSpinnerPool(caseType) {
+            const pool = [
+                ...CSGO_SKINS.map(s => ({ ...s, dropLabel: `${s.sellWc} WC` })),
+                { ...PREMIUM_REWARD_ITEM, dropLabel: "1.01% • ПРЕМИУМ" }
+            ];
+            const wcPool = caseType === "common" ? [10, 20, 30, 40, 50, 100] : [150, 200, 300, 500];
+            wcPool.forEach(amt => {
+                pool.push({
+                    id: "pool_wc_" + amt,
+                    name: `${amt} WC`,
+                    rarity: amt >= 300 ? "gold" : (amt >= 100 ? "mythic" : "common"),
+                    sellWc: amt,
+                    dropLabel: `${amt} WC`,
+                    img: "https://images.unsplash.com/photo-1621761191319-c6fb62004040?auto=format&fit=crop&w=600&q=80"
+                });
+            });
+            return pool;
+        }
+
+        function startCaseSpin(caseType) {
+            if (isCaseSpinning) return;
+            if (!currentUser) {
+                toggleModal("authModal", true);
+                return;
+            }
+
+            const cost = caseType === "boss" ? 350 : 100;
+            const bal = getWcBalance();
+            if (bal < cost) {
+                showToast(`Недостаточно WC! Нужно ${cost} WC`, true);
+                return;
+            }
+
+            setWcBalance(bal - cost);
+            isCaseSpinning = true;
+            pendingWonItem = null;
+            document.getElementById("wonItemActionCard").classList.remove("show");
+            document.getElementById("spinnerStatusTitle").textContent =
+                caseType === "boss" ? "👑 Крутим Босс кейс..." : "📦 Крутим Обычный кейс...";
+
+            const prize = rollCasePrize(caseType);
+            const pool = buildSpinnerPool(caseType);
+            const track = document.getElementById("caseSpinnerTrack");
+            const totalTiles = 42;
+            const winIndex = 34;
+
+            const tiles = [];
+            for (let i = 0; i < totalTiles; i++) {
+                const item = i === winIndex ? prize : pool[Math.floor(Math.random() * pool.length)];
+                tiles.push(`
+                    <div class="spin-tile rarity-${item.rarity}">
+                        <img src="${escapeHtml(item.img)}" alt="${escapeHtml(item.name)}">
+                        <div class="spin-tile-name">${escapeHtml(item.name)}</div>
+                        <div class="spin-tile-val">${escapeHtml(item.dropLabel || (item.sellWc + " WC"))}</div>
+                    </div>
+                `);
+            }
+            track.innerHTML = tiles.join("");
+            track.style.transition = "none";
+            track.style.transform = "translateX(0px)";
+
+            const tileWidth = 150;
+            const winWindow = track.parentElement;
+            const centerOffset = (winWindow.clientWidth / 2) - (tileWidth / 2) - 12;
+            const targetTranslate = Math.max(0, (winIndex * tileWidth) - centerOffset);
+
+            requestAnimationFrame(() => {
+                requestAnimationFrame(() => {
+                    track.style.transition = "transform 3s cubic-bezier(0.12, 0.85, 0.22, 1)";
+                    track.style.transform = `translateX(-${targetTranslate}px)`;
+                });
+            });
+
+            setTimeout(() => {
+                isCaseSpinning = false;
+                pendingWonItem = prize;
+                document.getElementById("spinnerStatusTitle").textContent = `🎉 Выпало: ${prize.name}`;
+                document.getElementById("wonItemImg").src = prize.img;
+                document.getElementById("wonItemName").textContent = prize.name;
+                document.getElementById("wonItemSellInfo").textContent = `Продать за ${prize.sellWc} WC или забрать в инвентарь`;
+                document.getElementById("wonItemActionCard").classList.add("show");
+            }, 3050);
+        }
+
+        function takeWonItemToInventory() {
+            if (!pendingWonItem) return;
+            addItemToInventory(pendingWonItem);
+            showToast(`Добавлено в инвентарь: ${pendingWonItem.name}`);
+            pendingWonItem = null;
+            document.getElementById("wonItemActionCard").classList.remove("show");
+        }
+
+        function sellWonItemForWc() {
+            if (!pendingWonItem) return;
+            const gained = Number(pendingWonItem.sellWc) || 25;
+            setWcBalance(getWcBalance() + gained);
+            showToast(`Продано за ${gained} WC!`);
+            pendingWonItem = null;
+            document.getElementById("wonItemActionCard").classList.remove("show");
+        }
+
+        async function buyPremiumService() {
+            if (!currentUser) {
+                toggleModal("authModal", true);
+                return;
+            }
+            const price = 1250;
+            const bal = getWcBalance();
+            if (bal < price) {
+                showToast(`Недостаточно WC для Премиум (нужно ${price} WC)`, true);
+                return;
+            }
+
+            setWcBalance(bal - price);
+            const nextBadge = isCurrentUserAdmin() ? "АДМИН" : "ПРЕМИУМ";
+            const { data, error } = await supabaseClient
+                .from("profiles")
+                .update({ badge: nextBadge })
+                .eq("id", currentUser.id)
+                .select()
+                .single();
+
+            if (!error && data) {
+                currentProfile = data;
+                profilesCache[currentUser.id] = data;
+                updateAuthUI();
+                renderRegisteredPeople();
+            }
+            showToast("Услуга ПРЕМИУМ куплена за 1250 WC!");
+        }
+
         const SUPABASE_URL = "https://snwwvxdspzjgvdqtrnql.supabase.co";
         const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_gKLEwaEhSOD3jlTGU_kWOg_W0P0D6AY";
         const SESSION_BACKUP_KEY = "clan_supabase_session_backup_v1";
@@ -2291,7 +3044,11 @@
                 chatInput.placeholder = `Написать в чат как ${nick}...`;
 
                 renderProfileHeader();
+                renderWcDisplays();
+                renderInventoryUI();
             } else {
+                renderWcDisplays();
+                renderInventoryUI();
                 authBtn.style.display = "block";
                 userBadge.style.display = "none";
 
@@ -2348,12 +3105,18 @@
 
         function switchProfileTab(tabName) {
             document.getElementById("profileTabInfo").style.display = tabName === "info" ? "block" : "none";
+            document.getElementById("profileTabInventory").style.display = tabName === "inventory" ? "block" : "none";
             document.getElementById("profileTabSecurity").style.display = tabName === "security" ? "block" : "none";
             document.getElementById("profileTabFriends").style.display = tabName === "friends" ? "block" : "none";
 
             document.getElementById("pTabInfo").classList.toggle("active", tabName === "info");
+            document.getElementById("pTabInventory").classList.toggle("active", tabName === "inventory");
             document.getElementById("pTabSecurity").classList.toggle("active", tabName === "security");
             document.getElementById("pTabFriends").classList.toggle("active", tabName === "friends");
+
+            if (tabName === "inventory") {
+                renderInventoryUI();
+            }
 
             if (tabName === "friends") {
                 loadFriendsAndRequests();
