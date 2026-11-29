@@ -132,6 +132,9 @@
             font-size: 0.88rem;
             cursor: pointer;
             transition: all 0.25s ease;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
         }
 
         .nav-btn:hover {
@@ -144,6 +147,15 @@
             background: rgba(124, 58, 237, 0.22);
             border-color: var(--accent);
             box-shadow: 0 0 15px rgba(124, 58, 237, 0.3);
+        }
+
+        .nav-badge-count {
+            background: var(--danger);
+            color: #fff;
+            font-size: 0.72rem;
+            font-weight: 800;
+            padding: 1px 6px;
+            border-radius: 999px;
         }
 
         .nav-social-btn {
@@ -254,7 +266,6 @@
             color: #fff;
         }
 
-        /* Чистая кнопка профиля в шапке: только аватарка + ник */
         .user-profile-pill {
             display: none;
             align-items: center;
@@ -448,6 +459,93 @@
             font-size: 0.8rem;
             color: #64748b;
             font-weight: 600;
+        }
+
+        /* Вкладка Люди, друзья и личные чаты */
+        .social-hub-grid {
+            display: grid;
+            grid-template-columns: 1.15fr 1fr;
+            gap: 20px;
+            align-items: start;
+        }
+
+        .hub-card {
+            background: var(--card-bg);
+            border: 1px solid var(--border);
+            border-radius: 20px;
+            padding: 20px;
+            backdrop-filter: blur(12px);
+        }
+
+        .hub-card-title {
+            font-size: 1.1rem;
+            font-weight: 800;
+            margin-bottom: 12px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .people-list {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            max-height: 430px;
+            overflow-y: auto;
+            padding-right: 4px;
+        }
+
+        .person-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            padding: 10px 12px;
+            border-radius: 12px;
+            background: rgba(9, 10, 15, 0.65);
+            border: 1px solid var(--border);
+        }
+
+        .person-meta {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            min-width: 0;
+        }
+
+        .person-nick {
+            font-weight: 800;
+            font-size: 0.9rem;
+            color: #fff;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .person-sub {
+            font-size: 0.74rem;
+            color: var(--text-muted);
+        }
+
+        .person-actions {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            flex-shrink: 0;
+        }
+
+        .badge-status {
+            font-size: 0.75rem;
+            font-weight: 700;
+            padding: 5px 10px;
+            border-radius: 8px;
+            background: rgba(255, 255, 255, 0.06);
+            color: var(--text-muted);
+        }
+
+        .badge-friend {
+            background: rgba(16, 185, 129, 0.16);
+            color: #34d399;
         }
 
         .charter-header-box {
@@ -884,12 +982,12 @@
 
         .dm-messages {
             flex: 1;
-            height: 210px;
+            height: 240px;
             overflow-y: auto;
             display: flex;
             flex-direction: column;
             gap: 8px;
-            padding: 8px;
+            padding: 10px;
             background: rgba(0, 0, 0, 0.28);
             border-radius: 10px;
             margin: 10px 0;
@@ -963,7 +1061,7 @@
             header { flex-direction: column; }
             .hero h1 { font-size: 2.1rem; }
             .rule-item { flex-direction: column; gap: 10px; }
-            .friends-layout { grid-template-columns: 1fr; }
+            .friends-layout, .social-hub-grid { grid-template-columns: 1fr; }
         }
     </style>
 </head>
@@ -978,6 +1076,9 @@
         <nav>
             <button class="nav-btn active" onclick="switchTab('home', this)">Главная</button>
             <button class="nav-btn" onclick="switchTab('news', this)">Новости</button>
+            <button class="nav-btn" onclick="switchTab('people', this)">
+                Люди и чаты <span class="nav-badge-count" id="incomingBadgeCount" style="display:none;">0</span>
+            </button>
             <button class="nav-btn" onclick="switchTab('chat', this)">Чат</button>
             <button class="nav-btn" onclick="switchTab('rules', this)">Устав и Правила</button>
             <button class="nav-btn" onclick="switchTab('apply', this)">Заявка в клан</button>
@@ -1001,6 +1102,7 @@
                 <p>Официальный портал клана. Изучай устав, следи за новостями вайпов и рейдов, общайся в клановом чате и подавай заявку в основной состав.</p>
                 <div style="display: flex; gap: 14px; justify-content: center; flex-wrap: wrap;">
                     <button class="btn-primary" style="font-size: 1rem; padding: 14px 30px;" onclick="switchTab('apply')">Подать заявку 🚀</button>
+                    <button class="btn-secondary" style="font-size: 1rem; padding: 14px 26px;" onclick="switchTab('people')">Люди и чаты 👥</button>
                     <button class="btn-secondary" style="font-size: 1rem; padding: 14px 26px;" onclick="switchTab('chat')">Открыть чат 💬</button>
                     <button class="btn-secondary" style="font-size: 1rem; padding: 14px 26px;" onclick="switchTab('rules')">Читать устав 📜</button>
                 </div>
@@ -1035,6 +1137,54 @@
 
             <div class="news-grid" id="newsContainer">
                 <p style="color: var(--text-muted);">Загрузка новостей...</p>
+            </div>
+        </section>
+
+        <!-- ЛЮДИ, ЗАЯВКИ В ДРУЗЬЯ И ЛИЧНЫЕ ЧАТЫ -->
+        <section id="people" class="tab-content">
+            <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; margin-bottom: 20px;">
+                <h2 class="section-title" style="margin-bottom: 0;">👥 Участники, друзья и личные чаты</h2>
+                <button class="btn-secondary" onclick="refreshSocialHub()">🔄 Обновить список</button>
+            </div>
+
+            <div class="social-hub-grid">
+                <div class="hub-card">
+                    <div class="hub-card-title">
+                        <span>Все зарегистрированные</span>
+                        <span style="font-size:0.78rem;color:var(--text-muted);" id="totalUsersCount">0</span>
+                    </div>
+                    <div class="input-group" style="margin-bottom: 12px;">
+                        <input type="text" id="hubSearchInput" placeholder="Поиск игрока по нику..." oninput="renderRegisteredPeople()">
+                    </div>
+
+                    <div id="hubIncomingRequestsBox" style="margin-bottom: 12px;"></div>
+
+                    <div class="people-list" id="allRegisteredPeopleList">
+                        <p style="color: var(--text-muted); font-size: 0.86rem;">Загрузка списка игроков...</p>
+                    </div>
+                </div>
+
+                <div class="hub-card">
+                    <div class="hub-card-title">
+                        <span id="hubDmTitle">Личный чат с другом</span>
+                    </div>
+
+                    <div style="margin-bottom: 10px;">
+                        <div style="font-size: 0.78rem; color: var(--text-muted); margin-bottom: 6px;">Ваши друзья (нажмите, чтобы открыть чат):</div>
+                        <div id="hubFriendsChips" style="display:flex;gap:8px;flex-wrap:wrap;">
+                            <span style="color:var(--text-muted);font-size:0.82rem;">Войдите в аккаунт и добавьте друзей.</span>
+                        </div>
+                    </div>
+
+                    <div class="dm-messages" id="hubDmMessages">
+                        <p style="color: var(--text-muted); font-size: 0.84rem;">Выберите друга выше, чтобы начать переписку.</p>
+                    </div>
+
+                    <form onsubmit="sendHubDirectMessage(event)" style="display: flex; gap: 8px;">
+                        <input type="text" id="hubDmInput" maxlength="500" placeholder="Напишите сообщение другу..." disabled required>
+                        <button type="submit" id="hubDmSendBtn" class="btn-primary" disabled>Отправить</button>
+                    </form>
+                </div>
             </div>
         </section>
 
@@ -1217,7 +1367,6 @@
             <div class="form-error" id="authErrorBox"></div>
             <div class="form-info" id="authInfoBox"></div>
 
-            <!-- Форма регистрации (антиспам 10 минут) -->
             <form id="registerForm" onsubmit="handleRegister(event)">
                 <div class="cooldown-alert" id="regCooldownAlert">
                     ⏳ Антиспам: повторная регистрация доступна через <span id="regCooldownTime">10:00</span>.
@@ -1241,7 +1390,6 @@
                 <button type="submit" id="regSubmitBtn" class="btn-primary" style="width: 100%; padding: 12px;">Зарегистрироваться</button>
             </form>
 
-            <!-- Форма входа -->
             <form id="loginForm" style="display: none;" onsubmit="handleLogin(event)">
                 <div class="input-group">
                     <label>Почта (Email)</label>
@@ -1278,7 +1426,6 @@
                 <button type="button" class="profile-tab-btn" id="pTabFriends" onclick="switchProfileTab('friends')">👥 Друзья и чаты</button>
             </div>
 
-            <!-- Вкладка 1: Никнейм и аватарка -->
             <div id="profileTabInfo">
                 <form onsubmit="saveProfileSettings(event)">
                     <div class="input-group">
@@ -1296,7 +1443,6 @@
                 </form>
             </div>
 
-            <!-- Вкладка 2: Безопасность -->
             <div id="profileTabSecurity" style="display: none;">
                 <div style="background: rgba(255,255,255,0.03); border: 1px solid var(--border); border-radius: 14px; padding: 14px; margin-bottom: 16px;">
                     <div style="font-weight: 700; margin-bottom: 6px;">Статус защиты аккаунта</div>
@@ -1317,7 +1463,6 @@
                 </form>
             </div>
 
-            <!-- Вкладка 3: Друзья и личные чаты -->
             <div id="profileTabFriends" style="display: none;">
                 <form onsubmit="sendFriendRequest(event)" style="display: flex; gap: 8px; margin-bottom: 12px;">
                     <input type="text" id="friendSearchNick" placeholder="Введите точный ник друга..." required>
@@ -1373,6 +1518,8 @@
         let activeFriendId = null;
         let activeFriendName = "";
         let profilesCache = {};
+        let allProfilesList = [];
+        let friendshipsRows = [];
         let realtimeInitialized = false;
 
         function renderAvatarHtml(avatarUrl) {
@@ -1527,6 +1674,22 @@
             try {
                 await supabaseClient.from("profiles").upsert(payload, { onConflict: "id" });
             } catch (e) {}
+            await loadAllProfiles();
+        }
+
+        async function loadAllProfiles() {
+            try {
+                const { data, error } = await supabaseClient
+                    .from("profiles")
+                    .select("id, username, avatar_url")
+                    .order("username", { ascending: true });
+
+                if (!error && Array.isArray(data)) {
+                    allProfilesList = data;
+                    data.forEach(p => { profilesCache[p.id] = p; });
+                    renderRegisteredPeople();
+                }
+            } catch (e) {}
         }
 
         async function handleRegister(e) {
@@ -1624,6 +1787,7 @@
                     currentUser = data.user;
                     await syncUserProfileRow(currentUser);
                     updateAuthUI();
+                    await refreshSocialHub();
                     toggleModal("authModal", false);
                     e.target.reset();
                     if (isEmailVerified(currentUser)) {
@@ -1661,8 +1825,11 @@
             await supabaseClient.auth.signOut();
             currentUser = null;
             activeFriendId = null;
+            friendshipsRows = [];
             toggleModal("profileModal", false);
             updateAuthUI();
+            renderRegisteredPeople();
+            renderSocialHubFriendsAndChat();
             showToast("Вы вышли из аккаунта");
         }
 
@@ -1870,10 +2037,242 @@
             }
         }
 
+        function getFriendshipRelation(otherUserId) {
+            if (!currentUser || !otherUserId || otherUserId === currentUser.id) return { state: "self", row: null };
+            const row = friendshipsRows.find(
+                r => (r.requester_id === currentUser.id && r.addressee_id === otherUserId) ||
+                     (r.requester_id === otherUserId && r.addressee_id === currentUser.id)
+            );
+            if (!row) return { state: "none", row: null };
+            if (row.status === "accepted") return { state: "friends", row };
+            if (row.requester_id === currentUser.id) return { state: "outgoing", row };
+            return { state: "incoming", row };
+        }
+
+        function updateIncomingRequestsBadge() {
+            const badge = document.getElementById("incomingBadgeCount");
+            if (!badge) return;
+            if (!currentUser) {
+                badge.style.display = "none";
+                return;
+            }
+            const count = friendshipsRows.filter(r => r.status === "pending" && r.addressee_id === currentUser.id).length;
+            if (count > 0) {
+                badge.textContent = String(count);
+                badge.style.display = "inline-block";
+            } else {
+                badge.style.display = "none";
+            }
+        }
+
+        function renderRegisteredPeople() {
+            const listEl = document.getElementById("allRegisteredPeopleList");
+            const countEl = document.getElementById("totalUsersCount");
+            const incBox = document.getElementById("hubIncomingRequestsBox");
+            if (!listEl || !countEl) return;
+
+            const query = ((document.getElementById("hubSearchInput") && document.getElementById("hubSearchInput").value) || "").trim().toLowerCase();
+            const filtered = allProfilesList.filter(p => !query || (p.username || "").toLowerCase().includes(query));
+            countEl.textContent = `${filtered.length} чел.`;
+
+            if (currentUser && incBox) {
+                const incoming = friendshipsRows.filter(r => r.status === "pending" && r.addressee_id === currentUser.id);
+                if (incoming.length > 0) {
+                    incBox.innerHTML = `<div style="font-size:0.78rem;font-weight:800;color:#fbbf24;margin-bottom:6px;">ВХОДЯЩИЕ ЗАЯВКИ В ДРУЗЬЯ (${incoming.length})</div>` +
+                        incoming.map(r => {
+                            const requester = profilesCache[r.requester_id] || { username: "Игрок", avatar_url: "" };
+                            return `
+                                <div class="person-row" style="border-color:rgba(245,158,11,0.45);margin-bottom:6px;">
+                                    <div class="person-meta">
+                                        <span class="avatar-circle" style="width:30px;height:30px;">${renderAvatarHtml(requester.avatar_url)}</span>
+                                        <div>
+                                            <div class="person-nick">${escapeHtml(requester.username)}</div>
+                                            <div class="person-sub">Хочет добавить вас в друзья</div>
+                                        </div>
+                                    </div>
+                                    <div class="person-actions">
+                                        <button type="button" class="btn-secondary" style="padding:5px 10px;font-size:0.76rem;" onclick="respondFriendRequest(${r.id}, 'accepted')">Принять</button>
+                                        <button type="button" class="btn-danger" style="padding:5px 10px;font-size:0.76rem;" onclick="respondFriendRequest(${r.id}, 'declined')">Отклонить</button>
+                                    </div>
+                                </div>
+                            `;
+                        }).join("");
+                } else {
+                    incBox.innerHTML = "";
+                }
+            } else if (incBox) {
+                incBox.innerHTML = "";
+            }
+
+            if (!filtered.length) {
+                listEl.innerHTML = `<p style="color: var(--text-muted); font-size: 0.85rem;">Пользователей не найдено.</p>`;
+                return;
+            }
+
+            listEl.innerHTML = filtered.map(person => {
+                const rel = getFriendshipRelation(person.id);
+                let actionHtml = "";
+
+                if (rel.state === "self") {
+                    actionHtml = `<span class="badge-status">Это вы</span>`;
+                } else if (!currentUser) {
+                    actionHtml = `<button type="button" class="btn-secondary" style="padding:6px 10px;font-size:0.76rem;" onclick="toggleModal('authModal', true)">Войти</button>`;
+                } else if (rel.state === "friends") {
+                    actionHtml = `
+                        <span class="badge-status badge-friend">✓ Друг</span>
+                        <button type="button" class="btn-secondary" style="padding:6px 10px;font-size:0.76rem;" onclick="selectHubFriend('${person.id}', '${escapeHtml(person.username)}')">Чат</button>
+                    `;
+                } else if (rel.state === "outgoing") {
+                    actionHtml = `<span class="badge-status">Запрос отправлен</span>`;
+                } else if (rel.state === "incoming" && rel.row) {
+                    actionHtml = `
+                        <button type="button" class="btn-secondary" style="padding:5px 9px;font-size:0.76rem;" onclick="respondFriendRequest(${rel.row.id}, 'accepted')">Принять</button>
+                        <button type="button" class="btn-danger" style="padding:5px 9px;font-size:0.76rem;" onclick="respondFriendRequest(${rel.row.id}, 'declined')">✕</button>
+                    `;
+                } else {
+                    actionHtml = `<button type="button" class="btn-primary" style="padding:6px 11px;font-size:0.76rem;" onclick="sendFriendRequestToUser('${person.id}', '${escapeHtml(person.username)}')">+ В друзья</button>`;
+                }
+
+                return `
+                    <div class="person-row">
+                        <div class="person-meta">
+                            <span class="avatar-circle">${renderAvatarHtml(person.avatar_url)}</span>
+                            <div>
+                                <div class="person-nick">${escapeHtml(person.username)}</div>
+                                <div class="person-sub">Зарегистрирован на портале</div>
+                            </div>
+                        </div>
+                        <div class="person-actions">${actionHtml}</div>
+                    </div>
+                `;
+            }).join("");
+        }
+
+        function renderSocialHubFriendsAndChat() {
+            const chipsBox = document.getElementById("hubFriendsChips");
+            const titleEl = document.getElementById("hubDmTitle");
+            const hubInput = document.getElementById("hubDmInput");
+            const hubBtn = document.getElementById("hubDmSendBtn");
+            if (!chipsBox || !titleEl || !hubInput || !hubBtn) return;
+
+            if (!currentUser) {
+                chipsBox.innerHTML = `<span style="color:var(--text-muted);font-size:0.82rem;">Войдите в аккаунт, чтобы видеть друзей и переписываться.</span>`;
+                titleEl.textContent = "Личный чат с другом";
+                hubInput.disabled = true;
+                hubBtn.disabled = true;
+                return;
+            }
+
+            const accepted = friendshipsRows.filter(r => r.status === "accepted");
+            if (!accepted.length) {
+                chipsBox.innerHTML = `<span style="color:var(--text-muted);font-size:0.82rem;">У вас пока нет принятых друзей. Отправьте заявку слева и дождитесь принятия.</span>`;
+                titleEl.textContent = "Личный чат с другом";
+                hubInput.disabled = true;
+                hubBtn.disabled = true;
+                return;
+            }
+
+            chipsBox.innerHTML = accepted.map(r => {
+                const friendId = r.requester_id === currentUser.id ? r.addressee_id : r.requester_id;
+                const p = profilesCache[friendId] || { username: "Боец", avatar_url: "" };
+                const isAct = friendId === activeFriendId;
+                return `
+                    <button type="button" class="${isAct ? "btn-primary" : "btn-secondary"}" style="padding:6px 12px;font-size:0.8rem;display:inline-flex;align-items:center;gap:6px;" onclick="selectHubFriend('${friendId}', '${escapeHtml(p.username)}')">
+                        <span class="avatar-circle" style="width:22px;height:22px;">${renderAvatarHtml(p.avatar_url)}</span>
+                        <span>${escapeHtml(p.username)}</span>
+                    </button>
+                `;
+            }).join("");
+
+            if (activeFriendId) {
+                const stillFriend = accepted.some(r => (r.requester_id === activeFriendId || r.addressee_id === activeFriendId));
+                if (stillFriend) {
+                    titleEl.textContent = `💬 Чат с ${activeFriendName}`;
+                    hubInput.disabled = false;
+                    hubBtn.disabled = false;
+                    loadHubDirectMessages();
+                } else {
+                    activeFriendId = null;
+                    activeFriendName = "";
+                    titleEl.textContent = "Выберите друга выше для чата";
+                    hubInput.disabled = true;
+                    hubBtn.disabled = true;
+                }
+            }
+        }
+
+        async function selectHubFriend(friendId, friendName) {
+            activeFriendId = friendId;
+            activeFriendName = friendName;
+            renderSocialHubFriendsAndChat();
+            await loadHubDirectMessages();
+        }
+
+        async function loadHubDirectMessages() {
+            if (!currentUser || !activeFriendId) return;
+            const box = document.getElementById("hubDmMessages");
+
+            const { data, error } = await supabaseClient
+                .from("direct_messages")
+                .select("*")
+                .or(`and(sender_id.eq.${currentUser.id},receiver_id.eq.${activeFriendId}),and(sender_id.eq.${activeFriendId},receiver_id.eq.${currentUser.id})`)
+                .order("created_at", { ascending: true })
+                .limit(60);
+
+            if (error) {
+                box.innerHTML = `<p style="color:var(--text-muted);font-size:0.82rem;">Ошибка загрузки сообщений.</p>`;
+                return;
+            }
+
+            if (!data || !data.length) {
+                box.innerHTML = `<p style="color:var(--text-muted);font-size:0.82rem;">Напишите первое сообщение ${escapeHtml(activeFriendName)}!</p>`;
+                return;
+            }
+
+            box.innerHTML = data.map(m => {
+                const mine = m.sender_id === currentUser.id;
+                return `<div class="dm-bubble ${mine ? "dm-mine" : "dm-theirs"}">${escapeHtml(m.message)}</div>`;
+            }).join("");
+            box.scrollTop = box.scrollHeight;
+        }
+
+        async function sendHubDirectMessage(e) {
+            e.preventDefault();
+            if (!currentUser || !activeFriendId) return;
+            const input = document.getElementById("hubDmInput");
+            const text = input.value.trim();
+            if (!text) return;
+
+            const { error } = await supabaseClient.from("direct_messages").insert({
+                sender_id: currentUser.id,
+                receiver_id: activeFriendId,
+                message: text
+            });
+
+            if (error) {
+                showToast(error.message || "Не удалось отправить сообщение", true);
+            } else {
+                input.value = "";
+                await loadHubDirectMessages();
+            }
+        }
+
+        async function refreshSocialHub() {
+            await loadAllProfiles();
+            await loadFriendsAndRequests();
+        }
+
         async function loadFriendsAndRequests() {
-            if (!currentUser) return;
             const reqBox = document.getElementById("friendRequestsList");
             const friendsBox = document.getElementById("friendsList");
+
+            if (!currentUser) {
+                friendshipsRows = [];
+                updateIncomingRequestsBadge();
+                renderRegisteredPeople();
+                renderSocialHubFriendsAndChat();
+                return;
+            }
 
             const { data: rows, error } = await supabaseClient
                 .from("friendships")
@@ -1881,12 +2280,17 @@
                 .or(`requester_id.eq.${currentUser.id},addressee_id.eq.${currentUser.id}`);
 
             if (error) {
-                friendsBox.innerHTML = `<p style="color:var(--text-muted);font-size:0.82rem;">Создайте таблицу friendships в Supabase (SQL).</p>`;
+                if (friendsBox) {
+                    friendsBox.innerHTML = `<p style="color:var(--text-muted);font-size:0.82rem;">Создайте таблицу friendships в Supabase (SQL).</p>`;
+                }
                 return;
             }
 
+            friendshipsRows = rows || [];
+            updateIncomingRequestsBadge();
+
             const userIds = new Set();
-            (rows || []).forEach(r => {
+            friendshipsRows.forEach(r => {
                 userIds.add(r.requester_id);
                 userIds.add(r.addressee_id);
             });
@@ -1899,8 +2303,13 @@
                 (profs || []).forEach(p => { profilesCache[p.id] = p; });
             }
 
-            const incoming = (rows || []).filter(r => r.status === "pending" && r.addressee_id === currentUser.id);
-            const accepted = (rows || []).filter(r => r.status === "accepted");
+            renderRegisteredPeople();
+            renderSocialHubFriendsAndChat();
+
+            if (!reqBox || !friendsBox) return;
+
+            const incoming = friendshipsRows.filter(r => r.status === "pending" && r.addressee_id === currentUser.id);
+            const accepted = friendshipsRows.filter(r => r.status === "accepted");
 
             reqBox.innerHTML = incoming.map(r => {
                 const p = profilesCache[r.requester_id] || { username: "Игрок", avatar_url: "" };
@@ -1939,6 +2348,30 @@
             }).join("");
         }
 
+        async function sendFriendRequestToUser(targetId, targetNick) {
+            if (!currentUser) {
+                toggleModal("authModal", true);
+                return;
+            }
+            if (targetId === currentUser.id) {
+                showToast("Нельзя добавить самого себя", true);
+                return;
+            }
+
+            const { error: reqErr } = await supabaseClient.from("friendships").insert({
+                requester_id: currentUser.id,
+                addressee_id: targetId,
+                status: "pending"
+            });
+
+            if (reqErr) {
+                showToast("Заявка уже отправлена или вы уже друзья", true);
+            } else {
+                showToast(`Заявка в друзья отправлена: ${targetNick}`);
+                await loadFriendsAndRequests();
+            }
+        }
+
         async function sendFriendRequest(e) {
             e.preventDefault();
             if (!currentUser) return;
@@ -1974,7 +2407,7 @@
             } else {
                 nickInput.value = "";
                 showToast(`Заявка в друзья отправлена: ${target.username}`);
-                loadFriendsAndRequests();
+                await loadFriendsAndRequests();
             }
         }
 
@@ -1986,7 +2419,7 @@
                 await supabaseClient.from("friendships").delete().eq("id", rowId);
                 showToast("Заявка отклонена");
             }
-            loadFriendsAndRequests();
+            await loadFriendsAndRequests();
         }
 
         async function openDirectChat(friendId, friendName) {
@@ -1995,7 +2428,7 @@
             document.getElementById("dmHeaderTitle").textContent = `💬 Чат с ${friendName}`;
             document.getElementById("dmInput").disabled = false;
             document.getElementById("dmSendBtn").disabled = false;
-            loadFriendsAndRequests();
+            await loadFriendsAndRequests();
             await loadDirectMessages();
         }
 
@@ -2044,7 +2477,7 @@
                 showToast(error.message || "Не удалось отправить", true);
             } else {
                 input.value = "";
-                loadDirectMessages();
+                await loadDirectMessages();
             }
         }
 
@@ -2140,6 +2573,7 @@
                                 (m.sender_id === currentUser.id && m.receiver_id === activeFriendId)
                             ) {
                                 loadDirectMessages();
+                                loadHubDirectMessages();
                             }
                         }
                     }
@@ -2149,6 +2583,13 @@
                     { event: "*", schema: "public", table: "friendships" },
                     () => {
                         if (currentUser) loadFriendsAndRequests();
+                    }
+                )
+                .on(
+                    "postgres_changes",
+                    { event: "*", schema: "public", table: "profiles" },
+                    () => {
+                        loadAllProfiles();
                     }
                 )
                 .subscribe();
@@ -2191,14 +2632,29 @@
         }
 
         async function initAuthSession() {
+            await loadAllProfiles();
             const { data } = await supabaseClient.auth.getSession();
             currentUser = data && data.session ? data.session.user : null;
-            if (currentUser) await syncUserProfileRow(currentUser);
+            if (currentUser) {
+                await syncUserProfileRow(currentUser);
+                await loadFriendsAndRequests();
+            } else {
+                renderRegisteredPeople();
+            }
             updateAuthUI();
 
             supabaseClient.auth.onAuthStateChange(async (_event, session) => {
                 currentUser = session ? session.user : null;
-                if (currentUser) await syncUserProfileRow(currentUser);
+                if (currentUser) {
+                    await syncUserProfileRow(currentUser);
+                    await loadFriendsAndRequests();
+                } else {
+                    friendshipsRows = [];
+                    activeFriendId = null;
+                    updateIncomingRequestsBadge();
+                    renderRegisteredPeople();
+                    renderSocialHubFriendsAndChat();
+                }
                 updateAuthUI();
             });
 
@@ -2359,12 +2815,14 @@
             if (btnElement) {
                 btnElement.classList.add('active');
             } else {
-                const targetBtn = Array.from(document.querySelectorAll('.nav-btn')).find(b => b.getAttribute('onclick').includes(tabId));
+                const targetBtn = Array.from(document.querySelectorAll('.nav-btn')).find(b => b.getAttribute('onclick') && b.getAttribute('onclick').includes(tabId));
                 if (targetBtn) targetBtn.classList.add('active');
             }
 
             if (tabId === 'chat') {
                 loadChatMessages();
+            } else if (tabId === 'people') {
+                refreshSocialHub();
             }
         }
 
