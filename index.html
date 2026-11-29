@@ -23,6 +23,11 @@
             padding: 0;
             box-sizing: border-box;
             font-family: 'Montserrat', sans-serif;
+            user-select: none;
+        }
+
+        input, textarea {
+            user-select: text;
         }
 
         body {
@@ -822,8 +827,20 @@
     <div class="toast" id="toast">Успешно!</div>
 
     <script>
+        // Защита от просмотра кода через ПКМ и горячие клавиши
+        document.addEventListener('contextmenu', e => e.preventDefault());
+        document.addEventListener('keydown', e => {
+            if (
+                e.key === 'F12' ||
+                (e.ctrlKey && e.shiftKey && ['I', 'J', 'C'].includes(e.key.toUpperCase())) ||
+                (e.ctrlKey && e.key.toUpperCase() === 'U')
+            ) {
+                e.preventDefault();
+            }
+        });
+
         const GOOGLE_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbz5zKHdxuVaH3_hX_zGeMps3UYBTmq4gQX3Lizil0_OHGyPDbo1jRB_a5zbip58bsQrCw/exec";
-        const APPLY_COOLDOWN_MS = 60 * 60 * 1000; // 1 час в миллисекундах
+        const APPLY_COOLDOWN_MS = 60 * 60 * 1000;
         const COOLDOWN_STORAGE_KEY = "clan_apply_cooldown_until";
         let cooldownTimerInterval = null;
 
