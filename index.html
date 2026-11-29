@@ -154,7 +154,9 @@
         }
 
         .btn-primary:disabled {
-            opacity: 0.6;
+            background: rgba(255, 255, 255, 0.08);
+            color: var(--text-muted);
+            box-shadow: none;
             cursor: not-allowed;
             transform: none;
         }
@@ -476,6 +478,19 @@
             backdrop-filter: blur(12px);
         }
 
+        .cooldown-alert {
+            display: none;
+            background: rgba(239, 68, 68, 0.14);
+            border: 1px solid rgba(239, 68, 68, 0.45);
+            color: #fca5a5;
+            padding: 12px 16px;
+            border-radius: 12px;
+            font-size: 0.88rem;
+            font-weight: 600;
+            margin-bottom: 18px;
+            text-align: center;
+        }
+
         .input-group {
             margin-bottom: 16px;
         }
@@ -742,6 +757,9 @@
         <section id="apply" class="tab-content">
             <h2 class="section-title" style="justify-content: center;">📝 Анкета на вступление в клан</h2>
             <div class="form-box">
+                <div class="cooldown-alert" id="cooldownAlert">
+                    ⏳ Вы уже отправили заявку. Повторная отправка будет доступна через <span id="cooldownBannerTime">59:59</span>.
+                </div>
                 <form id="clanApplyForm" onsubmit="submitApplication(event)">
                     <div class="input-group">
                         <label>Твой игровой никнейм</label>
@@ -805,6 +823,9 @@
 
     <script>
         const GOOGLE_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbz5zKHdxuVaH3_hX_zGeMps3UYBTmq4gQX3Lizil0_OHGyPDbo1jRB_a5zbip58bsQrCw/exec";
+        const APPLY_COOLDOWN_MS = 60 * 60 * 1000; // 1 час в миллисекундах
+        const COOLDOWN_STORAGE_KEY = "clan_apply_cooldown_until";
+        let cooldownTimerInterval = null;
 
         async function loadNews() {
             const container = document.getElementById('newsContainer');
@@ -866,9 +887,11 @@
             else modal.classList.remove('open');
         }
 
-        function showToast(text) {
+        function showToast(text, isError = false) {
             const toast = document.getElementById('toast');
             toast.textContent = text;
+            toast.style.background = isError ? '#ef4444' : '#10b981';
+            toast.style.boxShadow = isError ? '0 10px 25px rgba(239, 68, 68, 0.4)' : '0 10px 25px rgba(16, 185, 129, 0.4)';
             toast.classList.add('show');
             setTimeout(() => toast.classList.remove('show'), 3500);
         }
@@ -921,8 +944,59 @@
             }
         }
 
+        function getRemainingCooldown() {
+            const until = Number(localStorage.getItem(COOLDOWN_STORAGE_KEY) || 0);
+            return Math.max(0, until - Date.now());
+        }
+
+        function formatRemainingTime(ms) {
+            const totalSec = Math.ceil(ms / 1000);
+            const mins = Math.floor(totalSec / 60);
+            const secs = totalSec % 60;
+            return `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+        }
+
+        function updateCooldownUI() {
+            const btn = document.getElementById('applySubmitBtn');
+            const alertBox = document.getElementById('cooldownAlert');
+            const bannerTime = document.getElementById('cooldownBannerTime');
+            const remaining = getRemainingCooldown();
+
+            if (remaining > 0) {
+                const formatted = formatRemainingTime(remaining);
+                btn.disabled = true;
+                btn.textContent = `⏳ Повторная заявка через ${formatted}`;
+                alertBox.style.display = 'block';
+                bannerTime.textContent = formatted;
+            } else {
+                localStorage.removeItem(COOLDOWN_STORAGE_KEY);
+                btn.disabled = false;
+                btn.textContent = 'Отправить заявку';
+                alertBox.style.display = 'none';
+                if (cooldownTimerInterval) {
+                    clearInterval(cooldownTimerInterval);
+                    cooldownTimerInterval = null;
+                }
+            }
+        }
+
+        function startCooldownTimer() {
+            updateCooldownUI();
+            if (!cooldownTimerInterval && getRemainingCooldown() > 0) {
+                cooldownTimerInterval = setInterval(updateCooldownUI, 1000);
+            }
+        }
+
         async function submitApplication(e) {
             e.preventDefault();
+
+            const remaining = getRemainingCooldown();
+            if (remaining > 0) {
+                showToast(`Подожди ещё ${formatRemainingTime(remaining)} перед новой заявкой!`, true);
+                startCooldownTimer();
+                return;
+            }
+
             const btn = document.getElementById('applySubmitBtn');
             const nick = document.getElementById('appNick').value.trim();
             const age = document.getElementById('appAge').value.trim();
@@ -942,11 +1016,11 @@
                 about: about
             });
 
-            showToast(`Заявка от ${nick} записана в базу клана!`);
+            localStorage.setItem(COOLDOWN_STORAGE_KEY, String(Date.now() + APPLY_COOLDOWN_MS));
+            showToast(`Заявка от ${nick} записана! Следующая доступна через 1 час.`);
             e.target.reset();
             updateAuthUI();
-            btn.disabled = false;
-            btn.textContent = "Отправить заявку";
+            startCooldownTimer();
         }
 
         const canvas = document.getElementById('bg-canvas');
@@ -1014,6 +1088,7 @@
         animateParticles();
         loadNews();
         updateAuthUI();
+        startCooldownTimer();
     </script>
 </body>
 </html>
