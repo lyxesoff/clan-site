@@ -1429,7 +1429,7 @@
                 <div class="shop-section-heading">1. Кейсы</div>
                 <div class="cases-grid">
                     <div class="case-card">
-                        <img class="case-photo" src="https://images.unsplash.com/photo-1542751371-adc38448a05e?auto=format&fit=crop&w=800&q=80" alt="Обычный кейс">
+                        <img class="case-photo" src="https://images.unsplash.com/photo-1542751371-adc38448a05e?auto=format&fit=crop&w=800&q=80" onerror="this.onerror=null;this.src=AWP_ASIIMOV_IMG;" alt="Обычный кейс">
                         <div class="case-card-body">
                             <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
                                 <h3 style="font-size:1.2rem;font-weight:900;">📦 Обычный кейс</h3>
@@ -1449,7 +1449,7 @@
                     </div>
 
                     <div class="case-card" style="border-color: rgba(250, 204, 21, 0.45);">
-                        <img class="case-photo" src="https://images.unsplash.com/photo-1511512578047-dfb367046420?auto=format&fit=crop&w=800&q=80" alt="Босс кейс">
+                        <img class="case-photo" src="https://images.unsplash.com/photo-1511512578047-dfb367046420?auto=format&fit=crop&w=800&q=80" onerror="this.onerror=null;this.src=KARAMBIT_FADE_IMG;" alt="Босс кейс">
                         <div class="case-card-body">
                             <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
                                 <h3 style="font-size:1.2rem;font-weight:900;color:#fef08a;">👑 Босс кейс</h3>
@@ -1499,7 +1499,7 @@
                 <div class="shop-section-heading">2. Услуги</div>
                 <div class="services-grid">
                     <div class="service-card">
-                        <img src="https://images.unsplash.com/photo-1550745165-9bc0b252726f?auto=format&fit=crop&w=800&q=80" alt="Премиум статус">
+                        <img src="https://images.unsplash.com/photo-1550745165-9bc0b252726f?auto=format&fit=crop&w=800&q=80" onerror="this.onerror=null;this.src=PREMIUM_IMG_URL;" alt="Премиум статус">
                         <div class="case-card-body">
                             <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
                                 <h3 style="font-size:1.15rem;font-weight:900;color:#fef08a;">👑 Премиум</h3>
@@ -1542,6 +1542,18 @@
                 </div>
 
                 <div class="admin-grid">
+
+                    <div class="admin-subcard">
+                        <div style="font-weight:800;font-size:0.88rem;margin-bottom:8px;">🪙 Выдать / добавить баланс WC</div>
+                        <div class="input-group">
+                            <input type="text" id="adminBalanceTargetId" placeholder="ID игрока (пусто = себе)">
+                        </div>
+                        <div class="input-group">
+                            <input type="number" id="adminBalanceAmount" min="1" placeholder="Сколько WC добавить (например 1000)">
+                        </div>
+                        <button type="button" class="btn-primary" style="padding:8px 14px;font-size:0.8rem;" onclick="adminAddBalanceWc()">+ Добавить WC</button>
+                    </div>
+
                     <div class="admin-subcard">
                         <div style="font-weight:800;font-size:0.88rem;margin-bottom:8px;">🚫 Бан аккаунта и IP / устройства</div>
                         <div class="input-group">
@@ -1865,7 +1877,10 @@
             <div id="profileTabInventory" style="display: none;">
                 <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:10px;">
                     <div style="font-weight:800;font-size:0.95rem;">🎒 Ваш инвентарь (<span id="inventoryCountLabel">0</span>)</div>
-                    <div class="wc-pill" style="display:inline-flex;">🪙 <span id="profileWcBalance">0</span> WC</div>
+                    <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+                        <button type="button" class="btn-primary" style="padding:7px 14px;font-size:0.82rem;" onclick="openTradeModal()">🔄 Трейдинг</button>
+                        <div class="wc-pill" style="display:inline-flex;">🪙 <span id="profileWcBalance">0</span> WC</div>
+                    </div>
                 </div>
                 <div class="inv-grid" id="profileInventoryGrid">
                     <p style="color:var(--text-muted);font-size:0.84rem;">Инвентарь пока пуст.</p>
@@ -1948,6 +1963,61 @@
         </div>
     </div>
 
+        
+    <!-- Модальное окно ТРЕЙДИНГ -->
+    <div class="modal-overlay" id="tradeModal">
+        <div class="modal-card profile-modal-card" style="max-width:780px;">
+            <button class="close-modal" onclick="closeTradeModal()">×</button>
+            <h2 style="margin-bottom:6px;">🔄 Трейдинг между игроками</h2>
+            <p style="color:var(--text-muted);font-size:0.82rem;margin-bottom:14px;">
+                Выберите зарегистрированного игрока по нику или поиску, отправьте предложение, и после принятия вы в реальном времени видите предметы и WC друг друга.
+            </p>
+
+            <div id="tradeIncomingBanner" style="display:none;background:rgba(16,185,129,0.14);border:1px solid rgba(16,185,129,0.45);border-radius:14px;padding:12px;margin-bottom:14px;"></div>
+
+            <div style="display:grid;grid-template-columns:1fr auto;gap:10px;align-items:end;margin-bottom:14px;">
+                <div class="input-group" style="margin-bottom:0;">
+                    <label>Поиск зарегистрированного игрока (по нику или ID)</label>
+                    <input type="text" id="tradePlayerSearch" placeholder="Введите ник..." oninput="renderTradePlayerSelect()">
+                    <select id="tradeTargetSelect" style="margin-top:8px;" onchange="onTradeTargetChange()">
+                        <option value="">-- Выберите игрока --</option>
+                    </select>
+                </div>
+                <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                    <button type="button" class="btn-primary" id="sendTradeInviteBtn" onclick="sendTradeInvite()">Предложить трейд</button>
+                </div>
+            </div>
+
+            <div id="tradeStatusBar" style="background:rgba(9,10,15,0.75);border:1px solid var(--border);border-radius:12px;padding:10px 14px;margin-bottom:14px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
+                <span id="tradeSessionStatusText" style="font-size:0.84rem;color:var(--text-muted);">Выберите игрока и нажмите «Предложить трейд».</span>
+                <div style="display:flex;gap:8px;flex-wrap:wrap;" id="tradeDecisionButtons"></div>
+            </div>
+
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px;">
+                <div style="background:rgba(9,10,15,0.65);border:1px solid var(--border);border-radius:14px;padding:12px;">
+                    <div style="font-weight:800;font-size:0.88rem;color:var(--accent-2);margin-bottom:8px;">🎒 Ваше предложение</div>
+                    <div style="display:flex;gap:6px;align-items:center;margin-bottom:8px;">
+                        <input type="number" id="tradeMyWcInput" min="0" placeholder="WC" style="width:110px;padding:7px 10px;">
+                        <button type="button" class="btn-secondary" style="padding:7px 10px;font-size:0.76rem;" onclick="updateMyTradeOffer()">Обновить WC</button>
+                        <span style="font-size:0.75rem;color:#fde68a;">Баланс: <strong id="tradeMyWcBal">0</strong> WC</span>
+                    </div>
+                    <div style="font-size:0.75rem;color:var(--text-muted);margin-bottom:6px;">Выберите предметы из вашего инвентаря:</div>
+                    <div id="tradeMyInventoryPicker" style="max-height:175px;overflow-y:auto;display:flex;flex-direction:column;gap:6px;"></div>
+                </div>
+
+                <div style="background:rgba(9,10,15,0.65);border:1px solid var(--border);border-radius:14px;padding:12px;">
+                    <div style="font-weight:800;font-size:0.88rem;color:#fde68a;margin-bottom:8px;">🤝 Предложение партнёра (в реальном времени)</div>
+                    <div style="font-size:0.86rem;font-weight:800;color:#fff;margin-bottom:8px;">
+                        WC от партнёра: <span id="tradePartnerWcDisplay" style="color:#fde68a;">0 WC</span>
+                    </div>
+                    <div id="tradePartnerItemsDisplay" style="max-height:215px;overflow-y:auto;display:flex;flex-direction:column;gap:6px;">
+                        <span style="color:var(--text-muted);font-size:0.8rem;">Ожидание предметов партнёра...</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
         <!-- Модальное окно подтверждения крутки кейса -->
     <div class="modal-overlay" id="caseConfirmModal">
         <div class="modal-card" style="max-width:420px;text-align:center;">
@@ -1974,119 +2044,21 @@
             return "data:image/svg+xml;utf8," + encodeURIComponent(svgString);
         }
 
-        const MONEY_IMG_URL = makeSvgDataUrl(`
-            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 200">
-                <defs>
-                    <linearGradient id="bgM" x1="0" y1="0" x2="1" y2="1">
-                        <stop offset="0%" stop-color="#14291f"/>
-                        <stop offset="100%" stop-color="#0b1310"/>
-                    </linearGradient>
-                    <linearGradient id="coinG" x1="0" y1="0" x2="1" y2="1">
-                        <stop offset="0%" stop-color="#fde047"/>
-                        <stop offset="100%" stop-color="#eab308"/>
-                    </linearGradient>
-                </defs>
-                <rect width="320" height="200" rx="16" fill="url(#bgM)"/>
-                <rect x="44" y="42" width="165" height="92" rx="12" fill="#166534" stroke="#4ade80" stroke-width="3"/>
-                <circle cx="126" cy="88" r="24" fill="none" stroke="#86efac" stroke-width="2.5"/>
-                <text x="126" y="96" text-anchor="middle" fill="#dcfce7" font-family="Arial, sans-serif" font-weight="900" font-size="24">WC</text>
-                <circle cx="228" cy="122" r="38" fill="url(#coinG)" stroke="#fef08a" stroke-width="3"/>
-                <text x="228" y="130" text-anchor="middle" fill="#422006" font-family="Arial, sans-serif" font-weight="900" font-size="22">$</text>
-            </svg>
-        `);
+        const MONEY_IMG_URL = "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAzMjAgMjAwIj4KICAgICAgICAgICAgICAgIDxkZWZzPgogICAgICAgICAgICAgICAgICAgIDxsaW5lYXJHcmFkaWVudCBpZD0iYmdNIiB4MT0iMCIgeTE9IjAiIHgyPSIxIiB5Mj0iMSI+CiAgICAgICAgICAgICAgICAgICAgICAgIDxzdG9wIG9mZnNldD0iMCUiIHN0b3AtY29sb3I9IiMxNDI5MWYiLz4KICAgICAgICAgICAgICAgICAgICAgICAgPHN0b3Agb2Zmc2V0PSIxMDAlIiBzdG9wLWNvbG9yPSIjMGIxMzEwIi8+CiAgICAgICAgICAgICAgICAgICAgPC9saW5lYXJHcmFkaWVudD4KICAgICAgICAgICAgICAgICAgICA8bGluZWFyR3JhZGllbnQgaWQ9ImNvaW5HIiB4MT0iMCIgeTE9IjAiIHgyPSIxIiB5Mj0iMSI+CiAgICAgICAgICAgICAgICAgICAgICAgIDxzdG9wIG9mZnNldD0iMCUiIHN0b3AtY29sb3I9IiNmZGUwNDciLz4KICAgICAgICAgICAgICAgICAgICAgICAgPHN0b3Agb2Zmc2V0PSIxMDAlIiBzdG9wLWNvbG9yPSIjZWFiMzA4Ii8+CiAgICAgICAgICAgICAgICAgICAgPC9saW5lYXJHcmFkaWVudD4KICAgICAgICAgICAgICAgIDwvZGVmcz4KICAgICAgICAgICAgICAgIDxyZWN0IHdpZHRoPSIzMjAiIGhlaWdodD0iMjAwIiByeD0iMTYiIGZpbGw9InVybCgjYmdNKSIvPgogICAgICAgICAgICAgICAgPHJlY3QgeD0iNDQiIHk9IjQyIiB3aWR0aD0iMTY1IiBoZWlnaHQ9IjkyIiByeD0iMTIiIGZpbGw9IiMxNjY1MzQiIHN0cm9rZT0iIzRhZGU4MCIgc3Ryb2tlLXdpZHRoPSIzIi8+CiAgICAgICAgICAgICAgICA8Y2lyY2xlIGN4PSIxMjYiIGN5PSI4OCIgcj0iMjQiIGZpbGw9Im5vbmUiIHN0cm9rZT0iIzg2ZWZhYyIgc3Ryb2tlLXdpZHRoPSIyLjUiLz4KICAgICAgICAgICAgICAgIDx0ZXh0IHg9IjEyNiIgeT0iOTYiIHRleHQtYW5jaG9yPSJtaWRkbGUiIGZpbGw9IiNkY2ZjZTciIGZvbnQtZmFtaWx5PSJBcmlhbCwgc2Fucy1zZXJpZiIgZm9udC13ZWlnaHQ9IjkwMCIgZm9udC1zaXplPSIyNCI+V0M8L3RleHQ+CiAgICAgICAgICAgICAgICA8Y2lyY2xlIGN4PSIyMjgiIGN5PSIxMjIiIHI9IjM4IiBmaWxsPSJ1cmwoI2NvaW5HKSIgc3Ryb2tlPSIjZmVmMDhhIiBzdHJva2Utd2lkdGg9IjMiLz4KICAgICAgICAgICAgICAgIDx0ZXh0IHg9IjIyOCIgeT0iMTMwIiB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBmaWxsPSIjNDIyMDA2IiBmb250LWZhbWlseT0iQXJpYWwsIHNhbnMtc2VyaWYiIGZvbnQtd2VpZ2h0PSI5MDAiIGZvbnQtc2l6ZT0iMjIiPiQ8L3RleHQ+CiAgICAgICAgICAgIDwvc3ZnPg==";
 
-        const PREMIUM_IMG_URL = makeSvgDataUrl(`
-            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 200">
-                <defs>
-                    <linearGradient id="bgP" x1="0" y1="0" x2="1" y2="1">
-                        <stop offset="0%" stop-color="#3b2606"/>
-                        <stop offset="50%" stop-color="#1f1608"/>
-                        <stop offset="100%" stop-color="#0e0b05"/>
-                    </linearGradient>
-                    <linearGradient id="crownG" x1="0" y1="0" x2="1" y2="1">
-                        <stop offset="0%" stop-color="#fef08a"/>
-                        <stop offset="55%" stop-color="#facc15"/>
-                        <stop offset="100%" stop-color="#ca8a04"/>
-                    </linearGradient>
-                </defs>
-                <rect width="320" height="200" rx="16" fill="url(#bgP)"/>
-                <circle cx="160" cy="100" r="68" fill="rgba(250,204,21,0.14)"/>
-                <polygon points="82,135 96,66 135,102 160,54 185,102 224,66 238,135" fill="url(#crownG)" stroke="#fef9c3" stroke-width="3" stroke-linejoin="round"/>
-                <rect x="82" y="136" width="156" height="18" rx="6" fill="url(#crownG)" stroke="#fef9c3" stroke-width="2.5"/>
-                <text x="160" y="182" text-anchor="middle" fill="#fef08a" font-family="Arial, sans-serif" font-weight="900" font-size="18" letter-spacing="2">PREMIUM VIP</text>
-            </svg>
-        `);
+        const PREMIUM_IMG_URL = "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAzMjAgMjAwIj4KICAgICAgICAgICAgICAgIDxkZWZzPgogICAgICAgICAgICAgICAgICAgIDxsaW5lYXJHcmFkaWVudCBpZD0iYmdQIiB4MT0iMCIgeTE9IjAiIHgyPSIxIiB5Mj0iMSI+CiAgICAgICAgICAgICAgICAgICAgICAgIDxzdG9wIG9mZnNldD0iMCUiIHN0b3AtY29sb3I9IiMzYjI2MDYiLz4KICAgICAgICAgICAgICAgICAgICAgICAgPHN0b3Agb2Zmc2V0PSI1MCUiIHN0b3AtY29sb3I9IiMxZjE2MDgiLz4KICAgICAgICAgICAgICAgICAgICAgICAgPHN0b3Agb2Zmc2V0PSIxMDAlIiBzdG9wLWNvbG9yPSIjMGUwYjA1Ii8+CiAgICAgICAgICAgICAgICAgICAgPC9saW5lYXJHcmFkaWVudD4KICAgICAgICAgICAgICAgICAgICA8bGluZWFyR3JhZGllbnQgaWQ9ImNyb3duRyIgeDE9IjAiIHkxPSIwIiB4Mj0iMSIgeTI9IjEiPgogICAgICAgICAgICAgICAgICAgICAgICA8c3RvcCBvZmZzZXQ9IjAlIiBzdG9wLWNvbG9yPSIjZmVmMDhhIi8+CiAgICAgICAgICAgICAgICAgICAgICAgIDxzdG9wIG9mZnNldD0iNTUlIiBzdG9wLWNvbG9yPSIjZmFjYzE1Ii8+CiAgICAgICAgICAgICAgICAgICAgICAgIDxzdG9wIG9mZnNldD0iMTAwJSIgc3RvcC1jb2xvcj0iI2NhOGEwNCIvPgogICAgICAgICAgICAgICAgICAgIDwvbGluZWFyR3JhZGllbnQ+CiAgICAgICAgICAgICAgICA8L2RlZnM+CiAgICAgICAgICAgICAgICA8cmVjdCB3aWR0aD0iMzIwIiBoZWlnaHQ9IjIwMCIgcng9IjE2IiBmaWxsPSJ1cmwoI2JnUCkiLz4KICAgICAgICAgICAgICAgIDxjaXJjbGUgY3g9IjE2MCIgY3k9IjEwMCIgcj0iNjgiIGZpbGw9InJnYmEoMjUwLDIwNCwyMSwwLjE0KSIvPgogICAgICAgICAgICAgICAgPHBvbHlnb24gcG9pbnRzPSI4MiwxMzUgOTYsNjYgMTM1LDEwMiAxNjAsNTQgMTg1LDEwMiAyMjQsNjYgMjM4LDEzNSIgZmlsbD0idXJsKCNjcm93bkcpIiBzdHJva2U9IiNmZWY5YzMiIHN0cm9rZS13aWR0aD0iMyIgc3Ryb2tlLWxpbmVqb2luPSJyb3VuZCIvPgogICAgICAgICAgICAgICAgPHJlY3QgeD0iODIiIHk9IjEzNiIgd2lkdGg9IjE1NiIgaGVpZ2h0PSIxOCIgcng9IjYiIGZpbGw9InVybCgjY3Jvd25HKSIgc3Ryb2tlPSIjZmVmOWMzIiBzdHJva2Utd2lkdGg9IjIuNSIvPgogICAgICAgICAgICAgICAgPHRleHQgeD0iMTYwIiB5PSIxODIiIHRleHQtYW5jaG9yPSJtaWRkbGUiIGZpbGw9IiNmZWYwOGEiIGZvbnQtZmFtaWx5PSJBcmlhbCwgc2Fucy1zZXJpZiIgZm9udC13ZWlnaHQ9IjkwMCIgZm9udC1zaXplPSIxOCIgbGV0dGVyLXNwYWNpbmc9IjIiPlBSRU1JVU0gVklQPC90ZXh0PgogICAgICAgICAgICA8L3N2Zz4=";
 
-        const KARAMBIT_FADE_IMG = makeSvgDataUrl(`
-            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 200">
-                <defs>
-                    <linearGradient id="fadeBlade" x1="0" y1="0" x2="1" y2="1">
-                        <stop offset="0%" stop-color="#f59e0b"/>
-                        <stop offset="50%" stop-color="#ec4899"/>
-                        <stop offset="100%" stop-color="#8b5cf6"/>
-                    </linearGradient>
-                </defs>
-                <rect width="320" height="200" rx="16" fill="#0f1220"/>
-                <path d="M68 122 C88 54, 178 44, 246 88 C202 96, 162 114, 132 146 Z" fill="url(#fadeBlade)" stroke="#fff" stroke-width="2.5"/>
-                <circle cx="95" cy="136" r="24" fill="none" stroke="#e2e8f0" stroke-width="8"/>
-                <rect x="112" y="120" width="44" height="16" rx="5" transform="rotate(-24 112 120)" fill="#1e293b" stroke="#facc15" stroke-width="2"/>
-                <text x="160" y="182" text-anchor="middle" fill="#fde68a" font-family="Arial, sans-serif" font-weight="900" font-size="15">★ KARAMBIT FADE</text>
-            </svg>
-        `);
+        const KARAMBIT_FADE_IMG = "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAzMjAgMjAwIj4KICAgICAgICAgICAgICAgIDxkZWZzPgogICAgICAgICAgICAgICAgICAgIDxsaW5lYXJHcmFkaWVudCBpZD0iZmFkZUJsYWRlIiB4MT0iMCIgeTE9IjAiIHgyPSIxIiB5Mj0iMSI+CiAgICAgICAgICAgICAgICAgICAgICAgIDxzdG9wIG9mZnNldD0iMCUiIHN0b3AtY29sb3I9IiNmNTllMGIiLz4KICAgICAgICAgICAgICAgICAgICAgICAgPHN0b3Agb2Zmc2V0PSI1MCUiIHN0b3AtY29sb3I9IiNlYzQ4OTkiLz4KICAgICAgICAgICAgICAgICAgICAgICAgPHN0b3Agb2Zmc2V0PSIxMDAlIiBzdG9wLWNvbG9yPSIjOGI1Y2Y2Ii8+CiAgICAgICAgICAgICAgICAgICAgPC9saW5lYXJHcmFkaWVudD4KICAgICAgICAgICAgICAgIDwvZGVmcz4KICAgICAgICAgICAgICAgIDxyZWN0IHdpZHRoPSIzMjAiIGhlaWdodD0iMjAwIiByeD0iMTYiIGZpbGw9IiMwZjEyMjAiLz4KICAgICAgICAgICAgICAgIDxwYXRoIGQ9Ik02OCAxMjIgQzg4IDU0LCAxNzggNDQsIDI0NiA4OCBDMjAyIDk2LCAxNjIgMTE0LCAxMzIgMTQ2IFoiIGZpbGw9InVybCgjZmFkZUJsYWRlKSIgc3Ryb2tlPSIjZmZmIiBzdHJva2Utd2lkdGg9IjIuNSIvPgogICAgICAgICAgICAgICAgPGNpcmNsZSBjeD0iOTUiIGN5PSIxMzYiIHI9IjI0IiBmaWxsPSJub25lIiBzdHJva2U9IiNlMmU4ZjAiIHN0cm9rZS13aWR0aD0iOCIvPgogICAgICAgICAgICAgICAgPHJlY3QgeD0iMTEyIiB5PSIxMjAiIHdpZHRoPSI0NCIgaGVpZ2h0PSIxNiIgcng9IjUiIHRyYW5zZm9ybT0icm90YXRlKC0yNCAxMTIgMTIwKSIgZmlsbD0iIzFlMjkzYiIgc3Ryb2tlPSIjZmFjYzE1IiBzdHJva2Utd2lkdGg9IjIiLz4KICAgICAgICAgICAgICAgIDx0ZXh0IHg9IjE2MCIgeT0iMTgyIiB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBmaWxsPSIjZmRlNjhhIiBmb250LWZhbWlseT0iQXJpYWwsIHNhbnMtc2VyaWYiIGZvbnQtd2VpZ2h0PSI5MDAiIGZvbnQtc2l6ZT0iMTUiPuKYhSBLQVJBTUJJVCBGQURFPC90ZXh0PgogICAgICAgICAgICA8L3N2Zz4=";
 
-        const AK_REDLINE_IMG = makeSvgDataUrl(`
-            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 200">
-                <rect width="320" height="200" rx="16" fill="#12131a"/>
-                <rect x="48" y="84" width="224" height="22" rx="5" fill="#1f2430" stroke="#94a3b8" stroke-width="2"/>
-                <rect x="105" y="88" width="95" height="14" rx="3" fill="#ef4444"/>
-                <path d="M72 106 L52 148 L78 152 L96 106 Z" fill="#ef4444"/>
-                <path d="M166 106 L180 144 L200 138 L184 106 Z" fill="#111827" stroke="#ef4444" stroke-width="2"/>
-                <text x="160" y="182" text-anchor="middle" fill="#fca5a5" font-family="Arial, sans-serif" font-weight="900" font-size="15">AK-47 | REDLINE</text>
-            </svg>
-        `);
+        const AK_REDLINE_IMG = "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAzMjAgMjAwIj4KICAgICAgICAgICAgICAgIDxyZWN0IHdpZHRoPSIzMjAiIGhlaWdodD0iMjAwIiByeD0iMTYiIGZpbGw9IiMxMjEzMWEiLz4KICAgICAgICAgICAgICAgIDxyZWN0IHg9IjQ4IiB5PSI4NCIgd2lkdGg9IjIyNCIgaGVpZ2h0PSIyMiIgcng9IjUiIGZpbGw9IiMxZjI0MzAiIHN0cm9rZT0iIzk0YTNiOCIgc3Ryb2tlLXdpZHRoPSIyIi8+CiAgICAgICAgICAgICAgICA8cmVjdCB4PSIxMDUiIHk9Ijg4IiB3aWR0aD0iOTUiIGhlaWdodD0iMTQiIHJ4PSIzIiBmaWxsPSIjZWY0NDQ0Ii8+CiAgICAgICAgICAgICAgICA8cGF0aCBkPSJNNzIgMTA2IEw1MiAxNDggTDc4IDE1MiBMOTYgMTA2IFoiIGZpbGw9IiNlZjQ0NDQiLz4KICAgICAgICAgICAgICAgIDxwYXRoIGQ9Ik0xNjYgMTA2IEwxODAgMTQ0IEwyMDAgMTM4IEwxODQgMTA2IFoiIGZpbGw9IiMxMTE4MjciIHN0cm9rZT0iI2VmNDQ0NCIgc3Ryb2tlLXdpZHRoPSIyIi8+CiAgICAgICAgICAgICAgICA8dGV4dCB4PSIxNjAiIHk9IjE4MiIgdGV4dC1hbmNob3I9Im1pZGRsZSIgZmlsbD0iI2ZjYTVhNSIgZm9udC1mYW1pbHk9IkFyaWFsLCBzYW5zLXNlcmlmIiBmb250LXdlaWdodD0iOTAwIiBmb250LXNpemU9IjE1Ij5BSy00NyB8IFJFRExJTkU8L3RleHQ+CiAgICAgICAgICAgIDwvc3ZnPg==";
 
-        const AWP_ASIIMOV_IMG = makeSvgDataUrl(`
-            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 200">
-                <rect width="320" height="200" rx="16" fill="#111522"/>
-                <rect x="38" y="84" width="244" height="20" rx="5" fill="#f8fafc" stroke="#cbd5e1" stroke-width="2"/>
-                <rect x="115" y="64" width="76" height="14" rx="4" fill="#1e293b" stroke="#f97316" stroke-width="2"/>
-                <polygon points="125,84 165,84 152,104 112,104" fill="#f97316"/>
-                <polygon points="180,84 225,84 212,104 168,104" fill="#ea580c"/>
-                <text x="160" y="182" text-anchor="middle" fill="#fdba74" font-family="Arial, sans-serif" font-weight="900" font-size="15">AWP | ASIIMOV</text>
-            </svg>
-        `);
+        const AWP_ASIIMOV_IMG = "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAzMjAgMjAwIj4KICAgICAgICAgICAgICAgIDxyZWN0IHdpZHRoPSIzMjAiIGhlaWdodD0iMjAwIiByeD0iMTYiIGZpbGw9IiMxMTE1MjIiLz4KICAgICAgICAgICAgICAgIDxyZWN0IHg9IjM4IiB5PSI4NCIgd2lkdGg9IjI0NCIgaGVpZ2h0PSIyMCIgcng9IjUiIGZpbGw9IiNmOGZhZmMiIHN0cm9rZT0iI2NiZDVlMSIgc3Ryb2tlLXdpZHRoPSIyIi8+CiAgICAgICAgICAgICAgICA8cmVjdCB4PSIxMTUiIHk9IjY0IiB3aWR0aD0iNzYiIGhlaWdodD0iMTQiIHJ4PSI0IiBmaWxsPSIjMWUyOTNiIiBzdHJva2U9IiNmOTczMTYiIHN0cm9rZS13aWR0aD0iMiIvPgogICAgICAgICAgICAgICAgPHBvbHlnb24gcG9pbnRzPSIxMjUsODQgMTY1LDg0IDE1MiwxMDQgMTEyLDEwNCIgZmlsbD0iI2Y5NzMxNiIvPgogICAgICAgICAgICAgICAgPHBvbHlnb24gcG9pbnRzPSIxODAsODQgMjI1LDg0IDIxMiwxMDQgMTY4LDEwNCIgZmlsbD0iI2VhNTgwYyIvPgogICAgICAgICAgICAgICAgPHRleHQgeD0iMTYwIiB5PSIxODIiIHRleHQtYW5jaG9yPSJtaWRkbGUiIGZpbGw9IiNmZGJhNzQiIGZvbnQtZmFtaWx5PSJBcmlhbCwgc2Fucy1zZXJpZiIgZm9udC13ZWlnaHQ9IjkwMCIgZm9udC1zaXplPSIxNSI+QVdQIHwgQVNJSU1PVjwvdGV4dD4KICAgICAgICAgICAgPC9zdmc+";
 
-        const M4A1S_PRINTSTREAM_IMG = makeSvgDataUrl(`
-            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 200">
-                <rect width="320" height="200" rx="16" fill="#0d111a"/>
-                <rect x="34" y="86" width="66" height="14" rx="4" fill="#334155" stroke="#e2e8f0" stroke-width="2"/>
-                <rect x="100" y="82" width="166" height="22" rx="5" fill="#f8fafc"/>
-                <line x1="120" y1="86" x2="245" y2="86" stroke="#0f172a" stroke-width="2.5"/>
-                <line x1="130" y1="93" x2="255" y2="93" stroke="#0f172a" stroke-width="2.5"/>
-                <line x1="120" y1="100" x2="240" y2="100" stroke="#0f172a" stroke-width="2.5"/>
-                <text x="160" y="182" text-anchor="middle" fill="#e2e8f0" font-family="Arial, sans-serif" font-weight="900" font-size="15">M4A1-S | PRINTSTREAM</text>
-            </svg>
-        `);
+        const M4A1S_PRINTSTREAM_IMG = "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAzMjAgMjAwIj4KICAgICAgICAgICAgICAgIDxyZWN0IHdpZHRoPSIzMjAiIGhlaWdodD0iMjAwIiByeD0iMTYiIGZpbGw9IiMwZDExMWEiLz4KICAgICAgICAgICAgICAgIDxyZWN0IHg9IjM0IiB5PSI4NiIgd2lkdGg9IjY2IiBoZWlnaHQ9IjE0IiByeD0iNCIgZmlsbD0iIzMzNDE1NSIgc3Ryb2tlPSIjZTJlOGYwIiBzdHJva2Utd2lkdGg9IjIiLz4KICAgICAgICAgICAgICAgIDxyZWN0IHg9IjEwMCIgeT0iODIiIHdpZHRoPSIxNjYiIGhlaWdodD0iMjIiIHJ4PSI1IiBmaWxsPSIjZjhmYWZjIi8+CiAgICAgICAgICAgICAgICA8bGluZSB4MT0iMTIwIiB5MT0iODYiIHgyPSIyNDUiIHkyPSI4NiIgc3Ryb2tlPSIjMGYxNzJhIiBzdHJva2Utd2lkdGg9IjIuNSIvPgogICAgICAgICAgICAgICAgPGxpbmUgeDE9IjEzMCIgeTE9IjkzIiB4Mj0iMjU1IiB5Mj0iOTMiIHN0cm9rZT0iIzBmMTcyYSIgc3Ryb2tlLXdpZHRoPSIyLjUiLz4KICAgICAgICAgICAgICAgIDxsaW5lIHgxPSIxMjAiIHkxPSIxMDAiIHgyPSIyNDAiIHkyPSIxMDAiIHN0cm9rZT0iIzBmMTcyYSIgc3Ryb2tlLXdpZHRoPSIyLjUiLz4KICAgICAgICAgICAgICAgIDx0ZXh0IHg9IjE2MCIgeT0iMTgyIiB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBmaWxsPSIjZTJlOGYwIiBmb250LWZhbWlseT0iQXJpYWwsIHNhbnMtc2VyaWYiIGZvbnQtd2VpZ2h0PSI5MDAiIGZvbnQtc2l6ZT0iMTUiPk00QTEtUyB8IFBSSU5UU1RSRUFNPC90ZXh0PgogICAgICAgICAgICA8L3N2Zz4=";
 
-        const GLOCK_WATER_IMG = makeSvgDataUrl(`
-            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 200">
-                <rect width="320" height="200" rx="16" fill="#091926"/>
-                <rect x="86" y="76" width="146" height="24" rx="5" fill="#0284c7" stroke="#7dd3fc" stroke-width="2"/>
-                <rect x="102" y="100" width="34" height="44" rx="5" transform="rotate(14 102 100)" fill="#0369a1" stroke="#bae6fd" stroke-width="2"/>
-                <circle cx="184" cy="88" r="7" fill="#e0f2fe"/>
-                <text x="160" y="182" text-anchor="middle" fill="#7dd3fc" font-family="Arial, sans-serif" font-weight="900" font-size="15">GLOCK-18 | WATER</text>
-            </svg>
-        `);
+        const GLOCK_WATER_IMG = "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAzMjAgMjAwIj4KICAgICAgICAgICAgICAgIDxyZWN0IHdpZHRoPSIzMjAiIGhlaWdodD0iMjAwIiByeD0iMTYiIGZpbGw9IiMwOTE5MjYiLz4KICAgICAgICAgICAgICAgIDxyZWN0IHg9Ijg2IiB5PSI3NiIgd2lkdGg9IjE0NiIgaGVpZ2h0PSIyNCIgcng9IjUiIGZpbGw9IiMwMjg0YzciIHN0cm9rZT0iIzdkZDNmYyIgc3Ryb2tlLXdpZHRoPSIyIi8+CiAgICAgICAgICAgICAgICA8cmVjdCB4PSIxMDIiIHk9IjEwMCIgd2lkdGg9IjM0IiBoZWlnaHQ9IjQ0IiByeD0iNSIgdHJhbnNmb3JtPSJyb3RhdGUoMTQgMTAyIDEwMCkiIGZpbGw9IiMwMzY5YTEiIHN0cm9rZT0iI2JhZTZmZCIgc3Ryb2tlLXdpZHRoPSIyIi8+CiAgICAgICAgICAgICAgICA8Y2lyY2xlIGN4PSIxODQiIGN5PSI4OCIgcj0iNyIgZmlsbD0iI2UwZjJmZSIvPgogICAgICAgICAgICAgICAgPHRleHQgeD0iMTYwIiB5PSIxODIiIHRleHQtYW5jaG9yPSJtaWRkbGUiIGZpbGw9IiM3ZGQzZmMiIGZvbnQtZmFtaWx5PSJBcmlhbCwgc2Fucy1zZXJpZiIgZm9udC13ZWlnaHQ9IjkwMCIgZm9udC1zaXplPSIxNSI+R0xPQ0stMTggfCBXQVRFUjwvdGV4dD4KICAgICAgICAgICAgPC9zdmc+";
 
-        const USP_NEO_IMG = makeSvgDataUrl(`
-            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 200">
-                <rect width="320" height="200" rx="16" fill="#171029"/>
-                <rect x="52" y="80" width="76" height="14" rx="4" fill="#312e81" stroke="#c084fc" stroke-width="2"/>
-                <rect x="128" y="76" width="112" height="22" rx="5" fill="#4c1d95" stroke="#f472b6" stroke-width="2"/>
-                <rect x="136" y="98" width="32" height="44" rx="5" transform="rotate(12 136 98)" fill="#1e1b4b" stroke="#c084fc" stroke-width="2"/>
-                <text x="160" y="182" text-anchor="middle" fill="#f5d0fe" font-family="Arial, sans-serif" font-weight="900" font-size="15">USP-S | NEO-NOIR</text>
-            </svg>
-        `);
+        const USP_NEO_IMG = "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAzMjAgMjAwIj4KICAgICAgICAgICAgICAgIDxyZWN0IHdpZHRoPSIzMjAiIGhlaWdodD0iMjAwIiByeD0iMTYiIGZpbGw9IiMxNzEwMjkiLz4KICAgICAgICAgICAgICAgIDxyZWN0IHg9IjUyIiB5PSI4MCIgd2lkdGg9Ijc2IiBoZWlnaHQ9IjE0IiByeD0iNCIgZmlsbD0iIzMxMmU4MSIgc3Ryb2tlPSIjYzA4NGZjIiBzdHJva2Utd2lkdGg9IjIiLz4KICAgICAgICAgICAgICAgIDxyZWN0IHg9IjEyOCIgeT0iNzYiIHdpZHRoPSIxMTIiIGhlaWdodD0iMjIiIHJ4PSI1IiBmaWxsPSIjNGMxZDk1IiBzdHJva2U9IiNmNDcyYjYiIHN0cm9rZS13aWR0aD0iMiIvPgogICAgICAgICAgICAgICAgPHJlY3QgeD0iMTM2IiB5PSI5OCIgd2lkdGg9IjMyIiBoZWlnaHQ9IjQ0IiByeD0iNSIgdHJhbnNmb3JtPSJyb3RhdGUoMTIgMTM2IDk4KSIgZmlsbD0iIzFlMWI0YiIgc3Ryb2tlPSIjYzA4NGZjIiBzdHJva2Utd2lkdGg9IjIiLz4KICAgICAgICAgICAgICAgIDx0ZXh0IHg9IjE2MCIgeT0iMTgyIiB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBmaWxsPSIjZjVkMGZlIiBmb250LWZhbWlseT0iQXJpYWwsIHNhbnMtc2VyaWYiIGZvbnQtd2VpZ2h0PSI5MDAiIGZvbnQtc2l6ZT0iMTUiPlVTUC1TIHwgTkVPLU5PSVI8L3RleHQ+CiAgICAgICAgICAgIDwvc3ZnPg==";
 
         const CSGO_SKINS = [
             {
@@ -2462,16 +2434,40 @@
             setTimeout(() => {
                 isCaseSpinning = false;
                 pendingWonItem = prize;
+                const isWcDrop = Boolean(prize.wcAmount);
+                const takeBtn = document.getElementById("takeWonItemBtn");
+                const sellBtn = document.getElementById("sellWonItemBtn");
+
                 document.getElementById("spinnerStatusTitle").textContent = `🎉 Выпало: ${prize.name}`;
                 document.getElementById("wonItemImg").src = prize.img;
                 document.getElementById("wonItemName").textContent = prize.name;
-                document.getElementById("wonItemSellInfo").textContent = `Продать за ${prize.sellWc} WC или забрать в инвентарь`;
+
+                if (isWcDrop) {
+                    document.getElementById("wonItemSellInfo").textContent = `Выпало WC — можно только сразу забрать на баланс (+${prize.wcAmount} WC)`;
+                    takeBtn.textContent = `🪙 Забрать ${prize.wcAmount} WC в баланс`;
+                    takeBtn.style.display = "inline-block";
+                    sellBtn.style.display = "none";
+                } else {
+                    document.getElementById("wonItemSellInfo").textContent = `Забрать в инвентарь или продать за ${prize.sellWc} WC`;
+                    takeBtn.textContent = "🎒 Забрать в инвентарь";
+                    takeBtn.style.display = "inline-block";
+                    sellBtn.textContent = `🪙 Продать за ${prize.sellWc} WC`;
+                    sellBtn.style.display = "inline-block";
+                }
                 document.getElementById("wonItemActionCard").classList.add("show");
             }, 3050);
         }
 
         function takeWonItemToInventory() {
             if (!pendingWonItem) return;
+            if (pendingWonItem.wcAmount) {
+                const amt = Number(pendingWonItem.wcAmount) || 0;
+                setWcBalance(getWcBalance() + amt);
+                showToast(`+${amt} WC добавлено на баланс!`);
+                pendingWonItem = null;
+                document.getElementById("wonItemActionCard").classList.remove("show");
+                return;
+            }
             addItemToInventory(pendingWonItem);
             showToast(`Добавлено в инвентарь: ${pendingWonItem.name}`);
             pendingWonItem = null;
@@ -2479,7 +2475,7 @@
         }
 
         function sellWonItemForWc() {
-            if (!pendingWonItem) return;
+            if (!pendingWonItem || pendingWonItem.wcAmount) return;
             const gained = Number(pendingWonItem.sellWc) || 25;
             setWcBalance(getWcBalance() + gained);
             showToast(`Продано за ${gained} WC!`);
@@ -2515,6 +2511,467 @@
                 renderRegisteredPeople();
             }
             showToast("Услуга ПРЕМИУМ куплена за 1250 WC!");
+        }
+
+        
+        async function adminAddBalanceWc() {
+            if (!isCurrentUserAdmin()) return showToast("Только для админа", true);
+            const rawTarget = (document.getElementById("adminBalanceTargetId").value || "").trim();
+            const amount = Math.floor(Number(document.getElementById("adminBalanceAmount").value || 0));
+            if (!amount || amount <= 0) return showToast("Введите сумму WC больше 0", true);
+
+            const targetId = rawTarget || (currentUser ? currentUser.id : "guest");
+            const key = WC_STORAGE_PREFIX + targetId;
+            const prev = Math.max(0, Math.floor(Number(localStorage.getItem(key) || 500)));
+            const next = prev + amount;
+            localStorage.setItem(key, String(next));
+            if (!currentUser || targetId === currentUser.id) {
+                renderWcDisplays();
+            }
+            document.getElementById("adminBalanceAmount").value = "";
+            showToast(`Добавлено +${amount} WC (итого: ${next} WC)`);
+        }
+
+        let tradeChannel = null;
+        let activeTradeSession = null;
+        let myTradeSelectedIds = new Set();
+        let myTradeWcOffer = 0;
+
+        function getTradeRoomName(uidA, uidB) {
+            return "clan-trade-" + [String(uidA), String(uidB)].sort().join("__");
+        }
+
+        function subscribeTradeChannel(roomName) {
+            if (tradeChannel) {
+                try { supabaseClient.removeChannel(tradeChannel); } catch (e) {}
+                tradeChannel = null;
+            }
+            tradeChannel = supabaseClient.channel(roomName, {
+                config: { broadcast: { self: false } }
+            });
+
+            tradeChannel
+                .on("broadcast", { event: "trade_invite" }, payload => {
+                    const msg = payload.payload;
+                    if (!msg || !currentUser || msg.toId !== currentUser.id) return;
+                    activeTradeSession = {
+                        room: roomName,
+                        initiatorId: msg.fromId,
+                        partnerId: msg.fromId,
+                        partnerName: msg.fromName || "Игрок",
+                        status: "incoming_pending",
+                        myAccepted: false,
+                        partnerAccepted: false,
+                        partnerWc: 0,
+                        partnerItems: []
+                    };
+                    renderTradeIncomingBanner();
+                    renderTradeSessionUI();
+                })
+                .on("broadcast", { event: "trade_accept" }, payload => {
+                    const msg = payload.payload;
+                    if (!msg || !currentUser || msg.toId !== currentUser.id) return;
+                    if (!activeTradeSession) {
+                        activeTradeSession = {
+                            room: roomName,
+                            initiatorId: currentUser.id,
+                            partnerId: msg.fromId,
+                            partnerName: msg.fromName || "Игрок",
+                            status: "active",
+                            myAccepted: false,
+                            partnerAccepted: false,
+                            partnerWc: 0,
+                            partnerItems: []
+                        };
+                    }
+                    activeTradeSession.status = "active";
+                    activeTradeSession.partnerAccepted = false;
+                    activeTradeSession.myAccepted = false;
+                    showToast(`${activeTradeSession.partnerName} принял трейд!`);
+                    renderTradeSessionUI();
+                    broadcastMyTradeState();
+                })
+                .on("broadcast", { event: "trade_decline" }, payload => {
+                    const msg = payload.payload;
+                    if (!msg || !currentUser || msg.toId !== currentUser.id) return;
+                    showToast("Трейд отклонен", true);
+                    resetTradeSession("Трейд отклонен другим игроком.");
+                })
+                .on("broadcast", { event: "trade_offer_update" }, payload => {
+                    const msg = payload.payload;
+                    if (!msg || !currentUser || msg.toId !== currentUser.id) return;
+                    if (!activeTradeSession) {
+                        activeTradeSession = {
+                            room: roomName,
+                            initiatorId: msg.fromId,
+                            partnerId: msg.fromId,
+                            partnerName: msg.fromName || "Игрок",
+                            status: "active",
+                            myAccepted: false,
+                            partnerAccepted: false,
+                            partnerWc: 0,
+                            partnerItems: []
+                        };
+                    }
+                    activeTradeSession.partnerWc = Math.max(0, Math.floor(Number(msg.wc) || 0));
+                    activeTradeSession.partnerItems = Array.isArray(msg.items) ? msg.items : [];
+                    activeTradeSession.partnerAccepted = Boolean(msg.accepted);
+                    if (activeTradeSession.myAccepted && activeTradeSession.partnerAccepted) {
+                        finalizeTradeExchange();
+                    } else {
+                        renderTradeSessionUI();
+                    }
+                })
+                .on("broadcast", { event: "trade_confirm_toggle" }, payload => {
+                    const msg = payload.payload;
+                    if (!msg || !currentUser || msg.toId !== currentUser.id || !activeTradeSession) return;
+                    activeTradeSession.partnerAccepted = Boolean(msg.accepted);
+                    activeTradeSession.partnerWc = Math.max(0, Math.floor(Number(msg.wc) || 0));
+                    activeTradeSession.partnerItems = Array.isArray(msg.items) ? msg.items : activeTradeSession.partnerItems;
+                    if (activeTradeSession.myAccepted && activeTradeSession.partnerAccepted) {
+                        finalizeTradeExchange();
+                    } else {
+                        renderTradeSessionUI();
+                    }
+                })
+                .subscribe();
+        }
+
+        function openTradeModal() {
+            if (!currentUser) {
+                toggleModal("authModal", true);
+                return;
+            }
+            myTradeSelectedIds = new Set();
+            myTradeWcOffer = 0;
+            document.getElementById("tradeMyWcInput").value = "0";
+            renderTradePlayerSelect();
+            renderTradeSessionUI();
+            toggleModal("tradeModal", true);
+        }
+
+        function closeTradeModal() {
+            toggleModal("tradeModal", false);
+        }
+
+        function resetTradeSession(statusMsg = "Выберите игрока и нажмите «Предложить трейд».") {
+            activeTradeSession = null;
+            myTradeSelectedIds = new Set();
+            myTradeWcOffer = 0;
+            const myWcInp = document.getElementById("tradeMyWcInput");
+            if (myWcInp) myWcInp.value = "0";
+            const banner = document.getElementById("tradeIncomingBanner");
+            if (banner) banner.style.display = "none";
+            const st = document.getElementById("tradeSessionStatusText");
+            if (st) st.textContent = statusMsg;
+            renderTradeSessionUI();
+        }
+
+        function renderTradePlayerSelect() {
+            const sel = document.getElementById("tradeTargetSelect");
+            const search = ((document.getElementById("tradePlayerSearch") && document.getElementById("tradePlayerSearch").value) || "").trim().toLowerCase();
+            if (!sel) return;
+
+            const prevVal = sel.value;
+            const candidates = allProfilesList.filter(p => {
+                if (!currentUser || p.id === currentUser.id) return false;
+                if (!search) return true;
+                return (p.username || "").toLowerCase().includes(search) || (p.id || "").toLowerCase().includes(search);
+            });
+
+            sel.innerHTML = `<option value="">-- Выберите зарегистрированного игрока (${candidates.length}) --</option>` +
+                candidates.map(p => `<option value="${escapeHtml(p.id)}">${escapeHtml(p.username)}</option>`).join("");
+
+            if (prevVal && candidates.some(c => c.id === prevVal)) {
+                sel.value = prevVal;
+            }
+        }
+
+        function onTradeTargetChange() {
+            const sel = document.getElementById("tradeTargetSelect");
+            if (!sel || !sel.value || !currentUser) return;
+            const targetId = sel.value;
+            const prof = profilesCache[targetId] || { username: "Игрок" };
+            subscribeTradeChannel(getTradeRoomName(currentUser.id, targetId));
+            if (!activeTradeSession || activeTradeSession.partnerId !== targetId) {
+                activeTradeSession = {
+                    room: getTradeRoomName(currentUser.id, targetId),
+                    initiatorId: currentUser.id,
+                    partnerId: targetId,
+                    partnerName: prof.username || "Игрок",
+                    status: "draft",
+                    myAccepted: false,
+                    partnerAccepted: false,
+                    partnerWc: 0,
+                    partnerItems: []
+                };
+            }
+            renderTradeSessionUI();
+        }
+
+        async function sendTradeInvite() {
+            if (!currentUser) return;
+            const sel = document.getElementById("tradeTargetSelect");
+            const targetId = sel ? sel.value : "";
+            if (!targetId) return showToast("Выберите игрока для трейда", true);
+
+            const prof = profilesCache[targetId] || { username: "Игрок" };
+            const roomName = getTradeRoomName(currentUser.id, targetId);
+            subscribeTradeChannel(roomName);
+
+            activeTradeSession = {
+                room: roomName,
+                initiatorId: currentUser.id,
+                partnerId: targetId,
+                partnerName: prof.username || "Игрок",
+                status: "waiting_accept",
+                myAccepted: false,
+                partnerAccepted: false,
+                partnerWc: 0,
+                partnerItems: []
+            };
+            renderTradeSessionUI();
+
+            await tradeChannel.send({
+                type: "broadcast",
+                event: "trade_invite",
+                payload: {
+                    fromId: currentUser.id,
+                    fromName: getUserNickname(currentUser),
+                    toId: targetId
+                }
+            });
+            showToast(`Предложение трейда отправлено: ${prof.username}`);
+        }
+
+        function renderTradeIncomingBanner() {
+            const banner = document.getElementById("tradeIncomingBanner");
+            if (!banner) return;
+            if (!activeTradeSession || activeTradeSession.status !== "incoming_pending") {
+                banner.style.display = "none";
+                return;
+            }
+            banner.style.display = "block";
+            banner.innerHTML = `
+                <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;">
+                    <div>
+                        <strong style="color:#6ee7b7;">🔔 Входящее предложение трейда от ${escapeHtml(activeTradeSession.partnerName)}!</strong>
+                        <div style="font-size:0.8rem;color:var(--text-muted);">Примите или отклоните обмен.</div>
+                    </div>
+                    <div style="display:flex;gap:8px;">
+                        <button type="button" class="btn-primary" style="padding:7px 14px;font-size:0.82rem;" onclick="acceptIncomingTrade()">✅ Принять</button>
+                        <button type="button" class="btn-danger" style="padding:7px 14px;font-size:0.82rem;" onclick="declineIncomingTrade()">❌ Отклонить</button>
+                    </div>
+                </div>
+            `;
+        }
+
+        async function acceptIncomingTrade() {
+            if (!activeTradeSession || !currentUser) return;
+            const partnerId = activeTradeSession.partnerId;
+            subscribeTradeChannel(getTradeRoomName(currentUser.id, partnerId));
+            activeTradeSession.status = "active";
+            activeTradeSession.myAccepted = false;
+            activeTradeSession.partnerAccepted = false;
+            renderTradeIncomingBanner();
+            renderTradeSessionUI();
+
+            await tradeChannel.send({
+                type: "broadcast",
+                event: "trade_accept",
+                payload: {
+                    fromId: currentUser.id,
+                    fromName: getUserNickname(currentUser),
+                    toId: partnerId
+                }
+            });
+            showToast("Вы приняли трейд!");
+        }
+
+        async function declineIncomingTrade() {
+            if (!activeTradeSession || !currentUser) return;
+            const partnerId = activeTradeSession.partnerId;
+            subscribeTradeChannel(getTradeRoomName(currentUser.id, partnerId));
+            await tradeChannel.send({
+                type: "broadcast",
+                event: "trade_decline",
+                payload: {
+                    fromId: currentUser.id,
+                    toId: partnerId
+                }
+            });
+            resetTradeSession("Вы отклонили предложение трейда.");
+        }
+
+        function getSelectedTradeInventoryItems() {
+            return getInventoryItems().filter(it => myTradeSelectedIds.has(it.uid));
+        }
+
+        function toggleTradeItemSelection(uid) {
+            if (myTradeSelectedIds.has(uid)) {
+                myTradeSelectedIds.delete(uid);
+            } else {
+                myTradeSelectedIds.add(uid);
+            }
+            if (activeTradeSession) {
+                activeTradeSession.myAccepted = false;
+                activeTradeSession.partnerAccepted = false;
+            }
+            renderTradeSessionUI();
+            broadcastMyTradeState();
+        }
+
+        function updateMyTradeOffer() {
+            const raw = Math.max(0, Math.floor(Number(document.getElementById("tradeMyWcInput").value || 0)));
+            const bal = getWcBalance();
+            if (raw > bal) {
+                showToast(`Недостаточно WC! Максимум: ${bal} WC`, true);
+                document.getElementById("tradeMyWcInput").value = String(bal);
+                myTradeWcOffer = bal;
+            } else {
+                myTradeWcOffer = raw;
+            }
+            if (activeTradeSession) {
+                activeTradeSession.myAccepted = false;
+                activeTradeSession.partnerAccepted = false;
+            }
+            renderTradeSessionUI();
+            broadcastMyTradeState();
+            showToast("Предложение WC обновлено");
+        }
+
+        async function broadcastMyTradeState() {
+            if (!activeTradeSession || !currentUser || !tradeChannel) return;
+            const items = getSelectedTradeInventoryItems();
+            await tradeChannel.send({
+                type: "broadcast",
+                event: "trade_offer_update",
+                payload: {
+                    fromId: currentUser.id,
+                    fromName: getUserNickname(currentUser),
+                    toId: activeTradeSession.partnerId,
+                    wc: myTradeWcOffer,
+                    items,
+                    accepted: Boolean(activeTradeSession.myAccepted)
+                }
+            });
+        }
+
+        async function toggleMyTradeAccept() {
+            if (!activeTradeSession || activeTradeSession.status !== "active" || !currentUser) return;
+            activeTradeSession.myAccepted = !activeTradeSession.myAccepted;
+            renderTradeSessionUI();
+            await broadcastMyTradeState();
+            if (activeTradeSession.myAccepted && activeTradeSession.partnerAccepted) {
+                finalizeTradeExchange();
+            }
+        }
+
+        function finalizeTradeExchange() {
+            if (!activeTradeSession) return;
+            const myCurrentWc = getWcBalance();
+            const sendWc = Math.min(myTradeWcOffer, myCurrentWc);
+            const recvWc = Math.max(0, Math.floor(Number(activeTradeSession.partnerWc) || 0));
+
+            const myInv = getInventoryItems();
+            const remainingInv = myInv.filter(it => !myTradeSelectedIds.has(it.uid));
+            const receivedItems = Array.isArray(activeTradeSession.partnerItems) ? activeTradeSession.partnerItems : [];
+
+            receivedItems.forEach(item => {
+                remainingInv.unshift({
+                    uid: "tr_" + Date.now() + "_" + Math.random().toString(36).slice(2, 7),
+                    name: item.name,
+                    rarity: item.rarity || "common",
+                    sellWc: Number(item.sellWc) || 25,
+                    isPremiumBadge: Boolean(item.isPremiumBadge),
+                    img: item.img
+                });
+            });
+
+            saveInventoryItems(remainingInv);
+            setWcBalance(myCurrentWc - sendWc + recvWc);
+
+            showToast(`Обмен завершён! Получено: ${recvWc} WC и ${receivedItems.length} предм.`);
+            resetTradeSession("Обмен успешно завершён! Можете начать новый трейд.");
+        }
+
+        function renderTradeSessionUI() {
+            const bal = getWcBalance();
+            const balEl = document.getElementById("tradeMyWcBal");
+            if (balEl) balEl.textContent = String(bal);
+
+            const picker = document.getElementById("tradeMyInventoryPicker");
+            if (picker) {
+                const inv = getInventoryItems();
+                if (!inv.length) {
+                    picker.innerHTML = `<span style="color:var(--text-muted);font-size:0.78rem;">В инвентаре пока нет предметов.</span>`;
+                } else {
+                    picker.innerHTML = inv.map(it => {
+                        const checked = myTradeSelectedIds.has(it.uid) ? "checked" : "";
+                        return `
+                            <label style="display:flex;align-items:center;justify-content:space-between;gap:8px;padding:6px 8px;border-radius:8px;background:rgba(255,255,255,0.03);border:1px solid var(--border);cursor:pointer;font-size:0.78rem;">
+                                <span style="display:flex;align-items:center;gap:8px;">
+                                    <input type="checkbox" ${checked} onchange="toggleTradeItemSelection('${escapeHtml(it.uid)}')" style="width:auto;">
+                                    <img src="${escapeHtml(it.img)}" alt="" style="width:36px;height:26px;object-fit:cover;border-radius:5px;">
+                                    <strong>${escapeHtml(it.name)}</strong>
+                                </span>
+                                <span style="color:#fde68a;">${it.sellWc} WC</span>
+                            </label>
+                        `;
+                    }).join("");
+                }
+            }
+
+            const partnerWcEl = document.getElementById("tradePartnerWcDisplay");
+            const partnerItemsEl = document.getElementById("tradePartnerItemsDisplay");
+            const statusText = document.getElementById("tradeSessionStatusText");
+            const decButtons = document.getElementById("tradeDecisionButtons");
+
+            if (!activeTradeSession) {
+                if (partnerWcEl) partnerWcEl.textContent = "0 WC";
+                if (partnerItemsEl) partnerItemsEl.innerHTML = `<span style="color:var(--text-muted);font-size:0.8rem;">Нет активного трейда.</span>`;
+                if (decButtons) decButtons.innerHTML = "";
+                return;
+            }
+
+            if (partnerWcEl) partnerWcEl.textContent = `${activeTradeSession.partnerWc || 0} WC`;
+            if (partnerItemsEl) {
+                const pItems = Array.isArray(activeTradeSession.partnerItems) ? activeTradeSession.partnerItems : [];
+                if (!pItems.length) {
+                    partnerItemsEl.innerHTML = `<span style="color:var(--text-muted);font-size:0.8rem;">Партнёр пока не добавил предметы.</span>`;
+                } else {
+                    partnerItemsEl.innerHTML = pItems.map(it => `
+                        <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;padding:6px 8px;border-radius:8px;background:rgba(255,255,255,0.03);border:1px solid var(--border);font-size:0.78rem;">
+                            <span style="display:flex;align-items:center;gap:8px;">
+                                <img src="${escapeHtml(it.img || KARAMBIT_FADE_IMG)}" alt="" style="width:36px;height:26px;object-fit:cover;border-radius:5px;">
+                                <strong>${escapeHtml(it.name)}</strong>
+                            </span>
+                            <span style="color:#fde68a;">${it.sellWc || 0} WC</span>
+                        </div>
+                    `).join("");
+                }
+            }
+
+            if (statusText) {
+                if (activeTradeSession.status === "waiting_accept") {
+                    statusText.textContent = `⏳ Ожидаем, пока ${activeTradeSession.partnerName} примет трейд...`;
+                } else if (activeTradeSession.status === "active") {
+                    statusText.textContent = `Трейд с ${activeTradeSession.partnerName}: Вы — ${activeTradeSession.myAccepted ? "✅ Приняли" : "⏳ Не приняли"} | Партнёр — ${activeTradeSession.partnerAccepted ? "✅ Принял" : "⏳ Не принял"}`;
+                }
+            }
+
+            if (decButtons) {
+                if (activeTradeSession.status === "active") {
+                    decButtons.innerHTML = `
+                        <button type="button" class="btn-primary" style="padding:7px 12px;font-size:0.78rem;" onclick="toggleMyTradeAccept()">
+                            ${activeTradeSession.myAccepted ? "✅ Принято (отменить)" : "✅ Принять обмен"}
+                        </button>
+                        <button type="button" class="btn-danger" style="padding:7px 12px;font-size:0.78rem;" onclick="declineIncomingTrade()">❌ Отклонить</button>
+                    `;
+                } else {
+                    decButtons.innerHTML = "";
+                }
+            }
         }
 
         const SUPABASE_URL = "https://snwwvxdspzjgvdqtrnql.supabase.co";
