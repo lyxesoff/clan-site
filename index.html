@@ -287,6 +287,29 @@
             transform: translateY(-1px);
         }
 
+        .role-tag {
+            display: inline-block;
+            padding: 2px 8px;
+            border-radius: 999px;
+            font-size: 0.68rem;
+            font-weight: 800;
+            text-transform: uppercase;
+            margin-left: 6px;
+            vertical-align: middle;
+        }
+
+        .role-tag-admin {
+            background: rgba(239, 68, 68, 0.22);
+            color: #fca5a5;
+            border: 1px solid rgba(239, 68, 68, 0.5);
+        }
+
+        .role-tag-premium {
+            background: rgba(245, 158, 11, 0.22);
+            color: #fde68a;
+            border: 1px solid rgba(245, 158, 11, 0.5);
+        }
+
         .avatar-circle {
             width: 34px;
             height: 34px;
@@ -461,7 +484,6 @@
             font-weight: 600;
         }
 
-        /* Вкладка Люди, друзья и личные чаты */
         .social-hub-grid {
             display: grid;
             grid-template-columns: 1.15fr 1fr;
@@ -523,8 +545,9 @@
         }
 
         .person-sub {
-            font-size: 0.74rem;
+            font-size: 0.72rem;
             color: var(--text-muted);
+            word-break: break-all;
         }
 
         .person-actions {
@@ -532,6 +555,7 @@
             align-items: center;
             gap: 6px;
             flex-shrink: 0;
+            flex-wrap: wrap;
         }
 
         .badge-status {
@@ -546,6 +570,28 @@
         .badge-friend {
             background: rgba(16, 185, 129, 0.16);
             color: #34d399;
+        }
+
+        .admin-box {
+            background: rgba(239, 68, 68, 0.06);
+            border: 1px solid rgba(239, 68, 68, 0.35);
+            border-radius: 18px;
+            padding: 20px;
+            margin-bottom: 20px;
+        }
+
+        .admin-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+            gap: 14px;
+            margin-top: 12px;
+        }
+
+        .admin-subcard {
+            background: rgba(9, 10, 15, 0.75);
+            border: 1px solid var(--border);
+            border-radius: 14px;
+            padding: 14px;
         }
 
         .charter-header-box {
@@ -692,13 +738,13 @@
         }
 
         .input-group {
-            margin-bottom: 16px;
+            margin-bottom: 14px;
         }
 
         .input-group label {
             display: block;
             margin-bottom: 7px;
-            font-size: 0.88rem;
+            font-size: 0.86rem;
             font-weight: 600;
             color: var(--text-muted);
         }
@@ -708,9 +754,9 @@
             background: rgba(9, 10, 15, 0.85);
             border: 1px solid var(--border);
             border-radius: 12px;
-            padding: 13px 15px;
+            padding: 12px 14px;
             color: #fff;
-            font-size: 0.94rem;
+            font-size: 0.92rem;
             outline: none;
             transition: 0.25s;
         }
@@ -1090,6 +1136,7 @@
             <button class="user-profile-pill" id="userBadge" onclick="openProfileModal()" title="Открыть профиль">
                 <span class="avatar-circle" id="headerAvatar"></span>
                 <span id="displayUsername">Player</span>
+                <span id="headerRoleTag"></span>
             </button>
         </div>
     </header>
@@ -1140,11 +1187,55 @@
             </div>
         </section>
 
-        <!-- ЛЮДИ, ЗАЯВКИ В ДРУЗЬЯ И ЛИЧНЫЕ ЧАТЫ -->
+        <!-- ЛЮДИ, ЗАЯВКИ В ДРУЗЬЯ, АДМИНКА И ЛИЧНЫЕ ЧАТЫ -->
         <section id="people" class="tab-content">
             <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; margin-bottom: 20px;">
                 <h2 class="section-title" style="margin-bottom: 0;">👥 Участники, друзья и личные чаты</h2>
                 <button class="btn-secondary" onclick="refreshSocialHub()">🔄 Обновить список</button>
+            </div>
+
+            <!-- АДМИН-ПАНЕЛЬ (ВИДНА ТОЛЬКО АДМИНУ) -->
+            <div class="admin-box" id="adminControlBox" style="display: none;">
+                <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
+                    <h3 style="color:#fca5a5;margin:0;">👑 ПАНЕЛЬ АДМИНИСТРАТОРА <span class="role-tag role-tag-admin">АДМИН</span></h3>
+                    <span style="font-size:0.78rem;color:var(--text-muted);">Бан аккаунта / IP-метки • Друзья без запроса • ЛС любому игроку</span>
+                </div>
+
+                <div class="admin-grid">
+                    <div class="admin-subcard">
+                        <div style="font-weight:800;font-size:0.88rem;margin-bottom:8px;">🚫 Бан аккаунта и IP / устройства</div>
+                        <div class="input-group">
+                            <input type="text" id="adminBanUserId" placeholder="ID пользователя (UUID)">
+                        </div>
+                        <div class="input-group">
+                            <input type="text" id="adminBanReason" placeholder="Причина бану">
+                        </div>
+                        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                            <button type="button" class="btn-danger" style="padding:8px 12px;font-size:0.78rem;" onclick="adminBanAccount()">Заблокувати акаунт</button>
+                            <button type="button" class="btn-danger" style="padding:8px 12px;font-size:0.78rem;" onclick="adminBanDeviceOrIp()">Бан IP / пристрою</button>
+                            <button type="button" class="btn-secondary" style="padding:8px 12px;font-size:0.78rem;" onclick="adminUnbanAccount()">Розблокувати</button>
+                        </div>
+                    </div>
+
+                    <div class="admin-subcard">
+                        <div style="font-weight:800;font-size:0.88rem;margin-bottom:8px;">⚡ Друзья без подтверждения</div>
+                        <div class="input-group">
+                            <input type="text" id="adminInstantFriendId" placeholder="ID пользователя (UUID)">
+                        </div>
+                        <button type="button" class="btn-primary" style="padding:8px 14px;font-size:0.8rem;" onclick="adminInstantAddFriend()">Додати в друзі одразу</button>
+                    </div>
+
+                    <div class="admin-subcard">
+                        <div style="font-weight:800;font-size:0.88rem;margin-bottom:8px;">✉️ Написати в ЛС гравцю</div>
+                        <div class="input-group">
+                            <input type="text" id="adminDmTargetId" placeholder="ID отримувача (UUID)">
+                        </div>
+                        <div class="input-group">
+                            <input type="text" id="adminDmText" placeholder="Текст повідомлення...">
+                        </div>
+                        <button type="button" class="btn-secondary" style="padding:8px 14px;font-size:0.8rem;" onclick="adminSendDirectMessage()">Надіслати в ЛС</button>
+                    </div>
+                </div>
             </div>
 
             <div class="social-hub-grid">
@@ -1404,7 +1495,7 @@
         </div>
     </div>
 
-    <!-- Модальное окно профиля, безопасности и друзей -->
+    <!-- Модальное окно профиля, промокодов, безопасности и друзей -->
     <div class="modal-overlay" id="profileModal">
         <div class="modal-card profile-modal-card">
             <button class="close-modal" onclick="toggleModal('profileModal', false)">×</button>
@@ -1413,15 +1504,19 @@
             <div class="profile-header-box">
                 <div class="avatar-large" id="profileAvatarPreview"></div>
                 <div style="flex: 1; min-width: 180px;">
-                    <div style="font-size: 1.25rem; font-weight: 900;" id="profileNickDisplay">Player</div>
+                    <div style="font-size: 1.25rem; font-weight: 900;">
+                        <span id="profileNickDisplay">Player</span>
+                        <span id="profileRoleTag"></span>
+                    </div>
                     <div style="font-size: 0.85rem; color: var(--text-muted); margin-top: 2px;" id="profileEmailDisplay">email@example.com</div>
+                    <div style="font-size: 0.72rem; color: #64748b; margin-top: 4px;">ID: <code id="profileUidDisplay">...</code></div>
                     <div id="profileVerifyStatus"></div>
                 </div>
                 <button type="button" class="btn-danger" onclick="logout()">Выйти из аккаунта</button>
             </div>
 
             <div class="profile-tabs">
-                <button type="button" class="profile-tab-btn active" id="pTabInfo" onclick="switchProfileTab('info')">👤 Профиль</button>
+                <button type="button" class="profile-tab-btn active" id="pTabInfo" onclick="switchProfileTab('info')">👤 Профиль и коды</button>
                 <button type="button" class="profile-tab-btn" id="pTabSecurity" onclick="switchProfileTab('security')">🔒 Безопасность</button>
                 <button type="button" class="profile-tab-btn" id="pTabFriends" onclick="switchProfileTab('friends')">👥 Друзья и чаты</button>
             </div>
@@ -1441,6 +1536,15 @@
                     </div>
                     <button type="submit" id="saveProfileBtn" class="btn-primary" style="width: 100%; padding: 12px;">Сохранить профиль</button>
                 </form>
+
+                <div style="margin-top: 18px; padding-top: 16px; border-top: 1px solid var(--border);">
+                    <label style="display:block;font-size:0.86rem;font-weight:700;color:var(--accent-2);margin-bottom:8px;">🎟️ Активация промокода</label>
+                    <div style="display:flex;gap:8px;">
+                        <input type="text" id="promoCodeInput" placeholder="Введите промокод..." autocomplete="off">
+                        <button type="button" class="btn-primary" onclick="redeemPromoCode()">Активировать</button>
+                    </div>
+                    <div id="promoFeedback" style="font-size:0.82rem;margin-top:8px;color:var(--text-muted);"></div>
+                </div>
             </div>
 
             <div id="profileTabSecurity" style="display: none;">
@@ -1506,6 +1610,11 @@
         const REG_COOLDOWN_STORAGE_KEY = "clan_reg_cd_until";
         const REG_COOLDOWN_COOKIE_KEY = "clan_reg_cd_lock";
 
+        const ADMIN_PROMO_CODE = "AdminKingKorolYgb2J355sJ5d1145zfd56";
+        const PREMIUM_PROMO_CODES = new Set(
+            Array.from({ length: 100 }, (_, i) => `WOLF-PREM-${1001 + i}`)
+        );
+
         const DEFAULT_AVATAR_SVG = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 12c2.7 0 4.8-2.1 4.8-4.8S14.7 2.4 12 2.4 7.2 4.5 7.2 7.2 9.3 12 12 12zm0 2.4c-3.2 0-9.6 1.6-9.6 4.8v2.4h19.2v-2.4c0-3.2-6.4-4.8-9.6-4.8z"/></svg>`;
 
         let cooldownTimerInterval = null;
@@ -1514,6 +1623,7 @@
         let clientIP = "unknown";
 
         let currentUser = null;
+        let currentProfile = null;
         let pendingAvatarDataUrl = null;
         let activeFriendId = null;
         let activeFriendName = "";
@@ -1527,6 +1637,21 @@
                 return `<img src="${escapeHtml(avatarUrl)}" alt="avatar">`;
             }
             return DEFAULT_AVATAR_SVG;
+        }
+
+        function getRoleTagHtml(profile) {
+            if (!profile) return "";
+            if (profile.is_admin || profile.badge === "АДМІН") {
+                return `<span class="role-tag role-tag-admin">АДМІН</span>`;
+            }
+            if (profile.badge === "ПРЕМІУМ") {
+                return `<span class="role-tag role-tag-premium">ПРЕМІУМ</span>`;
+            }
+            return "";
+        }
+
+        function isCurrentUserAdmin() {
+            return Boolean(currentProfile && (currentProfile.is_admin || currentProfile.badge === "АДМІН"));
         }
 
         function setCookie(name, value, ms) {
@@ -1661,35 +1786,296 @@
             return Boolean(user && user.email_confirmed_at);
         }
 
-        async function syncUserProfileRow(user) {
-            if (!user) return;
+        async function checkBanAndLoadProfile(user) {
+            if (!user) return null;
+            const fp = getDeviceFingerprint();
+            const keysToCheck = [fp, clientIP].filter(Boolean);
+
+            try {
+                const { data: bannedDev } = await supabaseClient
+                    .from("banned_devices")
+                    .select("*")
+                    .in("device_key", keysToCheck)
+                    .limit(1)
+                    .maybeSingle();
+
+                if (bannedDev) {
+                    alert(`Доступ заблоковано (IP / пристрій). Причина: ${bannedDev.reason || "Порушення правил"}`);
+                    await supabaseClient.auth.signOut();
+                    return null;
+                }
+            } catch (e) {}
+
+            let existing = null;
+            try {
+                const { data } = await supabaseClient
+                    .from("profiles")
+                    .select("*")
+                    .eq("id", user.id)
+                    .maybeSingle();
+                existing = data;
+            } catch (e) {}
+
+            if (existing && existing.is_banned) {
+                alert(`Ваш акаунт заблоковано. Причина: ${existing.ban_reason || "Порушення правил"}`);
+                await supabaseClient.auth.signOut();
+                return null;
+            }
+
             const payload = {
                 id: user.id,
-                username: getUserNickname(user),
-                avatar_url: getUserAvatar(user),
+                username: existing?.username || getUserNickname(user),
+                avatar_url: existing?.avatar_url ?? getUserAvatar(user),
                 email: user.email || "",
+                device_id: fp,
+                ip_address: clientIP,
+                badge: existing?.badge || null,
+                is_admin: Boolean(existing?.is_admin),
+                is_banned: Boolean(existing?.is_banned),
+                ban_reason: existing?.ban_reason || null,
                 updated_at: new Date().toISOString()
             };
+
             profilesCache[user.id] = payload;
+            currentProfile = payload;
+
             try {
-                await supabaseClient.from("profiles").upsert(payload, { onConflict: "id" });
+                const { data: upserted } = await supabaseClient
+                    .from("profiles")
+                    .upsert(payload, { onConflict: "id" })
+                    .select()
+                    .maybeSingle();
+                if (upserted) {
+                    currentProfile = upserted;
+                    profilesCache[user.id] = upserted;
+                }
             } catch (e) {}
+
             await loadAllProfiles();
+            return currentProfile;
         }
 
         async function loadAllProfiles() {
             try {
                 const { data, error } = await supabaseClient
                     .from("profiles")
-                    .select("id, username, avatar_url")
+                    .select("id, username, avatar_url, badge, is_admin, is_banned, device_id, ip_address")
                     .order("username", { ascending: true });
 
                 if (!error && Array.isArray(data)) {
                     allProfilesList = data;
                     data.forEach(p => { profilesCache[p.id] = p; });
+                    if (currentUser && profilesCache[currentUser.id]) {
+                        currentProfile = profilesCache[currentUser.id];
+                    }
                     renderRegisteredPeople();
+                    updateAdminUI();
                 }
             } catch (e) {}
+        }
+
+        function updateAdminUI() {
+            const box = document.getElementById("adminControlBox");
+            if (!box) return;
+            box.style.display = isCurrentUserAdmin() ? "block" : "none";
+        }
+
+        async function redeemPromoCode() {
+            if (!currentUser) {
+                toggleModal("authModal", true);
+                return;
+            }
+            const input = document.getElementById("promoCodeInput");
+            const fb = document.getElementById("promoFeedback");
+            const raw = input.value.trim();
+            const upper = raw.toUpperCase();
+
+            if (!raw) return;
+
+            if (raw === ADMIN_PROMO_CODE) {
+                const { data, error } = await supabaseClient
+                    .from("profiles")
+                    .update({ is_admin: true, badge: "АДМІН" })
+                    .eq("id", currentUser.id)
+                    .select()
+                    .single();
+
+                if (error) {
+                    fb.style.color = "#fca5a5";
+                    fb.textContent = "Ошибка выдачи админки: " + error.message;
+                } else {
+                    currentProfile = data;
+                    profilesCache[currentUser.id] = data;
+                    input.value = "";
+                    fb.style.color = "#6ee7b7";
+                    fb.textContent = "Промокод активирован! Выдана админка и приписка АДМІН.";
+                    updateAuthUI();
+                    updateAdminUI();
+                    renderRegisteredPeople();
+                    showToast("Активирована админка (АДМІН)!");
+                }
+                return;
+            }
+
+            if (!PREMIUM_PROMO_CODES.has(upper)) {
+                fb.style.color = "#fca5a5";
+                fb.textContent = "Неверный промокод.";
+                return;
+            }
+
+            const { data: used } = await supabaseClient
+                .from("redeemed_promos")
+                .select("code")
+                .eq("code", upper)
+                .maybeSingle();
+
+            if (used) {
+                fb.style.color = "#fca5a5";
+                fb.textContent = "Этот промокод уже был активирован.";
+                return;
+            }
+
+            const { error: insErr } = await supabaseClient
+                .from("redeemed_promos")
+                .insert({ code: upper, user_id: currentUser.id, reward_type: "PREMIUM" });
+
+            if (insErr) {
+                fb.style.color = "#fca5a5";
+                fb.textContent = "Ошибка активации промокода: " + insErr.message;
+                return;
+            }
+
+            const nextBadge = isCurrentUserAdmin() ? "АДМІН" : "ПРЕМІУМ";
+            const { data: updated, error: updErr } = await supabaseClient
+                .from("profiles")
+                .update({ badge: nextBadge })
+                .eq("id", currentUser.id)
+                .select()
+                .single();
+
+            if (updErr) {
+                fb.style.color = "#fca5a5";
+                fb.textContent = "Ошибка обновления профиля: " + updErr.message;
+                return;
+            }
+
+            currentProfile = updated;
+            profilesCache[currentUser.id] = updated;
+            input.value = "";
+            fb.style.color = "#fde68a";
+            fb.textContent = `Промокод ${upper} активирован! Выдана приписка ПРЕМІУМ.`;
+            updateAuthUI();
+            renderRegisteredPeople();
+            showToast("Промокод ПРЕМІУМ активирован!");
+        }
+
+        async function adminBanAccount() {
+            if (!isCurrentUserAdmin()) return;
+            const targetId = document.getElementById("adminBanUserId").value.trim();
+            const reason = document.getElementById("adminBanReason").value.trim() || "Заблоковано адміністратором";
+            if (!targetId) return showToast("Вкажіть ID користувача", true);
+
+            const { error } = await supabaseClient
+                .from("profiles")
+                .update({ is_banned: true, ban_reason: reason })
+                .eq("id", targetId);
+
+            if (error) showToast("Помилка: " + error.message, true);
+            else {
+                showToast("Акаунт заблоковано!");
+                await loadAllProfiles();
+            }
+        }
+
+        async function adminBanDeviceOrIp() {
+            if (!isCurrentUserAdmin()) return;
+            const targetId = document.getElementById("adminBanUserId").value.trim();
+            const reason = document.getElementById("adminBanReason").value.trim() || "Бан по IP / пристрою";
+            if (!targetId) return showToast("Вкажіть ID користувача", true);
+
+            const prof = profilesCache[targetId];
+            const keys = [prof?.device_id, prof?.ip_address].filter(k => k && k !== "unknown");
+
+            if (!keys.length) {
+                showToast("У користувача ще немає зафіксованого IP або device_id", true);
+                return;
+            }
+
+            for (const k of keys) {
+                await supabaseClient
+                    .from("banned_devices")
+                    .upsert({ device_key: k, reason }, { onConflict: "device_key" });
+            }
+
+            await supabaseClient
+                .from("profiles")
+                .update({ is_banned: true, ban_reason: reason })
+                .eq("id", targetId);
+
+            showToast("IP та пристрій користувача заблоковано!");
+            await loadAllProfiles();
+        }
+
+        async function adminUnbanAccount() {
+            if (!isCurrentUserAdmin()) return;
+            const targetId = document.getElementById("adminBanUserId").value.trim();
+            if (!targetId) return showToast("Вкажіть ID користувача", true);
+
+            const { error } = await supabaseClient
+                .from("profiles")
+                .update({ is_banned: false, ban_reason: null })
+                .eq("id", targetId);
+
+            if (error) showToast("Помилка: " + error.message, true);
+            else {
+                showToast("Акаунт розблоковано!");
+                await loadAllProfiles();
+            }
+        }
+
+        async function adminInstantAddFriend() {
+            if (!isCurrentUserAdmin() || !currentUser) return;
+            const friendId = document.getElementById("adminInstantFriendId").value.trim();
+            if (!friendId || friendId === currentUser.id) return showToast("Вкажіть коректний ID друга", true);
+
+            const { error } = await supabaseClient
+                .from("friendships")
+                .upsert([
+                    { requester_id: currentUser.id, addressee_id: friendId, status: "accepted" },
+                    { requester_id: friendId, addressee_id: currentUser.id, status: "accepted" }
+                ], { onConflict: "requester_id,addressee_id" });
+
+            if (error) showToast("Помилка: " + error.message, true);
+            else {
+                document.getElementById("adminInstantFriendId").value = "";
+                showToast("Додано в друзі миттєво (без запиту)!");
+                await loadFriendsAndRequests();
+            }
+        }
+
+        async function adminSendDirectMessage() {
+            if (!isCurrentUserAdmin() || !currentUser) return;
+            const targetId = document.getElementById("adminDmTargetId").value.trim();
+            const text = document.getElementById("adminDmText").value.trim();
+            if (!targetId || !text) return showToast("Вкажіть ID отримувача і текст", true);
+
+            const { error } = await supabaseClient
+                .from("direct_messages")
+                .insert({
+                    sender_id: currentUser.id,
+                    recipient_id: targetId,
+                    message: text
+                });
+
+            if (error) showToast("Помилка ЛС: " + error.message, true);
+            else {
+                document.getElementById("adminDmText").value = "";
+                showToast("Повідомлення надіслано в ЛС!");
+                if (activeFriendId === targetId) {
+                    await loadHubDirectMessages();
+                    await loadDirectMessages();
+                }
+            }
         }
 
         async function handleRegister(e) {
@@ -1739,12 +2125,12 @@
                     setAuthMessage(error.message || "Ошибка регистрации.");
                 } else {
                     if (data && data.user) {
-                        await syncUserProfileRow(data.user);
+                        await checkBanAndLoadProfile(data.user);
                     }
                     setRegisterCooldownLock(Date.now() + REGISTER_COOLDOWN_MS);
                     setAuthMessage(
                         "",
-                        `Аккаунт создан! Письмо с подтверждением отправлено на ${email}. Перейдите по ссылке в письме (проверьте «Спам»), а затем войдите. Антиспам: следующая регистрация через 10 минут.`
+                        `Аккаунт создан! Если включено подтверждение почты — перейдите по ссылке из письма. Антиспам: следующая регистрация через 10 минут.`
                     );
                     e.target.reset();
                 }
@@ -1785,16 +2171,14 @@
                     setAuthMessage("Аккаунт не зарегистрирован или указан неверный пароль.");
                 } else {
                     currentUser = data.user;
-                    await syncUserProfileRow(currentUser);
+                    const prof = await checkBanAndLoadProfile(currentUser);
+                    if (!prof) return;
                     updateAuthUI();
+                    updateAdminUI();
                     await refreshSocialHub();
                     toggleModal("authModal", false);
                     e.target.reset();
-                    if (isEmailVerified(currentUser)) {
-                        showToast(`С возвращением, ${getUserNickname(currentUser)}!`);
-                    } else {
-                        showToast("Вход выполнен. Подтвердите почту в профиле для доступа к чату!", true);
-                    }
+                    showToast(`С возвращением, ${getUserNickname(currentUser)}!`);
                 }
             } catch (err) {
                 setAuthMessage("Ошибка при входе.");
@@ -1824,10 +2208,12 @@
         async function logout() {
             await supabaseClient.auth.signOut();
             currentUser = null;
+            currentProfile = null;
             activeFriendId = null;
             friendshipsRows = [];
             toggleModal("profileModal", false);
             updateAuthUI();
+            updateAdminUI();
             renderRegisteredPeople();
             renderSocialHubFriendsAndChat();
             showToast("Вы вышли из аккаунта");
@@ -1838,6 +2224,7 @@
             const userBadge = document.getElementById("userBadge");
             const headerAvatar = document.getElementById("headerAvatar");
             const displayUsername = document.getElementById("displayUsername");
+            const headerRoleTag = document.getElementById("headerRoleTag");
             const appNick = document.getElementById("appNick");
 
             const chatNotice = document.getElementById("chatAccessNotice");
@@ -1856,10 +2243,11 @@
                 userBadge.style.display = "inline-flex";
                 displayUsername.textContent = nick;
                 headerAvatar.innerHTML = renderAvatarHtml(avatar);
+                headerRoleTag.innerHTML = getRoleTagHtml(currentProfile);
 
                 if (appNick && !appNick.value) appNick.value = nick;
 
-                if (verified) {
+                if (verified || isCurrentUserAdmin()) {
                     chatNotice.style.display = "none";
                     chatInput.disabled = false;
                     chatSendBtn.disabled = false;
@@ -1896,7 +2284,9 @@
             const verified = isEmailVerified(currentUser);
 
             document.getElementById("profileNickDisplay").textContent = nick;
+            document.getElementById("profileRoleTag").innerHTML = getRoleTagHtml(currentProfile);
             document.getElementById("profileEmailDisplay").textContent = currentUser.email || "";
+            document.getElementById("profileUidDisplay").textContent = currentUser.id;
             document.getElementById("profileAvatarPreview").innerHTML = renderAvatarHtml(avatar);
             document.getElementById("editUsernameInput").value = nick;
 
@@ -1922,6 +2312,7 @@
             }
             pendingAvatarDataUrl = null;
             document.getElementById("avatarFileInput").value = "";
+            document.getElementById("promoFeedback").textContent = "";
             renderProfileHeader();
             switchProfileTab("info");
             toggleModal("profileModal", true);
@@ -2002,7 +2393,7 @@
             } else {
                 currentUser = data.user;
                 pendingAvatarDataUrl = null;
-                await syncUserProfileRow(currentUser);
+                await checkBanAndLoadProfile(currentUser);
                 updateAuthUI();
                 showToast("Профиль обновлён!");
             }
@@ -2072,7 +2463,7 @@
             if (!listEl || !countEl) return;
 
             const query = ((document.getElementById("hubSearchInput") && document.getElementById("hubSearchInput").value) || "").trim().toLowerCase();
-            const filtered = allProfilesList.filter(p => !query || (p.username || "").toLowerCase().includes(query));
+            const filtered = allProfilesList.filter(p => !query || (p.username || "").toLowerCase().includes(query) || (p.id || "").toLowerCase().includes(query));
             countEl.textContent = `${filtered.length} чел.`;
 
             if (currentUser && incBox) {
@@ -2109,6 +2500,8 @@
                 return;
             }
 
+            const adminMode = isCurrentUserAdmin();
+
             listEl.innerHTML = filtered.map(person => {
                 const rel = getFriendshipRelation(person.id);
                 let actionHtml = "";
@@ -2117,6 +2510,12 @@
                     actionHtml = `<span class="badge-status">Это вы</span>`;
                 } else if (!currentUser) {
                     actionHtml = `<button type="button" class="btn-secondary" style="padding:6px 10px;font-size:0.76rem;" onclick="toggleModal('authModal', true)">Войти</button>`;
+                } else if (adminMode) {
+                    actionHtml = `
+                        <button type="button" class="btn-secondary" style="padding:5px 9px;font-size:0.74rem;" onclick="selectHubFriend('${person.id}', '${escapeHtml(person.username)}')">ЛС</button>
+                        <button type="button" class="btn-primary" style="padding:5px 9px;font-size:0.74rem;" onclick="quickAdminAddFriend('${person.id}')">+Друг</button>
+                        <button type="button" class="btn-danger" style="padding:5px 9px;font-size:0.74rem;" onclick="quickAdminBan('${person.id}')">${person.is_banned ? "Разбан" : "Бан"}</button>
+                    `;
                 } else if (rel.state === "friends") {
                     actionHtml = `
                         <span class="badge-status badge-friend">✓ Друг</span>
@@ -2133,19 +2532,36 @@
                     actionHtml = `<button type="button" class="btn-primary" style="padding:6px 11px;font-size:0.76rem;" onclick="sendFriendRequestToUser('${person.id}', '${escapeHtml(person.username)}')">+ В друзья</button>`;
                 }
 
+                const banMark = person.is_banned ? ` <span style="color:#fca5a5;font-size:0.72rem;font-weight:700;">[БАН]</span>` : "";
+
                 return `
                     <div class="person-row">
                         <div class="person-meta">
                             <span class="avatar-circle">${renderAvatarHtml(person.avatar_url)}</span>
                             <div>
-                                <div class="person-nick">${escapeHtml(person.username)}</div>
-                                <div class="person-sub">Зарегистрирован на портале</div>
+                                <div class="person-nick">${escapeHtml(person.username)}${getRoleTagHtml(person)}${banMark}</div>
+                                <div class="person-sub">ID: ${escapeHtml(person.id)}</div>
                             </div>
                         </div>
                         <div class="person-actions">${actionHtml}</div>
                     </div>
                 `;
             }).join("");
+        }
+
+        async function quickAdminAddFriend(targetId) {
+            document.getElementById("adminInstantFriendId").value = targetId;
+            await adminInstantAddFriend();
+        }
+
+        async function quickAdminBan(targetId) {
+            const p = profilesCache[targetId];
+            document.getElementById("adminBanUserId").value = targetId;
+            if (p && p.is_banned) {
+                await adminUnbanAccount();
+            } else {
+                await adminBanAccount();
+            }
         }
 
         function renderSocialHubFriendsAndChat() {
@@ -2164,7 +2580,7 @@
             }
 
             const accepted = friendshipsRows.filter(r => r.status === "accepted");
-            if (!accepted.length) {
+            if (!accepted.length && !isCurrentUserAdmin()) {
                 chipsBox.innerHTML = `<span style="color:var(--text-muted);font-size:0.82rem;">У вас пока нет принятых друзей. Отправьте заявку слева и дождитесь принятия.</span>`;
                 titleEl.textContent = "Личный чат с другом";
                 hubInput.disabled = true;
@@ -2186,7 +2602,7 @@
 
             if (activeFriendId) {
                 const stillFriend = accepted.some(r => (r.requester_id === activeFriendId || r.addressee_id === activeFriendId));
-                if (stillFriend) {
+                if (stillFriend || isCurrentUserAdmin()) {
                     titleEl.textContent = `💬 Чат с ${activeFriendName}`;
                     hubInput.disabled = false;
                     hubBtn.disabled = false;
@@ -2215,7 +2631,7 @@
             const { data, error } = await supabaseClient
                 .from("direct_messages")
                 .select("*")
-                .or(`and(sender_id.eq.${currentUser.id},receiver_id.eq.${activeFriendId}),and(sender_id.eq.${activeFriendId},receiver_id.eq.${currentUser.id})`)
+                .or(`and(sender_id.eq.${currentUser.id},recipient_id.eq.${activeFriendId}),and(sender_id.eq.${activeFriendId},recipient_id.eq.${currentUser.id})`)
                 .order("created_at", { ascending: true })
                 .limit(60);
 
@@ -2245,7 +2661,7 @@
 
             const { error } = await supabaseClient.from("direct_messages").insert({
                 sender_id: currentUser.id,
-                receiver_id: activeFriendId,
+                recipient_id: activeFriendId,
                 message: text
             });
 
@@ -2298,7 +2714,7 @@
             if (userIds.size > 0) {
                 const { data: profs } = await supabaseClient
                     .from("profiles")
-                    .select("id, username, avatar_url")
+                    .select("id, username, avatar_url, badge, is_admin, is_banned, device_id, ip_address")
                     .in("id", Array.from(userIds));
                 (profs || []).forEach(p => { profilesCache[p.id] = p; });
             }
@@ -2439,7 +2855,7 @@
             const { data, error } = await supabaseClient
                 .from("direct_messages")
                 .select("*")
-                .or(`and(sender_id.eq.${currentUser.id},receiver_id.eq.${activeFriendId}),and(sender_id.eq.${activeFriendId},receiver_id.eq.${currentUser.id})`)
+                .or(`and(sender_id.eq.${currentUser.id},recipient_id.eq.${activeFriendId}),and(sender_id.eq.${activeFriendId},recipient_id.eq.${currentUser.id})`)
                 .order("created_at", { ascending: true })
                 .limit(60);
 
@@ -2469,7 +2885,7 @@
 
             const { error } = await supabaseClient.from("direct_messages").insert({
                 sender_id: currentUser.id,
-                receiver_id: activeFriendId,
+                recipient_id: activeFriendId,
                 message: text
             });
 
@@ -2505,13 +2921,16 @@
                 box.innerHTML = "";
             }
 
+            const prof = profilesCache[msg.user_id];
+            const tagHtml = getRoleTagHtml(prof);
+
             const el = document.createElement("div");
             el.className = "chat-msg";
             el.innerHTML = `
                 <span class="avatar-circle">${renderAvatarHtml(msg.avatar_url || "")}</span>
                 <div class="chat-msg-body">
                     <div class="chat-msg-head">
-                        <span class="chat-msg-author">${escapeHtml(msg.username)}</span>
+                        <span class="chat-msg-author">${escapeHtml(msg.username)}${tagHtml}</span>
                         <span class="chat-msg-time">${escapeHtml(formatChatTime(msg.created_at))}</span>
                     </div>
                     <div class="chat-msg-text">${escapeHtml(msg.message)}</div>
@@ -2528,7 +2947,7 @@
             try {
                 const { data, error } = await supabaseClient
                     .from("chat_messages")
-                    .select("id, username, avatar_url, message, created_at")
+                    .select("id, user_id, username, avatar_url, message, created_at")
                     .order("created_at", { ascending: true })
                     .limit(100);
 
@@ -2566,12 +2985,9 @@
                     "postgres_changes",
                     { event: "INSERT", schema: "public", table: "direct_messages" },
                     payload => {
-                        if (payload && payload.new && currentUser && activeFriendId) {
+                        if (payload && payload.new && currentUser) {
                             const m = payload.new;
-                            if (
-                                (m.sender_id === activeFriendId && m.receiver_id === currentUser.id) ||
-                                (m.sender_id === currentUser.id && m.receiver_id === activeFriendId)
-                            ) {
+                            if (m.recipient_id === currentUser.id || m.sender_id === currentUser.id) {
                                 loadDirectMessages();
                                 loadHubDirectMessages();
                             }
@@ -2597,7 +3013,7 @@
 
         async function sendChatMessage(e) {
             e.preventDefault();
-            if (!currentUser || !isEmailVerified(currentUser)) {
+            if (!currentUser || (!isEmailVerified(currentUser) && !isCurrentUserAdmin())) {
                 showToast("Подтвердите почту, чтобы писать в чат!", true);
                 return;
             }
@@ -2627,7 +3043,9 @@
             const { data } = await supabaseClient.auth.getUser();
             if (data && data.user) {
                 currentUser = data.user;
+                await checkBanAndLoadProfile(currentUser);
                 updateAuthUI();
+                updateAdminUI();
             }
         }
 
@@ -2636,19 +3054,23 @@
             const { data } = await supabaseClient.auth.getSession();
             currentUser = data && data.session ? data.session.user : null;
             if (currentUser) {
-                await syncUserProfileRow(currentUser);
+                const prof = await checkBanAndLoadProfile(currentUser);
+                if (!prof) return;
                 await loadFriendsAndRequests();
             } else {
                 renderRegisteredPeople();
             }
             updateAuthUI();
+            updateAdminUI();
 
             supabaseClient.auth.onAuthStateChange(async (_event, session) => {
                 currentUser = session ? session.user : null;
                 if (currentUser) {
-                    await syncUserProfileRow(currentUser);
+                    const prof = await checkBanAndLoadProfile(currentUser);
+                    if (!prof) return;
                     await loadFriendsAndRequests();
                 } else {
+                    currentProfile = null;
                     friendshipsRows = [];
                     activeFriendId = null;
                     updateIncomingRequestsBadge();
@@ -2656,6 +3078,7 @@
                     renderSocialHubFriendsAndChat();
                 }
                 updateAuthUI();
+                updateAdminUI();
             });
 
             document.addEventListener("visibilitychange", () => {
@@ -2707,6 +3130,11 @@
                 }
             } catch (e) {
                 clientIdentityKey = `clan_cd_${fp}`;
+            }
+            if (currentUser) {
+                await checkBanAndLoadProfile(currentUser);
+                updateAuthUI();
+                updateAdminUI();
             }
             startCooldownTimer();
         }
