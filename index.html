@@ -1208,12 +1208,12 @@
                             <input type="text" id="adminBanUserId" placeholder="ID пользователя (UUID)">
                         </div>
                         <div class="input-group">
-                            <input type="text" id="adminBanReason" placeholder="Причина бану">
+                            <input type="text" id="adminBanReason" placeholder="Причина бана">
                         </div>
                         <div style="display:flex;gap:8px;flex-wrap:wrap;">
-                            <button type="button" class="btn-danger" style="padding:8px 12px;font-size:0.78rem;" onclick="adminBanAccount()">Заблокувати акаунт</button>
-                            <button type="button" class="btn-danger" style="padding:8px 12px;font-size:0.78rem;" onclick="adminBanDeviceOrIp()">Бан IP / пристрою</button>
-                            <button type="button" class="btn-secondary" style="padding:8px 12px;font-size:0.78rem;" onclick="adminUnbanAccount()">Розблокувати</button>
+                            <button type="button" class="btn-danger" style="padding:8px 12px;font-size:0.78rem;" onclick="adminBanAccount()">Заблокировать аккаунт</button>
+                            <button type="button" class="btn-danger" style="padding:8px 12px;font-size:0.78rem;" onclick="adminBanDeviceOrIp()">Бан IP / устройства</button>
+                            <button type="button" class="btn-secondary" style="padding:8px 12px;font-size:0.78rem;" onclick="adminUnbanAccount()">Разблокировать</button>
                         </div>
                     </div>
 
@@ -1222,18 +1222,18 @@
                         <div class="input-group">
                             <input type="text" id="adminInstantFriendId" placeholder="ID пользователя (UUID)">
                         </div>
-                        <button type="button" class="btn-primary" style="padding:8px 14px;font-size:0.8rem;" onclick="adminInstantAddFriend()">Додати в друзі одразу</button>
+                        <button type="button" class="btn-primary" style="padding:8px 14px;font-size:0.8rem;" onclick="adminInstantAddFriend()">Добавить в друзья сразу</button>
                     </div>
 
                     <div class="admin-subcard">
-                        <div style="font-weight:800;font-size:0.88rem;margin-bottom:8px;">✉️ Написати в ЛС гравцю</div>
+                        <div style="font-weight:800;font-size:0.88rem;margin-bottom:8px;">✉️ Написать в ЛС игроку</div>
                         <div class="input-group">
-                            <input type="text" id="adminDmTargetId" placeholder="ID отримувача (UUID)">
+                            <input type="text" id="adminDmTargetId" placeholder="ID получателя (UUID)">
                         </div>
                         <div class="input-group">
-                            <input type="text" id="adminDmText" placeholder="Текст повідомлення...">
+                            <input type="text" id="adminDmText" placeholder="Текст сообщения...">
                         </div>
-                        <button type="button" class="btn-secondary" style="padding:8px 14px;font-size:0.8rem;" onclick="adminSendDirectMessage()">Надіслати в ЛС</button>
+                        <button type="button" class="btn-secondary" style="padding:8px 14px;font-size:0.8rem;" onclick="adminSendDirectMessage()">Отправить в ЛС</button>
                     </div>
                 </div>
             </div>
@@ -1641,17 +1641,17 @@
 
         function getRoleTagHtml(profile) {
             if (!profile) return "";
-            if (profile.is_admin || profile.badge === "АДМІН") {
-                return `<span class="role-tag role-tag-admin">АДМІН</span>`;
+            if (profile.is_admin || profile.badge === "АДМИН") {
+                return `<span class="role-tag role-tag-admin">АДМИН</span>`;
             }
-            if (profile.badge === "ПРЕМІУМ") {
-                return `<span class="role-tag role-tag-premium">ПРЕМІУМ</span>`;
+            if (profile.badge === "ПРЕМИУМ") {
+                return `<span class="role-tag role-tag-premium">ПРЕМИУМ</span>`;
             }
             return "";
         }
 
         function isCurrentUserAdmin() {
-            return Boolean(currentProfile && (currentProfile.is_admin || currentProfile.badge === "АДМІН"));
+            return Boolean(currentProfile && (currentProfile.is_admin || currentProfile.badge === "АДМИН"));
         }
 
         function setCookie(name, value, ms) {
@@ -1800,7 +1800,7 @@
                     .maybeSingle();
 
                 if (bannedDev) {
-                    alert(`Доступ заблоковано (IP / пристрій). Причина: ${bannedDev.reason || "Порушення правил"}`);
+                    alert(`Доступ заблокирован (IP / устройство). Причина: ${bannedDev.reason || "Нарушение правил"}`);
                     await supabaseClient.auth.signOut();
                     return null;
                 }
@@ -1817,7 +1817,7 @@
             } catch (e) {}
 
             if (existing && existing.is_banned) {
-                alert(`Ваш акаунт заблоковано. Причина: ${existing.ban_reason || "Порушення правил"}`);
+                alert(`Ваш аккаунт заблокирован. Причина: ${existing.ban_reason || "Нарушение правил"}`);
                 await supabaseClient.auth.signOut();
                 return null;
             }
@@ -1895,7 +1895,7 @@
             if (raw === ADMIN_PROMO_CODE) {
                 const { data, error } = await supabaseClient
                     .from("profiles")
-                    .update({ is_admin: true, badge: "АДМІН" })
+                    .update({ is_admin: true, badge: "АДМИН" })
                     .eq("id", currentUser.id)
                     .select()
                     .single();
@@ -1908,11 +1908,11 @@
                     profilesCache[currentUser.id] = data;
                     input.value = "";
                     fb.style.color = "#6ee7b7";
-                    fb.textContent = "Промокод активирован! Выдана админка и приписка АДМІН.";
+                    fb.textContent = "Промокод активирован! Выдана админка и приписка АДМИН.";
                     updateAuthUI();
                     updateAdminUI();
                     renderRegisteredPeople();
-                    showToast("Активирована админка (АДМІН)!");
+                    showToast("Активирована админка (АДМИН)!");
                 }
                 return;
             }
@@ -1945,7 +1945,7 @@
                 return;
             }
 
-            const nextBadge = isCurrentUserAdmin() ? "АДМІН" : "ПРЕМІУМ";
+            const nextBadge = isCurrentUserAdmin() ? "АДМИН" : "ПРЕМИУМ";
             const { data: updated, error: updErr } = await supabaseClient
                 .from("profiles")
                 .update({ badge: nextBadge })
@@ -1963,26 +1963,26 @@
             profilesCache[currentUser.id] = updated;
             input.value = "";
             fb.style.color = "#fde68a";
-            fb.textContent = `Промокод ${upper} активирован! Выдана приписка ПРЕМІУМ.`;
+            fb.textContent = `Промокод ${upper} активирован! Выдана приписка ПРЕМИУМ.`;
             updateAuthUI();
             renderRegisteredPeople();
-            showToast("Промокод ПРЕМІУМ активирован!");
+            showToast("Промокод ПРЕМИУМ активирован!");
         }
 
         async function adminBanAccount() {
             if (!isCurrentUserAdmin()) return;
             const targetId = document.getElementById("adminBanUserId").value.trim();
-            const reason = document.getElementById("adminBanReason").value.trim() || "Заблоковано адміністратором";
-            if (!targetId) return showToast("Вкажіть ID користувача", true);
+            const reason = document.getElementById("adminBanReason").value.trim() || "Заблокировано администратором";
+            if (!targetId) return showToast("Укажите ID пользователя", true);
 
             const { error } = await supabaseClient
                 .from("profiles")
                 .update({ is_banned: true, ban_reason: reason })
                 .eq("id", targetId);
 
-            if (error) showToast("Помилка: " + error.message, true);
+            if (error) showToast("Ошибка: " + error.message, true);
             else {
-                showToast("Акаунт заблоковано!");
+                showToast("Аккаунт заблокирован!");
                 await loadAllProfiles();
             }
         }
@@ -1990,14 +1990,14 @@
         async function adminBanDeviceOrIp() {
             if (!isCurrentUserAdmin()) return;
             const targetId = document.getElementById("adminBanUserId").value.trim();
-            const reason = document.getElementById("adminBanReason").value.trim() || "Бан по IP / пристрою";
-            if (!targetId) return showToast("Вкажіть ID користувача", true);
+            const reason = document.getElementById("adminBanReason").value.trim() || "Бан по IP / устройству";
+            if (!targetId) return showToast("Укажите ID пользователя", true);
 
             const prof = profilesCache[targetId];
             const keys = [prof?.device_id, prof?.ip_address].filter(k => k && k !== "unknown");
 
             if (!keys.length) {
-                showToast("У користувача ще немає зафіксованого IP або device_id", true);
+                showToast("У пользователя ещё нет зафиксированного IP или device_id", true);
                 return;
             }
 
@@ -2012,23 +2012,23 @@
                 .update({ is_banned: true, ban_reason: reason })
                 .eq("id", targetId);
 
-            showToast("IP та пристрій користувача заблоковано!");
+            showToast("IP и устройство пользователя заблокированы!");
             await loadAllProfiles();
         }
 
         async function adminUnbanAccount() {
             if (!isCurrentUserAdmin()) return;
             const targetId = document.getElementById("adminBanUserId").value.trim();
-            if (!targetId) return showToast("Вкажіть ID користувача", true);
+            if (!targetId) return showToast("Укажите ID пользователя", true);
 
             const { error } = await supabaseClient
                 .from("profiles")
                 .update({ is_banned: false, ban_reason: null })
                 .eq("id", targetId);
 
-            if (error) showToast("Помилка: " + error.message, true);
+            if (error) showToast("Ошибка: " + error.message, true);
             else {
-                showToast("Акаунт розблоковано!");
+                showToast("Аккаунт разблокирован!");
                 await loadAllProfiles();
             }
         }
@@ -2036,7 +2036,7 @@
         async function adminInstantAddFriend() {
             if (!isCurrentUserAdmin() || !currentUser) return;
             const friendId = document.getElementById("adminInstantFriendId").value.trim();
-            if (!friendId || friendId === currentUser.id) return showToast("Вкажіть коректний ID друга", true);
+            if (!friendId || friendId === currentUser.id) return showToast("Укажите корректный ID друга", true);
 
             const { error } = await supabaseClient
                 .from("friendships")
@@ -2045,10 +2045,10 @@
                     { requester_id: friendId, addressee_id: currentUser.id, status: "accepted" }
                 ], { onConflict: "requester_id,addressee_id" });
 
-            if (error) showToast("Помилка: " + error.message, true);
+            if (error) showToast("Ошибка: " + error.message, true);
             else {
                 document.getElementById("adminInstantFriendId").value = "";
-                showToast("Додано в друзі миттєво (без запиту)!");
+                showToast("Добавлено в друзья мгновенно (без запроса)!");
                 await loadFriendsAndRequests();
             }
         }
@@ -2057,7 +2057,7 @@
             if (!isCurrentUserAdmin() || !currentUser) return;
             const targetId = document.getElementById("adminDmTargetId").value.trim();
             const text = document.getElementById("adminDmText").value.trim();
-            if (!targetId || !text) return showToast("Вкажіть ID отримувача і текст", true);
+            if (!targetId || !text) return showToast("Укажите ID получателя и текст", true);
 
             const { error } = await supabaseClient
                 .from("direct_messages")
@@ -2067,10 +2067,10 @@
                     message: text
                 });
 
-            if (error) showToast("Помилка ЛС: " + error.message, true);
+            if (error) showToast("Ошибка ЛС: " + error.message, true);
             else {
                 document.getElementById("adminDmText").value = "";
-                showToast("Повідомлення надіслано в ЛС!");
+                showToast("Сообщение отправлено в ЛС!");
                 if (activeFriendId === targetId) {
                     await loadHubDirectMessages();
                     await loadDirectMessages();
