@@ -1,4 +1,4 @@
-!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="ru">
 <head>
     <meta charset="UTF-8">
@@ -1444,7 +1444,7 @@
                                 <span class="drop-pill gold-glow">✨ ПРЕМИУМ — 1.01%</span>
                                 <span class="drop-pill">🔫 Скины CS:GO</span>
                             </div>
-                            <button type="button" class="btn-primary" style="width:100%;padding:12px;" onclick="startCaseSpin('common')">Крутить Обычный кейс (100 WC)</button>
+                            <button type="button" class="btn-primary" style="width:100%;padding:12px;" onclick="requestCaseSpinConfirm('common')">Крутить Обычный кейс (100 WC)</button>
                         </div>
                     </div>
 
@@ -1463,7 +1463,7 @@
                                 <span class="drop-pill">🪙 Крупный WC-дроп</span>
                                 <span class="drop-pill gold-glow">✨ ПРЕМИУМ — 1.01%</span>
                             </div>
-                            <button type="button" class="btn-primary" style="width:100%;padding:12px;" onclick="startCaseSpin('boss')">Крутить Босс кейс (350 WC)</button>
+                            <button type="button" class="btn-primary" style="width:100%;padding:12px;" onclick="requestCaseSpinConfirm('boss')">Крутить Босс кейс (350 WC)</button>
                         </div>
                     </div>
                 </div>
@@ -1948,6 +1948,21 @@
         </div>
     </div>
 
+        <!-- Модальное окно подтверждения крутки кейса -->
+    <div class="modal-overlay" id="caseConfirmModal">
+        <div class="modal-card" style="max-width:420px;text-align:center;">
+            <button class="close-modal" onclick="closeCaseConfirmModal()">×</button>
+            <h2 style="margin-bottom:8px;">🎡 Подтверждение открытия</h2>
+            <p id="caseConfirmDesc" style="color:var(--text-muted);font-size:0.9rem;margin-bottom:18px;line-height:1.5;">
+                Открыть кейс?
+            </p>
+            <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap;">
+                <button type="button" class="btn-primary" id="confirmSpinActionBtn" onclick="confirmAndStartCaseSpin()">✅ Крутить кейс</button>
+                <button type="button" class="btn-secondary" onclick="closeCaseConfirmModal()">Отмена</button>
+            </div>
+        </div>
+    </div>
+
     <div class="toast" id="toast">Успешно!</div>
 
     <script>
@@ -1955,48 +1970,166 @@
         const WC_STORAGE_PREFIX = "clan_wc_balance_";
         const INV_STORAGE_PREFIX = "clan_inventory_";
 
+        function makeSvgDataUrl(svgString) {
+            return "data:image/svg+xml;utf8," + encodeURIComponent(svgString);
+        }
+
+        const MONEY_IMG_URL = makeSvgDataUrl(`
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 200">
+                <defs>
+                    <linearGradient id="bgM" x1="0" y1="0" x2="1" y2="1">
+                        <stop offset="0%" stop-color="#14291f"/>
+                        <stop offset="100%" stop-color="#0b1310"/>
+                    </linearGradient>
+                    <linearGradient id="coinG" x1="0" y1="0" x2="1" y2="1">
+                        <stop offset="0%" stop-color="#fde047"/>
+                        <stop offset="100%" stop-color="#eab308"/>
+                    </linearGradient>
+                </defs>
+                <rect width="320" height="200" rx="16" fill="url(#bgM)"/>
+                <rect x="44" y="42" width="165" height="92" rx="12" fill="#166534" stroke="#4ade80" stroke-width="3"/>
+                <circle cx="126" cy="88" r="24" fill="none" stroke="#86efac" stroke-width="2.5"/>
+                <text x="126" y="96" text-anchor="middle" fill="#dcfce7" font-family="Arial, sans-serif" font-weight="900" font-size="24">WC</text>
+                <circle cx="228" cy="122" r="38" fill="url(#coinG)" stroke="#fef08a" stroke-width="3"/>
+                <text x="228" y="130" text-anchor="middle" fill="#422006" font-family="Arial, sans-serif" font-weight="900" font-size="22">$</text>
+            </svg>
+        `);
+
+        const PREMIUM_IMG_URL = makeSvgDataUrl(`
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 200">
+                <defs>
+                    <linearGradient id="bgP" x1="0" y1="0" x2="1" y2="1">
+                        <stop offset="0%" stop-color="#3b2606"/>
+                        <stop offset="50%" stop-color="#1f1608"/>
+                        <stop offset="100%" stop-color="#0e0b05"/>
+                    </linearGradient>
+                    <linearGradient id="crownG" x1="0" y1="0" x2="1" y2="1">
+                        <stop offset="0%" stop-color="#fef08a"/>
+                        <stop offset="55%" stop-color="#facc15"/>
+                        <stop offset="100%" stop-color="#ca8a04"/>
+                    </linearGradient>
+                </defs>
+                <rect width="320" height="200" rx="16" fill="url(#bgP)"/>
+                <circle cx="160" cy="100" r="68" fill="rgba(250,204,21,0.14)"/>
+                <polygon points="82,135 96,66 135,102 160,54 185,102 224,66 238,135" fill="url(#crownG)" stroke="#fef9c3" stroke-width="3" stroke-linejoin="round"/>
+                <rect x="82" y="136" width="156" height="18" rx="6" fill="url(#crownG)" stroke="#fef9c3" stroke-width="2.5"/>
+                <text x="160" y="182" text-anchor="middle" fill="#fef08a" font-family="Arial, sans-serif" font-weight="900" font-size="18" letter-spacing="2">PREMIUM VIP</text>
+            </svg>
+        `);
+
+        const KARAMBIT_FADE_IMG = makeSvgDataUrl(`
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 200">
+                <defs>
+                    <linearGradient id="fadeBlade" x1="0" y1="0" x2="1" y2="1">
+                        <stop offset="0%" stop-color="#f59e0b"/>
+                        <stop offset="50%" stop-color="#ec4899"/>
+                        <stop offset="100%" stop-color="#8b5cf6"/>
+                    </linearGradient>
+                </defs>
+                <rect width="320" height="200" rx="16" fill="#0f1220"/>
+                <path d="M68 122 C88 54, 178 44, 246 88 C202 96, 162 114, 132 146 Z" fill="url(#fadeBlade)" stroke="#fff" stroke-width="2.5"/>
+                <circle cx="95" cy="136" r="24" fill="none" stroke="#e2e8f0" stroke-width="8"/>
+                <rect x="112" y="120" width="44" height="16" rx="5" transform="rotate(-24 112 120)" fill="#1e293b" stroke="#facc15" stroke-width="2"/>
+                <text x="160" y="182" text-anchor="middle" fill="#fde68a" font-family="Arial, sans-serif" font-weight="900" font-size="15">★ KARAMBIT FADE</text>
+            </svg>
+        `);
+
+        const AK_REDLINE_IMG = makeSvgDataUrl(`
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 200">
+                <rect width="320" height="200" rx="16" fill="#12131a"/>
+                <rect x="48" y="84" width="224" height="22" rx="5" fill="#1f2430" stroke="#94a3b8" stroke-width="2"/>
+                <rect x="105" y="88" width="95" height="14" rx="3" fill="#ef4444"/>
+                <path d="M72 106 L52 148 L78 152 L96 106 Z" fill="#ef4444"/>
+                <path d="M166 106 L180 144 L200 138 L184 106 Z" fill="#111827" stroke="#ef4444" stroke-width="2"/>
+                <text x="160" y="182" text-anchor="middle" fill="#fca5a5" font-family="Arial, sans-serif" font-weight="900" font-size="15">AK-47 | REDLINE</text>
+            </svg>
+        `);
+
+        const AWP_ASIIMOV_IMG = makeSvgDataUrl(`
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 200">
+                <rect width="320" height="200" rx="16" fill="#111522"/>
+                <rect x="38" y="84" width="244" height="20" rx="5" fill="#f8fafc" stroke="#cbd5e1" stroke-width="2"/>
+                <rect x="115" y="64" width="76" height="14" rx="4" fill="#1e293b" stroke="#f97316" stroke-width="2"/>
+                <polygon points="125,84 165,84 152,104 112,104" fill="#f97316"/>
+                <polygon points="180,84 225,84 212,104 168,104" fill="#ea580c"/>
+                <text x="160" y="182" text-anchor="middle" fill="#fdba74" font-family="Arial, sans-serif" font-weight="900" font-size="15">AWP | ASIIMOV</text>
+            </svg>
+        `);
+
+        const M4A1S_PRINTSTREAM_IMG = makeSvgDataUrl(`
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 200">
+                <rect width="320" height="200" rx="16" fill="#0d111a"/>
+                <rect x="34" y="86" width="66" height="14" rx="4" fill="#334155" stroke="#e2e8f0" stroke-width="2"/>
+                <rect x="100" y="82" width="166" height="22" rx="5" fill="#f8fafc"/>
+                <line x1="120" y1="86" x2="245" y2="86" stroke="#0f172a" stroke-width="2.5"/>
+                <line x1="130" y1="93" x2="255" y2="93" stroke="#0f172a" stroke-width="2.5"/>
+                <line x1="120" y1="100" x2="240" y2="100" stroke="#0f172a" stroke-width="2.5"/>
+                <text x="160" y="182" text-anchor="middle" fill="#e2e8f0" font-family="Arial, sans-serif" font-weight="900" font-size="15">M4A1-S | PRINTSTREAM</text>
+            </svg>
+        `);
+
+        const GLOCK_WATER_IMG = makeSvgDataUrl(`
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 200">
+                <rect width="320" height="200" rx="16" fill="#091926"/>
+                <rect x="86" y="76" width="146" height="24" rx="5" fill="#0284c7" stroke="#7dd3fc" stroke-width="2"/>
+                <rect x="102" y="100" width="34" height="44" rx="5" transform="rotate(14 102 100)" fill="#0369a1" stroke="#bae6fd" stroke-width="2"/>
+                <circle cx="184" cy="88" r="7" fill="#e0f2fe"/>
+                <text x="160" y="182" text-anchor="middle" fill="#7dd3fc" font-family="Arial, sans-serif" font-weight="900" font-size="15">GLOCK-18 | WATER</text>
+            </svg>
+        `);
+
+        const USP_NEO_IMG = makeSvgDataUrl(`
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 200">
+                <rect width="320" height="200" rx="16" fill="#171029"/>
+                <rect x="52" y="80" width="76" height="14" rx="4" fill="#312e81" stroke="#c084fc" stroke-width="2"/>
+                <rect x="128" y="76" width="112" height="22" rx="5" fill="#4c1d95" stroke="#f472b6" stroke-width="2"/>
+                <rect x="136" y="98" width="32" height="44" rx="5" transform="rotate(12 136 98)" fill="#1e1b4b" stroke="#c084fc" stroke-width="2"/>
+                <text x="160" y="182" text-anchor="middle" fill="#f5d0fe" font-family="Arial, sans-serif" font-weight="900" font-size="15">USP-S | NEO-NOIR</text>
+            </svg>
+        `);
+
         const CSGO_SKINS = [
             {
                 id: "ak_redline",
                 name: "AK-47 | Красная линия",
                 rarity: "mythic",
                 sellWc: 140,
-                img: "https://images.unsplash.com/photo-1595590424283-b8f17842773f?auto=format&fit=crop&w=600&q=80"
+                img: AK_REDLINE_IMG
             },
             {
                 id: "awp_asiimov",
                 name: "AWP | Азимов",
                 rarity: "gold",
                 sellWc: 260,
-                img: "https://images.unsplash.com/photo-1542751371-adc38448a05e?auto=format&fit=crop&w=600&q=80"
+                img: AWP_ASIIMOV_IMG
             },
             {
                 id: "m4a1s_printstream",
                 name: "M4A1-S | Поток информации",
                 rarity: "mythic",
                 sellWc: 190,
-                img: "https://images.unsplash.com/photo-1511512578047-dfb367046420?auto=format&fit=crop&w=600&q=80"
+                img: M4A1S_PRINTSTREAM_IMG
             },
             {
                 id: "glock_water",
                 name: "Glock-18 | Водяной",
                 rarity: "rare",
                 sellWc: 65,
-                img: "https://images.unsplash.com/photo-1550745165-9bc0b252726f?auto=format&fit=crop&w=600&q=80"
+                img: GLOCK_WATER_IMG
             },
             {
                 id: "usp_neo",
                 name: "USP-S | Нео-нуар",
                 rarity: "rare",
                 sellWc: 85,
-                img: "https://images.unsplash.com/photo-1538481199705-c710c4e965fc?auto=format&fit=crop&w=600&q=80"
+                img: USP_NEO_IMG
             },
             {
                 id: "karambit_fade",
                 name: "★ Керамбит | Градиент",
                 rarity: "gold",
                 sellWc: 450,
-                img: "https://images.unsplash.com/photo-1509198397868-475647b2a1e5?auto=format&fit=crop&w=600&q=80"
+                img: KARAMBIT_FADE_IMG
             }
         ];
 
@@ -2006,7 +2139,7 @@
             rarity: "gold",
             sellWc: 500,
             isPremiumBadge: true,
-            img: "https://images.unsplash.com/photo-1518709268805-4e9042af9f23?auto=format&fit=crop&w=600&q=80"
+            img: PREMIUM_IMG_URL
         };
 
         let isCaseSpinning = false;
@@ -2157,7 +2290,7 @@
                     sellWc: 100,
                     wcAmount: 100,
                     dropLabel: "20% шанс • 100 WC",
-                    img: "https://images.unsplash.com/photo-1621761191319-c6fb62004040?auto=format&fit=crop&w=600&q=80"
+                    img: MONEY_IMG_URL
                 };
             }
             const subWeights = [
@@ -2184,7 +2317,7 @@
                 sellWc: chosenAmt,
                 wcAmount: chosenAmt,
                 dropLabel: `${chosenAmt} WC`,
-                img: "https://images.unsplash.com/photo-1621761191319-c6fb62004040?auto=format&fit=crop&w=600&q=80"
+                img: MONEY_IMG_URL
             };
         }
 
@@ -2214,7 +2347,7 @@
                 sellWc: amt,
                 wcAmount: amt,
                 dropLabel: `${amt} WC`,
-                img: "https://images.unsplash.com/photo-1621761191319-c6fb62004040?auto=format&fit=crop&w=600&q=80"
+                img: MONEY_IMG_URL
             };
         }
 
@@ -2231,10 +2364,45 @@
                     rarity: amt >= 300 ? "gold" : (amt >= 100 ? "mythic" : "common"),
                     sellWc: amt,
                     dropLabel: `${amt} WC`,
-                    img: "https://images.unsplash.com/photo-1621761191319-c6fb62004040?auto=format&fit=crop&w=600&q=80"
+                    img: MONEY_IMG_URL
                 });
             });
             return pool;
+        }
+
+        
+        let pendingSpinCaseType = null;
+
+        function requestCaseSpinConfirm(caseType) {
+            if (isCaseSpinning) return;
+            if (!currentUser) {
+                toggleModal("authModal", true);
+                return;
+            }
+            const cost = caseType === "boss" ? 350 : 100;
+            const bal = getWcBalance();
+            if (bal < cost) {
+                showToast(`Недостаточно WC! Нужно ${cost} WC`, true);
+                return;
+            }
+            pendingSpinCaseType = caseType;
+            const caseLabel = caseType === "boss" ? "👑 Босс кейс" : "📦 Обычный кейс";
+            document.getElementById("caseConfirmDesc").innerHTML =
+                `Вы уверены, что хотите открыть <strong>${caseLabel}</strong> за <strong>${cost} WC</strong>?<br><span style="font-size:0.8rem;color:#fde68a;">Ваш баланс: ${bal} WC</span>`;
+            toggleModal("caseConfirmModal", true);
+        }
+
+        function closeCaseConfirmModal() {
+            pendingSpinCaseType = null;
+            toggleModal("caseConfirmModal", false);
+        }
+
+        function confirmAndStartCaseSpin() {
+            const chosen = pendingSpinCaseType;
+            closeCaseConfirmModal();
+            if (chosen) {
+                startCaseSpin(chosen);
+            }
         }
 
         function startCaseSpin(caseType) {
