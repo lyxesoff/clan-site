@@ -595,7 +595,6 @@
             box-shadow: 0 0 15px rgba(124, 58, 237, 0.25);
         }
 
-        /* Чат */
         .chat-box {
             background: var(--card-bg);
             border: 1px solid var(--border);
@@ -1042,8 +1041,11 @@
             <div class="form-error" id="authErrorBox"></div>
             <div class="form-info" id="authInfoBox"></div>
 
-            <!-- Форма регистрации -->
+            <!-- Форма регистрации (антиспам 10 минут) -->
             <form id="registerForm" onsubmit="handleRegister(event)">
+                <div class="cooldown-alert" id="regCooldownAlert">
+                    ⏳ Антиспам: повторная регистрация доступна через <span id="regCooldownTime">10:00</span>.
+                </div>
                 <div class="input-group">
                     <label>Никнейм</label>
                     <input type="text" id="regUsername" minlength="2" maxlength="32" placeholder="Например: ShadowHunter" required>
@@ -1063,7 +1065,7 @@
                 <button type="submit" id="regSubmitBtn" class="btn-primary" style="width: 100%; padding: 12px;">Зарегистрироваться</button>
             </form>
 
-            <!-- Форма входа -->
+            <!-- Форма входа (только на уже зарегистрированный аккаунт) -->
             <form id="loginForm" style="display: none;" onsubmit="handleLogin(event)">
                 <div class="input-group">
                     <label>Почта (Email)</label>
@@ -1087,12 +1089,92 @@
 
         const GOOGLE_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbz5zKHdxuVaH3_hX_zGeMps3UYBTmq4gQX3Lizil0_OHGyPDbo1jRB_a5zbip58bsQrCw/exec";
         const APPLY_COOLDOWN_MS = 60 * 60 * 1000;
+        const REGISTER_COOLDOWN_MS = 10 * 60 * 1000;
+        const REG_COOLDOWN_STORAGE_KEY = "clan_reg_cd_until";
+        const REG_COOLDOWN_COOKIE_KEY = "clan_reg_cd_lock";
+
         let cooldownTimerInterval = null;
+        let regCooldownTimerInterval = null;
         let clientIdentityKey = "clan_cd_default";
         let clientIP = "unknown";
 
         let currentUser = null;
         let chatChannel = null;
+
+        function setCookie(name, value, ms) {
+            const expires = new Date(Date.now() + ms).toUTCString();
+            document.cookie = `${name}=${encodeURIComponent(String(value))}; expires=${expires}; path=/; SameSite=Strict`;
+        }
+
+        function getCookie(name) {
+            const match = document.cookie.match(new RegExp('(^| )' + name + '=([^;]+)'));
+            return match ? decodeURIComponent(match[2]) : null;
+        }
+
+        function formatRemainingTime(ms) {
+            const totalSec = Math.ceil(ms / 1000);
+            const mins = Math.floor(totalSec / 60);
+            const secs = totalSec % 60;
+            return `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+        }
+
+        function setRegisterCooldownLock(untilTimestamp) {
+            localStorage.setItem(REG_COOLDOWN_STORAGE_KEY, String(untilTimestamp));
+            setCookie(REG_COOLDOWN_COOKIE_KEY, String(untilTimestamp), REGISTER_COOLDOWN_MS);
+            try { window.name = `${window.name || ""}`.replace(/\|?clan_reg_cd:\d+/g, "") + `|clan_reg_cd:${untilTimestamp}`; } catch (e) {}
+        }
+
+        function getRemainingRegisterCooldown() {
+            const candidates = [
+                Number(localStorage.getItem(REG_COOLDOWN_STORAGE_KEY) || 0),
+                Number(getCookie(REG_COOLDOWN_COOKIE_KEY) || 0)
+            ];
+            if (window.name && window.name.includes("clan_reg_cd:")) {
+                const match = window.name.match(/clan_reg_cd:(\d+)/);
+                if (match) candidates.push(Number(match[1] || 0));
+            }
+            const maxUntil = Math.max(...candidates);
+            return Math.max(0, maxUntil - Date.now());
+        }
+
+        function updateRegisterCooldownUI() {
+            const btn = document.getElementById("regSubmitBtn");
+            const alertBox = document.getElementById("regCooldownAlert");
+            const timeEl = document.getElementById("regCooldownTime");
+            const inputs = [
+                document.getElementById("regUsername"),
+                document.getElementById("regEmail"),
+                document.getElementById("regPassword"),
+                document.getElementById("regPasswordConfirm")
+            ];
+            if (!btn || !alertBox || !timeEl) return;
+
+            const remaining = getRemainingRegisterCooldown();
+            if (remaining > 0) {
+                const formatted = formatRemainingTime(remaining);
+                btn.disabled = true;
+                btn.textContent = `⏳ Повторная регистрация через ${formatted}`;
+                alertBox.style.display = "block";
+                timeEl.textContent = formatted;
+                inputs.forEach(inp => { if (inp) inp.disabled = true; });
+            } else {
+                btn.disabled = false;
+                btn.textContent = "Зарегистрироваться";
+                alertBox.style.display = "none";
+                inputs.forEach(inp => { if (inp) inp.disabled = false; });
+                if (regCooldownTimerInterval) {
+                    clearInterval(regCooldownTimerInterval);
+                    regCooldownTimerInterval = null;
+                }
+            }
+        }
+
+        function startRegisterCooldownTimer() {
+            updateRegisterCooldownUI();
+            if (!regCooldownTimerInterval && getRemainingRegisterCooldown() > 0) {
+                regCooldownTimerInterval = setInterval(updateRegisterCooldownUI, 1000);
+            }
+        }
 
         function setAuthMessage(errorText = "", infoText = "") {
             const errBox = document.getElementById("authErrorBox");
@@ -1131,6 +1213,7 @@
                 regForm.style.display = "block";
                 regTab.classList.add("active");
                 loginTab.classList.remove("active");
+                startRegisterCooldownTimer();
             }
         }
 
@@ -1148,6 +1231,13 @@
         async function handleRegister(e) {
             e.preventDefault();
             setAuthMessage("", "");
+
+            const remaining = getRemainingRegisterCooldown();
+            if (remaining > 0) {
+                setAuthMessage(`Сработал антиспам: следующая регистрация доступна через ${formatRemainingTime(remaining)}.`);
+                startRegisterCooldownTimer();
+                return;
+            }
 
             const username = document.getElementById("regUsername").value.trim();
             const email = document.getElementById("regEmail").value.trim();
@@ -1172,7 +1262,7 @@
             btn.textContent = "Регистрация...";
 
             try {
-                const { data, error } = await supabaseClient.auth.signUp({
+                const { error } = await supabaseClient.auth.signUp({
                     email,
                     password,
                     options: {
@@ -1184,17 +1274,21 @@
                 if (error) {
                     setAuthMessage(error.message || "Ошибка регистрации.");
                 } else {
+                    setRegisterCooldownLock(Date.now() + REGISTER_COOLDOWN_MS);
                     setAuthMessage(
                         "",
-                        `Аккаунт создан! Письмо с подтверждением отправлено на ${email}. Перейдите по ссылке в письме (проверьте также «Спам»), а затем войдите.`
+                        `Аккаунт создан! Письмо с подтверждением отправлено на ${email}. Перейдите по ссылке в письме (проверьте также «Спам»), а затем войдите. Повторная регистрация заблокирована на 10 минут.`
                     );
                     e.target.reset();
                 }
             } catch (err) {
                 setAuthMessage("Не удалось связаться с сервером авторизации.");
             } finally {
-                btn.disabled = false;
-                btn.textContent = "Зарегистрироваться";
+                startRegisterCooldownTimer();
+                if (getRemainingRegisterCooldown() <= 0) {
+                    btn.disabled = false;
+                    btn.textContent = "Зарегистрироваться";
+                }
             }
         }
 
@@ -1221,7 +1315,9 @@
                 });
 
                 if (error) {
-                    setAuthMessage(error.message || "Неверная почта или пароль.");
+                    setAuthMessage("Аккаунт не найден или указаны неверные данные для входа.");
+                } else if (!data || !data.user) {
+                    setAuthMessage("Аккаунт не зарегистрирован.");
                 } else {
                     currentUser = data.user;
                     updateAuthUI();
@@ -1431,6 +1527,14 @@
             }
         }
 
+        async function refreshUserSession() {
+            const { data } = await supabaseClient.auth.getUser();
+            if (data && data.user) {
+                currentUser = data.user;
+                updateAuthUI();
+            }
+        }
+
         async function initAuthSession() {
             const { data } = await supabaseClient.auth.getSession();
             currentUser = data && data.session ? data.session.user : null;
@@ -1439,6 +1543,12 @@
             supabaseClient.auth.onAuthStateChange((_event, session) => {
                 currentUser = session ? session.user : null;
                 updateAuthUI();
+            });
+
+            document.addEventListener("visibilitychange", () => {
+                if (!document.hidden && currentUser) {
+                    refreshUserSession();
+                }
             });
         }
 
@@ -1488,23 +1598,13 @@
             startCooldownTimer();
         }
 
-        function setCookie(name, value, ms) {
-            const expires = new Date(Date.now() + ms).toUTCString();
-            document.cookie = `${name}=${value}; expires=${expires}; path=/; SameSite=Strict`;
-        }
-
-        function getCookie(name) {
-            const match = document.cookie.match(new RegExp('(^| )' + name + '=([^;]+)'));
-            return match ? match[2] : null;
-        }
-
         function setCooldownLock(untilTimestamp) {
             const fp = getDeviceFingerprint();
             localStorage.setItem("clan_cd_global", String(untilTimestamp));
             localStorage.setItem(`clan_cd_${fp}`, String(untilTimestamp));
             localStorage.setItem(clientIdentityKey, String(untilTimestamp));
             setCookie("clan_cd_lock", String(untilTimestamp), APPLY_COOLDOWN_MS);
-            try { window.name = "clan_cd:" + untilTimestamp; } catch (e) {}
+            try { window.name = `${window.name || ""}`.replace(/\|?clan_cd:\d+/g, "") + `|clan_cd:${untilTimestamp}`; } catch (e) {}
         }
 
         function getRemainingCooldown() {
@@ -1515,18 +1615,12 @@
                 Number(localStorage.getItem(clientIdentityKey) || 0),
                 Number(getCookie("clan_cd_lock") || 0)
             ];
-            if (window.name && window.name.startsWith("clan_cd:")) {
-                candidates.push(Number(window.name.split(":")[1] || 0));
+            if (window.name && window.name.includes("clan_cd:")) {
+                const match = window.name.match(/clan_cd:(\d+)/);
+                if (match) candidates.push(Number(match[1] || 0));
             }
             const maxUntil = Math.max(...candidates);
             return Math.max(0, maxUntil - Date.now());
-        }
-
-        function formatRemainingTime(ms) {
-            const totalSec = Math.ceil(ms / 1000);
-            const mins = Math.floor(totalSec / 60);
-            const secs = totalSec % 60;
-            return `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
         }
 
         function updateCooldownUI() {
@@ -1621,6 +1715,7 @@
             const modal = document.getElementById(modalId);
             if (show) {
                 setAuthMessage("", "");
+                startRegisterCooldownTimer();
                 modal.classList.add('open');
             } else {
                 modal.classList.remove('open');
@@ -1739,6 +1834,7 @@
         animateParticles();
         loadNews();
         initAuthSession();
+        startRegisterCooldownTimer();
         initChatRealtime();
         initClientIdentity();
     </script>
