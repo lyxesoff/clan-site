@@ -23,10 +23,16 @@
             padding: 0;
             box-sizing: border-box;
             font-family: 'Montserrat', sans-serif;
+            -webkit-user-select: none;
+            -moz-user-select: none;
+            -ms-user-select: none;
             user-select: none;
         }
 
         input, textarea {
+            -webkit-user-select: text;
+            -moz-user-select: text;
+            -ms-user-select: text;
             user-select: text;
         }
 
@@ -594,7 +600,7 @@
         }
     </style>
 </head>
-<body>
+<body ondragstart="return false;" ondrop="return false;">
 
     <canvas id="bg-canvas"></canvas>
     <div class="bg-glow"></div>
@@ -763,7 +769,7 @@
             <h2 class="section-title" style="justify-content: center;">📝 Анкета на вступление в клан</h2>
             <div class="form-box">
                 <div class="cooldown-alert" id="cooldownAlert">
-                    ⏳ Вы уже отправили заявку. Повторная отправка будет доступна через <span id="cooldownBannerTime">59:59</span>.
+                    ⏳ Заявка с вашего IP / устройства уже отправлена. Повторная отправка через <span id="cooldownBannerTime">59:59</span>.
                 </div>
                 <form id="clanApplyForm" onsubmit="submitApplication(event)">
                     <div class="input-group">
@@ -827,22 +833,176 @@
     <div class="toast" id="toast">Успешно!</div>
 
     <script>
-        // Защита от просмотра кода через ПКМ и горячие клавиши
-        document.addEventListener('contextmenu', e => e.preventDefault());
-        document.addEventListener('keydown', e => {
-            if (
-                e.key === 'F12' ||
-                (e.ctrlKey && e.shiftKey && ['I', 'J', 'C'].includes(e.key.toUpperCase())) ||
-                (e.ctrlKey && e.key.toUpperCase() === 'U')
-            ) {
-                e.preventDefault();
+        (function() {
+            // 1. ЖЕСТКАЯ ЗАЩИТА ОТ ПРОСМОТРА КОДА И DEVTOOLS
+            document.addEventListener('contextmenu', e => e.preventDefault());
+            document.addEventListener('keydown', e => {
+                const key = e.key ? e.key.toUpperCase() : '';
+                if (
+                    e.key === 'F12' ||
+                    (e.ctrlKey && e.shiftKey && ['I', 'J', 'C', 'K'].includes(key)) ||
+                    (e.ctrlKey && ['U', 'S', 'P'].includes(key)) ||
+                    (e.metaKey && e.altKey && ['I', 'J', 'C', 'U'].includes(key))
+                ) {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    return false;
+                }
+            }, true);
+
+            // Анти-DevTools: ловушка отладчика + отслеживание открытия консоли сбоку/снизу
+            let devtoolsTriggered = false;
+            function blockDevTools() {
+                if (devtoolsTriggered) return;
+                devtoolsTriggered = true;
+                document.body.innerHTML = `
+                    <div style="height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;background:#090a0f;color:#ef4444;font-family:sans-serif;text-align:center;padding:20px;">
+                        <h1 style="font-size:2rem;margin-bottom:10px;">⛔ ДОСТУП К ИСХОДНОМУ КОДУ ЗАБЛОКИРОВАН</h1>
+                        <p style="color:#94a3b8;">Закройте инструменты разработчика и обновите страницу.</p>
+                    </div>
+                `;
             }
-        });
+
+            setInterval(() => {
+                const widthDiff = window.outerWidth - window.innerWidth > 170;
+                const heightDiff = window.outerHeight - window.innerHeight > 170;
+                if (widthDiff || heightDiff) {
+                    blockDevTools();
+                }
+                const start = performance.now();
+                debugger;
+                if (performance.now() - start > 120) {
+                    blockDevTools();
+                }
+            }, 1500);
+        })();
 
         const GOOGLE_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbz5zKHdxuVaH3_hX_zGeMps3UYBTmq4gQX3Lizil0_OHGyPDbo1jRB_a5zbip58bsQrCw/exec";
-        const APPLY_COOLDOWN_MS = 60 * 60 * 1000;
-        const COOLDOWN_STORAGE_KEY = "clan_apply_cooldown_until";
+        const APPLY_COOLDOWN_MS = 60 * 60 * 1000; // 1 час
         let cooldownTimerInterval = null;
+        let clientIdentityKey = "clan_cd_default";
+        let clientIP = "unknown";
+
+        // Получаем цифровой отпечаток устройства (работает даже в инкогнито)
+        function getDeviceFingerprint() {
+            try {
+                const canvas = document.createElement('canvas');
+                const gl = canvas.getContext('webgl') || canvas.getContext('experimental-webgl');
+                let gpu = "no-gpu";
+                if (gl) {
+                    const ext = gl.getExtension('WEBGL_debug_renderer_info');
+                    if (ext) gpu = gl.getParameter(ext.UNMASKED_RENDERER_WEBGL);
+                }
+                const raw = [
+                    navigator.userAgent,
+                    navigator.language,
+                    screen.width + "x" + screen.height + "x" + screen.colorDepth,
+                    Intl.DateTimeFormat().resolvedOptions().timeZone,
+                    navigator.hardwareConcurrency || 0,
+                    gpu
+                ].join("|");
+
+                let hash = 0;
+                for (let i = 0; i < raw.length; i++) {
+                    hash = ((hash << 5) - hash) + raw.charCodeAt(i);
+                    hash |= 0;
+                }
+                return "fp_" + Math.abs(hash).toString(36);
+            } catch (e) {
+                return "fp_fallback";
+            }
+        }
+
+        // Получаем реальный IP-адрес клиента и формируем ключ защиты
+        async function initClientIdentity() {
+            const fp = getDeviceFingerprint();
+            try {
+                const res = await fetch("https://api.ipify.org?format=json");
+                const data = await res.json();
+                if (data && data.ip) {
+                    clientIP = data.ip;
+                    clientIdentityKey = `clan_cd_${data.ip}_${fp}`;
+                } else {
+                    clientIdentityKey = `clan_cd_${fp}`;
+                }
+            } catch (e) {
+                clientIdentityKey = `clan_cd_${fp}`;
+            }
+            startCooldownTimer();
+        }
+
+        function setCookie(name, value, ms) {
+            const expires = new Date(Date.now() + ms).toUTCString();
+            document.cookie = `${name}=${value}; expires=${expires}; path=/; SameSite=Strict`;
+        }
+
+        function getCookie(name) {
+            const match = document.cookie.match(new RegExp('(^| )' + name + '=([^;]+)'));
+            return match ? match[2] : null;
+        }
+
+        function setCooldownLock(untilTimestamp) {
+            const fp = getDeviceFingerprint();
+            localStorage.setItem("clan_cd_global", String(untilTimestamp));
+            localStorage.setItem(`clan_cd_${fp}`, String(untilTimestamp));
+            localStorage.setItem(clientIdentityKey, String(untilTimestamp));
+            setCookie("clan_cd_lock", String(untilTimestamp), APPLY_COOLDOWN_MS);
+            try { window.name = "clan_cd:" + untilTimestamp; } catch (e) {}
+        }
+
+        function getRemainingCooldown() {
+            const fp = getDeviceFingerprint();
+            const candidates = [
+                Number(localStorage.getItem("clan_cd_global") || 0),
+                Number(localStorage.getItem(`clan_cd_${fp}`) || 0),
+                Number(localStorage.getItem(clientIdentityKey) || 0),
+                Number(getCookie("clan_cd_lock") || 0)
+            ];
+            if (window.name && window.name.startsWith("clan_cd:")) {
+                candidates.push(Number(window.name.split(":")[1] || 0));
+            }
+            const maxUntil = Math.max(...candidates);
+            return Math.max(0, maxUntil - Date.now());
+        }
+
+        function formatRemainingTime(ms) {
+            const totalSec = Math.ceil(ms / 1000);
+            const mins = Math.floor(totalSec / 60);
+            const secs = totalSec % 60;
+            return `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+        }
+
+        function updateCooldownUI() {
+            const btn = document.getElementById('applySubmitBtn');
+            const alertBox = document.getElementById('cooldownAlert');
+            const bannerTime = document.getElementById('cooldownBannerTime');
+            if (!btn || !alertBox || !bannerTime) return;
+
+            const remaining = getRemainingCooldown();
+
+            if (remaining > 0) {
+                const formatted = formatRemainingTime(remaining);
+                btn.disabled = true;
+                btn.textContent = `⏳ Повторная заявка через ${formatted}`;
+                alertBox.style.display = 'block';
+                bannerTime.textContent = formatted;
+            } else {
+                btn.disabled = false;
+                btn.textContent = 'Отправить заявку';
+                alertBox.style.display = 'none';
+                if (cooldownTimerInterval) {
+                    clearInterval(cooldownTimerInterval);
+                    cooldownTimerInterval = null;
+                }
+            }
+        }
+
+        function startCooldownTimer() {
+            updateCooldownUI();
+            if (!cooldownTimerInterval && getRemainingCooldown() > 0) {
+                cooldownTimerInterval = setInterval(updateCooldownUI, 1000);
+            }
+        }
 
         async function loadNews() {
             const container = document.getElementById('newsContainer');
@@ -880,9 +1040,7 @@
                     mode: "no-cors",
                     body: JSON.stringify(payload)
                 });
-            } catch (err) {
-                console.error("Ошибка отправки:", err);
-            }
+            } catch (err) {}
         }
 
         function switchTab(tabId, btnElement) {
@@ -926,7 +1084,8 @@
             await sendToGoogleSheet({
                 type: "register",
                 login: login,
-                method: method
+                method: method,
+                ip: clientIP
             });
 
             localStorage.setItem('clan_user', login);
@@ -961,49 +1120,6 @@
             }
         }
 
-        function getRemainingCooldown() {
-            const until = Number(localStorage.getItem(COOLDOWN_STORAGE_KEY) || 0);
-            return Math.max(0, until - Date.now());
-        }
-
-        function formatRemainingTime(ms) {
-            const totalSec = Math.ceil(ms / 1000);
-            const mins = Math.floor(totalSec / 60);
-            const secs = totalSec % 60;
-            return `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
-        }
-
-        function updateCooldownUI() {
-            const btn = document.getElementById('applySubmitBtn');
-            const alertBox = document.getElementById('cooldownAlert');
-            const bannerTime = document.getElementById('cooldownBannerTime');
-            const remaining = getRemainingCooldown();
-
-            if (remaining > 0) {
-                const formatted = formatRemainingTime(remaining);
-                btn.disabled = true;
-                btn.textContent = `⏳ Повторная заявка через ${formatted}`;
-                alertBox.style.display = 'block';
-                bannerTime.textContent = formatted;
-            } else {
-                localStorage.removeItem(COOLDOWN_STORAGE_KEY);
-                btn.disabled = false;
-                btn.textContent = 'Отправить заявку';
-                alertBox.style.display = 'none';
-                if (cooldownTimerInterval) {
-                    clearInterval(cooldownTimerInterval);
-                    cooldownTimerInterval = null;
-                }
-            }
-        }
-
-        function startCooldownTimer() {
-            updateCooldownUI();
-            if (!cooldownTimerInterval && getRemainingCooldown() > 0) {
-                cooldownTimerInterval = setInterval(updateCooldownUI, 1000);
-            }
-        }
-
         async function submitApplication(e) {
             e.preventDefault();
 
@@ -1030,10 +1146,12 @@
                 age: age,
                 contact: contact,
                 role: role,
-                about: about
+                about: about,
+                ip: clientIP,
+                fingerprint: getDeviceFingerprint()
             });
 
-            localStorage.setItem(COOLDOWN_STORAGE_KEY, String(Date.now() + APPLY_COOLDOWN_MS));
+            setCooldownLock(Date.now() + APPLY_COOLDOWN_MS);
             showToast(`Заявка от ${nick} записана! Следующая доступна через 1 час.`);
             e.target.reset();
             updateAuthUI();
@@ -1105,7 +1223,7 @@
         animateParticles();
         loadNews();
         updateAuthUI();
-        startCooldownTimer();
+        initClientIdentity();
     </script>
 </body>
 </html>
