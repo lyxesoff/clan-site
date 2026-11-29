@@ -2718,11 +2718,7 @@
                     activeTradeSession.partnerWc = Math.max(0, Math.floor(Number(msg.wc) || 0));
                     activeTradeSession.partnerItems = Array.isArray(msg.items) ? msg.items : [];
                     activeTradeSession.partnerAccepted = Boolean(msg.accepted);
-                    if (activeTradeSession.myAccepted && activeTradeSession.partnerAccepted) {
-                        finalizeTradeExchange();
-                    } else {
-                        renderTradeSessionUI();
-                    }
+                    renderTradeSessionUI();
                 })
                 .on("broadcast", { event: "trade_confirm_toggle" }, payload => {
                     const msg = payload.payload;
@@ -2730,11 +2726,7 @@
                     activeTradeSession.partnerAccepted = Boolean(msg.accepted);
                     activeTradeSession.partnerWc = Math.max(0, Math.floor(Number(msg.wc) || 0));
                     activeTradeSession.partnerItems = Array.isArray(msg.items) ? msg.items : activeTradeSession.partnerItems;
-                    if (activeTradeSession.myAccepted && activeTradeSession.partnerAccepted) {
-                        finalizeTradeExchange();
-                    } else {
-                        renderTradeSessionUI();
-                    }
+                    renderTradeSessionUI();
                 })
                 .subscribe();
         }
@@ -2978,13 +2970,37 @@
         }
 
         async function toggleMyTradeAccept() {
-            if (!activeTradeSession || activeTradeSession.status !== "active" || !currentUser) return;
+            if (!currentUser) {
+                toggleModal("authModal", true);
+                return;
+            }
+            if (!activeTradeSession) {
+                const sel = document.getElementById("tradeTargetSelect");
+                const targetId = sel ? sel.value : "";
+                if (!targetId) {
+                    showToast("Выберите игрока для трейда", true);
+                    return;
+                }
+                const prof = profilesCache[targetId] || { username: "Игрок" };
+                const roomName = getTradeRoomName(currentUser.id, targetId);
+                subscribeTradeChannel(roomName);
+                activeTradeSession = {
+                    room: roomName,
+                    initiatorId: currentUser.id,
+                    partnerId: targetId,
+                    partnerName: prof.username || "Игрок",
+                    status: "active",
+                    myAccepted: false,
+                    partnerAccepted: false,
+                    partnerWc: 0,
+                    partnerItems: []
+                };
+            } else {
+                activeTradeSession.status = "active";
+            }
             activeTradeSession.myAccepted = !activeTradeSession.myAccepted;
             renderTradeSessionUI();
             await broadcastMyTradeState();
-            if (activeTradeSession.myAccepted && activeTradeSession.partnerAccepted) {
-                finalizeTradeExchange();
-            }
         }
 
         function finalizeTradeExchange() {
@@ -3016,17 +3032,31 @@
         }
 
         function executeTradeIfBothReady() {
-            if (!activeTradeSession || activeTradeSession.status !== "active") {
-                showToast("Сначала начните и примите трейд с игроком", true);
+            if (!currentUser) {
+                toggleModal("authModal", true);
                 return;
             }
-            if (!activeTradeSession.myAccepted) {
-                showToast("Сначала отметьте «Вы готовы к обмену»", true);
-                return;
-            }
-            if (!activeTradeSession.partnerAccepted) {
-                showToast("Ожидаем, пока партнёр тоже нажмёт «Готов к обмену»", true);
-                return;
+            if (!activeTradeSession) {
+                const sel = document.getElementById("tradeTargetSelect");
+                const targetId = sel ? sel.value : "";
+                if (!targetId) {
+                    showToast("Выберите игрока для трейда", true);
+                    return;
+                }
+                const prof = profilesCache[targetId] || { username: "Игрок" };
+                activeTradeSession = {
+                    room: getTradeRoomName(currentUser.id, targetId),
+                    initiatorId: currentUser.id,
+                    partnerId: targetId,
+                    partnerName: prof.username || "Игрок",
+                    status: "active",
+                    myAccepted: true,
+                    partnerAccepted: false,
+                    partnerWc: 0,
+                    partnerItems: []
+                };
+            } else if (!activeTradeSession.myAccepted) {
+                activeTradeSession.myAccepted = true;
             }
             finalizeTradeExchange();
         }
@@ -3140,10 +3170,10 @@
                     : "linear-gradient(180deg,#65a30d,#4d7c0f)";
             }
 
-            const bothReady = Boolean(activeTradeSession.status === "active" && activeTradeSession.myAccepted && activeTradeSession.partnerAccepted);
+            const readyToAccept = Boolean(activeTradeSession.myAccepted);
             if (finalBtn) {
-                finalBtn.style.opacity = bothReady ? "1" : "0.65";
-                finalBtn.textContent = bothReady ? "✅ Принять обмен (оба готовы)" : "Принять обмен";
+                finalBtn.style.opacity = readyToAccept ? "1" : "0.82";
+                finalBtn.textContent = "Принять обмен";
             }
 
             if (statusText) {
