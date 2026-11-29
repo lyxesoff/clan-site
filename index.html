@@ -3422,48 +3422,6 @@
         initClientIdentity();
     </script>
 
-/*
--- ВИКОНАЙ ЦЕ В SUPABASE -> SQL EDITOR, ЯКЩО ІНШИМ КОРИСТУВАЧАМ БЛОКУЄ ЗАПИС (RLS):
-
-alter table if exists public.direct_messages add column if not exists recipient_id uuid;
-alter table if exists public.direct_messages add column if not exists receiver_id uuid;
-
-alter table public.chat_messages enable row level security;
-drop policy if exists "chat_read_all" on public.chat_messages;
-drop policy if exists "chat_insert_auth" on public.chat_messages;
-create policy "chat_read_all" on public.chat_messages for select using (true);
-create policy "chat_insert_auth" on public.chat_messages for insert to authenticated with check (auth.uid() = user_id);
-
-alter table public.direct_messages enable row level security;
-drop policy if exists "dm_select_participants" on public.direct_messages;
-drop policy if exists "dm_insert_sender" on public.direct_messages;
-create policy "dm_select_participants" on public.direct_messages for select to authenticated
-  using (auth.uid() = sender_id or auth.uid() = recipient_id or auth.uid() = receiver_id);
-create policy "dm_insert_sender" on public.direct_messages for insert to authenticated
-  with check (auth.uid() = sender_id);
-
-alter table public.friendships enable row level security;
-drop policy if exists "friends_select_involved" on public.friendships;
-drop policy if exists "friends_insert_requester" on public.friendships;
-drop policy if exists "friends_update_involved" on public.friendships;
-drop policy if exists "friends_delete_involved" on public.friendships;
-create policy "friends_select_involved" on public.friendships for select to authenticated
-  using (auth.uid() = requester_id or auth.uid() = addressee_id);
-create policy "friends_insert_requester" on public.friendships for insert to authenticated
-  with check (auth.uid() = requester_id);
-create policy "friends_update_involved" on public.friendships for update to authenticated
-  using (auth.uid() = requester_id or auth.uid() = addressee_id);
-create policy "friends_delete_involved" on public.friendships for delete to authenticated
-  using (auth.uid() = requester_id or auth.uid() = addressee_id);
-
-alter table public.profiles enable row level security;
-drop policy if exists "profiles_read_all" on public.profiles;
-drop policy if exists "profiles_upsert_own" on public.profiles;
-drop policy if exists "profiles_update_own" on public.profiles;
-create policy "profiles_read_all" on public.profiles for select using (true);
-create policy "profiles_upsert_own" on public.profiles for insert to authenticated with check (auth.uid() = id);
-create policy "profiles_update_own" on public.profiles for update to authenticated using (auth.uid() = id);
-*/
 
 </body>
 </html>
