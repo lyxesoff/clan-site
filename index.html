@@ -1,0 +1,1206 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CLAN PORTAL — Официальный сайт</title>
+    <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-dark: #090a0f;
+            --card-bg: rgba(18, 21, 33, 0.78);
+            --accent: #7c3aed;
+            --accent-glow: rgba(124, 58, 237, 0.5);
+            --accent-2: #06b6d4;
+            --danger: #ef4444;
+            --text-main: #f8fafc;
+            --text-muted: #94a3b8;
+            --border: rgba(255, 255, 255, 0.08);
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Montserrat', sans-serif;
+        }
+
+        body {
+            background-color: var(--bg-dark);
+            color: var(--text-main);
+            min-height: 100vh;
+            overflow-x: hidden;
+            position: relative;
+        }
+
+        #bg-canvas {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: -2;
+        }
+
+        .bg-glow {
+            position: fixed;
+            width: 650px;
+            height: 650px;
+            background: radial-gradient(circle, rgba(124, 58, 237, 0.18) 0%, rgba(0,0,0,0) 70%);
+            top: -150px;
+            left: -150px;
+            z-index: -1;
+            pointer-events: none;
+            animation: floatGlow 10s infinite alternate ease-in-out;
+        }
+
+        .bg-glow-2 {
+            position: fixed;
+            width: 550px;
+            height: 550px;
+            background: radial-gradient(circle, rgba(6, 182, 212, 0.15) 0%, rgba(0,0,0,0) 70%);
+            bottom: -100px;
+            right: -100px;
+            z-index: -1;
+            pointer-events: none;
+            animation: floatGlow 12s infinite alternate-reverse ease-in-out;
+        }
+
+        @keyframes floatGlow {
+            0% { transform: translate(0, 0) scale(1); }
+            100% { transform: translate(80px, 60px) scale(1.15); }
+        }
+
+        header {
+            position: sticky;
+            top: 0;
+            z-index: 100;
+            background: rgba(9, 10, 15, 0.85);
+            backdrop-filter: blur(16px);
+            border-bottom: 1px solid var(--border);
+            padding: 14px 5%;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 15px;
+        }
+
+        .logo {
+            font-size: 1.5rem;
+            font-weight: 900;
+            letter-spacing: 2px;
+            background: linear-gradient(90deg, #fff, var(--accent-2), var(--accent));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            cursor: pointer;
+            text-transform: uppercase;
+            white-space: nowrap;
+        }
+
+        nav {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+            justify-content: center;
+        }
+
+        .nav-btn {
+            background: transparent;
+            border: 1px solid transparent;
+            color: var(--text-muted);
+            padding: 9px 16px;
+            border-radius: 10px;
+            font-weight: 600;
+            font-size: 0.88rem;
+            cursor: pointer;
+            transition: all 0.25s ease;
+        }
+
+        .nav-btn:hover {
+            color: #fff;
+            background: rgba(255, 255, 255, 0.05);
+        }
+
+        .nav-btn.active {
+            color: #fff;
+            background: rgba(124, 58, 237, 0.22);
+            border-color: var(--accent);
+            box-shadow: 0 0 15px rgba(124, 58, 237, 0.3);
+        }
+
+        .auth-area {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, var(--accent), #5b21b6);
+            color: #fff;
+            border: none;
+            padding: 10px 18px;
+            border-radius: 10px;
+            font-weight: 700;
+            font-size: 0.88rem;
+            cursor: pointer;
+            transition: 0.3s;
+            box-shadow: 0 4px 15px var(--accent-glow);
+            white-space: nowrap;
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 25px var(--accent-glow);
+        }
+
+        .btn-primary:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .btn-admin {
+            background: rgba(6, 182, 212, 0.15);
+            color: var(--accent-2);
+            border: 1px solid rgba(6, 182, 212, 0.4);
+            padding: 9px 14px;
+            border-radius: 10px;
+            font-weight: 700;
+            font-size: 0.85rem;
+            cursor: pointer;
+            transition: 0.25s;
+            white-space: nowrap;
+        }
+
+        .btn-admin:hover, .btn-admin.active-admin {
+            background: var(--accent-2);
+            color: #090a0f;
+        }
+
+        .user-badge {
+            display: none;
+            align-items: center;
+            gap: 8px;
+            background: rgba(255, 255, 255, 0.06);
+            padding: 8px 14px;
+            border-radius: 10px;
+            border: 1px solid var(--border);
+            font-weight: 600;
+            font-size: 0.88rem;
+        }
+
+        .logout-btn {
+            background: none;
+            border: none;
+            color: var(--danger);
+            cursor: pointer;
+            font-weight: 800;
+            margin-left: 6px;
+        }
+
+        main {
+            max-width: 1100px;
+            margin: 35px auto;
+            padding: 0 20px 60px;
+        }
+
+        .tab-content {
+            display: none;
+            animation: fadeSlideUp 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+
+        .tab-content.active {
+            display: block;
+        }
+
+        @keyframes fadeSlideUp {
+            from { opacity: 0; transform: translateY(18px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .hero {
+            text-align: center;
+            padding: 60px 25px;
+            background: var(--card-bg);
+            border: 1px solid var(--border);
+            border-radius: 24px;
+            backdrop-filter: blur(12px);
+            margin-bottom: 28px;
+        }
+
+        .hero h1 {
+            font-size: 3rem;
+            font-weight: 900;
+            margin-bottom: 16px;
+            line-height: 1.15;
+        }
+
+        .hero h1 span {
+            color: var(--accent-2);
+            text-shadow: 0 0 25px rgba(6, 182, 212, 0.5);
+        }
+
+        .hero p {
+            color: var(--text-muted);
+            font-size: 1.05rem;
+            max-width: 620px;
+            margin: 0 auto 30px;
+            line-height: 1.6;
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+            gap: 18px;
+        }
+
+        .stat-card {
+            background: var(--card-bg);
+            border: 1px solid var(--border);
+            padding: 24px;
+            border-radius: 18px;
+            text-align: center;
+            transition: 0.3s;
+        }
+
+        .stat-card:hover {
+            transform: translateY(-5px);
+            border-color: var(--accent);
+        }
+
+        .stat-num {
+            font-size: 2.1rem;
+            font-weight: 900;
+            color: var(--accent-2);
+            margin-bottom: 5px;
+        }
+
+        .section-title {
+            font-size: 1.9rem;
+            font-weight: 900;
+            margin-bottom: 24px;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .admin-news-panel {
+            display: none;
+            background: rgba(6, 182, 212, 0.07);
+            border: 1px solid var(--accent-2);
+            border-radius: 18px;
+            padding: 24px;
+            margin-bottom: 28px;
+            backdrop-filter: blur(12px);
+        }
+
+        .admin-news-panel.visible {
+            display: block;
+            animation: fadeSlideUp 0.3s ease;
+        }
+
+        .admin-panel-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 16px;
+        }
+
+        .admin-panel-header h3 {
+            color: var(--accent-2);
+            font-size: 1.15rem;
+        }
+
+        .admin-form-grid {
+            display: grid;
+            grid-template-columns: 1fr 2fr;
+            gap: 14px;
+            margin-bottom: 14px;
+        }
+
+        .news-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(310px, 1fr));
+            gap: 20px;
+        }
+
+        .news-card {
+            background: var(--card-bg);
+            border: 1px solid var(--border);
+            border-radius: 18px;
+            padding: 24px;
+            transition: 0.3s;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            position: relative;
+        }
+
+        .news-card:hover {
+            border-color: var(--accent-2);
+            transform: translateY(-4px);
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45);
+        }
+
+        .news-top {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 12px;
+        }
+
+        .news-tag {
+            display: inline-block;
+            background: rgba(6, 182, 212, 0.15);
+            color: var(--accent-2);
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-size: 0.75rem;
+            font-weight: 800;
+            text-transform: uppercase;
+        }
+
+        .delete-news-btn {
+            display: none;
+            background: rgba(239, 68, 68, 0.18);
+            color: #f87171;
+            border: 1px solid rgba(239, 68, 68, 0.4);
+            padding: 4px 10px;
+            border-radius: 8px;
+            font-size: 0.75rem;
+            font-weight: 700;
+            cursor: pointer;
+            transition: 0.2s;
+        }
+
+        .delete-news-btn:hover {
+            background: var(--danger);
+            color: #fff;
+        }
+
+        body.is-admin .delete-news-btn {
+            display: inline-block;
+        }
+
+        .news-card h3 {
+            font-size: 1.2rem;
+            margin-bottom: 10px;
+            line-height: 1.35;
+        }
+
+        .news-card p {
+            color: var(--text-muted);
+            font-size: 0.92rem;
+            line-height: 1.55;
+            margin-bottom: 16px;
+            white-space: pre-line;
+        }
+
+        .news-date {
+            font-size: 0.8rem;
+            color: #64748b;
+            font-weight: 600;
+        }
+
+        .charter-header-box {
+            background: linear-gradient(135deg, rgba(124, 58, 237, 0.2), rgba(6, 182, 212, 0.15));
+            border: 1px solid var(--accent);
+            border-radius: 18px;
+            padding: 24px;
+            text-align: center;
+            margin-bottom: 28px;
+        }
+
+        .charter-header-box h2 {
+            font-size: 1.8rem;
+            font-weight: 900;
+            letter-spacing: 1px;
+        }
+
+        .rule-category {
+            margin-bottom: 28px;
+        }
+
+        .rule-category-title {
+            font-size: 1.15rem;
+            font-weight: 800;
+            color: var(--accent-2);
+            margin-bottom: 14px;
+            padding-left: 12px;
+            border-left: 4px solid var(--accent-2);
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .rules-list {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        .rule-item {
+            background: var(--card-bg);
+            border: 1px solid var(--border);
+            border-left: 4px solid var(--accent);
+            padding: 18px 22px;
+            border-radius: 14px;
+            display: flex;
+            align-items: flex-start;
+            gap: 16px;
+            transition: 0.25s;
+        }
+
+        .rule-item:hover {
+            background: rgba(25, 29, 46, 0.92);
+            transform: translateX(5px);
+            border-color: rgba(124, 58, 237, 0.5);
+        }
+
+        .rule-code {
+            font-weight: 900;
+            color: var(--accent-2);
+            font-size: 1.05rem;
+            background: rgba(6, 182, 212, 0.12);
+            padding: 4px 10px;
+            border-radius: 8px;
+            min-width: 54px;
+            text-align: center;
+        }
+
+        .rule-text {
+            flex: 1;
+            font-size: 0.94rem;
+            line-height: 1.55;
+            color: #e2e8f0;
+        }
+
+        .join-banner {
+            background: var(--card-bg);
+            border: 1px solid var(--accent-2);
+            border-radius: 20px;
+            padding: 28px;
+            text-align: center;
+            margin-top: 32px;
+            box-shadow: 0 0 30px rgba(6, 182, 212, 0.15);
+        }
+
+        .join-banner h3 {
+            font-size: 1.4rem;
+            font-weight: 900;
+            margin-bottom: 16px;
+        }
+
+        .join-links {
+            display: flex;
+            justify-content: center;
+            gap: 16px;
+            flex-wrap: wrap;
+            margin-bottom: 16px;
+        }
+
+        .tg-link-btn {
+            background: #0088cc;
+            color: #fff;
+            text-decoration: none;
+            padding: 12px 24px;
+            border-radius: 12px;
+            font-weight: 700;
+            transition: 0.25s;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .tg-link-btn:hover {
+            background: #0099e6;
+            transform: translateY(-2px);
+        }
+
+        .warning-note {
+            color: #fbbf24;
+            font-weight: 700;
+            font-size: 0.9rem;
+        }
+
+        .form-box {
+            background: var(--card-bg);
+            border: 1px solid var(--border);
+            border-radius: 22px;
+            padding: 34px;
+            max-width: 600px;
+            margin: 0 auto;
+            backdrop-filter: blur(12px);
+        }
+
+        .input-group {
+            margin-bottom: 16px;
+        }
+
+        .input-group label {
+            display: block;
+            margin-bottom: 7px;
+            font-size: 0.88rem;
+            font-weight: 600;
+            color: var(--text-muted);
+        }
+
+        input, select, textarea {
+            width: 100%;
+            background: rgba(9, 10, 15, 0.85);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 13px 15px;
+            color: #fff;
+            font-size: 0.94rem;
+            outline: none;
+            transition: 0.25s;
+        }
+
+        input:focus, select:focus, textarea:focus {
+            border-color: var(--accent);
+            box-shadow: 0 0 15px rgba(124, 58, 237, 0.25);
+        }
+
+        .modal-overlay {
+            position: fixed;
+            inset: 0;
+            background: rgba(0, 0, 0, 0.78);
+            backdrop-filter: blur(8px);
+            display: none;
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+        }
+
+        .modal-overlay.open {
+            display: flex;
+            animation: fadeIn 0.2s ease;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+
+        .modal-card {
+            background: #121521;
+            border: 1px solid var(--accent);
+            border-radius: 20px;
+            padding: 30px;
+            width: 90%;
+            max-width: 400px;
+            position: relative;
+            box-shadow: 0 0 40px rgba(124, 58, 237, 0.35);
+        }
+
+        .close-modal {
+            position: absolute;
+            top: 14px;
+            right: 18px;
+            background: none;
+            border: none;
+            color: var(--text-muted);
+            font-size: 1.5rem;
+            cursor: pointer;
+        }
+
+        .toast {
+            position: fixed;
+            bottom: 25px;
+            right: 25px;
+            background: #10b981;
+            color: #fff;
+            padding: 14px 24px;
+            border-radius: 12px;
+            font-weight: 700;
+            box-shadow: 0 10px 25px rgba(16, 185, 129, 0.4);
+            transform: translateY(130px);
+            transition: 0.35s cubic-bezier(0.16, 1, 0.3, 1);
+            z-index: 2000;
+        }
+
+        .toast.show {
+            transform: translateY(0);
+        }
+
+        @media (max-width: 820px) {
+            header { flex-direction: column; }
+            .hero h1 { font-size: 2.1rem; }
+            .admin-form-grid { grid-template-columns: 1fr; }
+            .rule-item { flex-direction: column; gap: 10px; }
+        }
+    </style>
+</head>
+<body>
+
+    <canvas id="bg-canvas"></canvas>
+    <div class="bg-glow"></div>
+    <div class="bg-glow-2"></div>
+
+    <header>
+        <div class="logo" onclick="switchTab('home')">⚡ CLAN PORTAL</div>
+        <nav>
+            <button class="nav-btn active" onclick="switchTab('home', this)">Главная</button>
+            <button class="nav-btn" onclick="switchTab('news', this)">Новости</button>
+            <button class="nav-btn" onclick="switchTab('rules', this)">Устав и Правила</button>
+            <button class="nav-btn" onclick="switchTab('apply', this)">Заявка в клан</button>
+        </nav>
+        <div class="auth-area">
+            <button class="btn-admin" id="adminToggleBtn" onclick="handleAdminClick()">⚙️ Админка</button>
+            <button class="btn-primary" id="openAuthBtn" onclick="toggleModal('authModal', true)">Регистрация / Вход</button>
+            <div class="user-badge" id="userBadge">
+                <span>👤 <b id="displayUsername">Player</b></span>
+                <button class="logout-btn" onclick="logout()" title="Выйти">✕</button>
+            </div>
+        </div>
+    </header>
+
+    <main>
+        <!-- ГЛАВНАЯ -->
+        <section id="home" class="tab-content active">
+            <div class="hero">
+                <h1>ЖЕСТКАЯ ДИСЦИПЛИНА И <span>ДОМИНАЦИЯ</span></h1>
+                <p>Официальный портал клана. Изучай устав, следи за новостями вайпов и рейдов, подавай заявку в основной состав.</p>
+                <div style="display: flex; gap: 14px; justify-content: center; flex-wrap: wrap;">
+                    <button class="btn-primary" style="font-size: 1rem; padding: 14px 30px;" onclick="switchTab('apply')">Подать заявку 🚀</button>
+                    <button class="btn-admin" style="font-size: 1rem; padding: 14px 26px;" onclick="switchTab('rules')">Читать устав 📜</button>
+                </div>
+            </div>
+
+            <div class="stats-grid">
+                <div class="stat-card">
+                    <div class="stat-num">100%</div>
+                    <div>Дисциплина в эфире</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-num">24/7</div>
+                    <div>Контроль базы и рейды</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-num">TOP</div>
+                    <div>Сыгранный состав</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-num">@TimoshckAa</div>
+                    <div>Связь с админом</div>
+                </div>
+            </div>
+        </section>
+
+        <!-- НОВОСТИ -->
+        <section id="news" class="tab-content">
+            <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; margin-bottom: 20px;">
+                <h2 class="section-title" style="margin-bottom: 0;">🔥 Новости клана</h2>
+                <div style="display: flex; gap: 10px;">
+                    <button class="btn-admin" onclick="loadNewsFromSheet()">🔄 Обновить</button>
+                    <button class="btn-admin" id="adminLogoutBtn" style="display: none;" onclick="exitAdminMode()">Выйти из админки</button>
+                </div>
+            </div>
+
+            <div class="admin-news-panel" id="adminNewsPanel">
+                <div class="admin-panel-header">
+                    <h3>🛠️ Панель управления новостями (Режим Админа)</h3>
+                </div>
+                <form onsubmit="addNews(event)">
+                    <div class="admin-form-grid">
+                        <div>
+                            <label style="display:block; font-size:0.82rem; color:var(--text-muted); margin-bottom:6px;">Категория / Тег</label>
+                            <select id="newsTagInput">
+                                <option value="ВАЖНО">🔥 ВАЖНО</option>
+                                <option value="ВАЙП / РЕЙД">⚔️ ВАЙП / РЕЙД</option>
+                                <option value="НАБОР">📩 НАБОР</option>
+                                <option value="ОБНОВЛЕНИЕ">⚡ ОБНОВЛЕНИЕ</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label style="display:block; font-size:0.82rem; color:var(--text-muted); margin-bottom:6px;">Заголовок новости</label>
+                            <input type="text" id="newsTitleInput" placeholder="Например: Сбор на вечерний рейд в 20:00" required>
+                        </div>
+                    </div>
+                    <div class="input-group">
+                        <label>Текст новости</label>
+                        <textarea id="newsBodyInput" rows="3" placeholder="Напиши детали для состава..." required></textarea>
+                    </div>
+                    <button type="submit" id="publishNewsBtn" class="btn-primary">➕ Опубликовать для всех</button>
+                </form>
+            </div>
+
+            <div class="news-grid" id="newsContainer">
+                <p style="color: var(--text-muted);">Загрузка новостей...</p>
+            </div>
+        </section>
+
+        <!-- УСТАВ И ПРАВИЛА -->
+        <section id="rules" class="tab-content">
+            <div class="charter-header-box">
+                <h2>📜 УСТАВ И ПРАВИЛА КЛАНА</h2>
+                <p style="color: var(--text-muted); margin-top: 6px; font-size: 0.9rem;">Незнание устава не освобождает от ответственности и штрафов в общак.</p>
+            </div>
+
+            <div class="rule-category">
+                <div class="rule-category-title">1. Основной устав и безопасность</div>
+                <div class="rules-list">
+                    <div class="rule-item">
+                        <div class="rule-code">1.1</div>
+                        <div class="rule-text">Использование любого стороннего ПО, читов, скриптов или запрещённых макросов категорически запрещено. Подставлять состав под бан из-за своей глупости недопустимо — моментальное исключение без права возврата и ЧС.</div>
+                    </div>
+                    <div class="rule-item">
+                        <div class="rule-code">1.2</div>
+                        <div class="rule-text">Любой обман, крысятничество, присвоение общего лута или скам внутри клана приравниваются к предательству. Весь добытый в группе лут принадлежит клану, а не одному игроку.</div>
+                    </div>
+                    <div class="rule-item">
+                        <div class="rule-code">1.3</div>
+                        <div class="rule-text">Строжайше запрещено разглашать третьим лицам коды от дверей, пароли от замков, координаты баз и любую внутреннюю инфу состава. Также в целях безопасности запрещается раскрывать свои реальные личные данные посторонним.</div>
+                    </div>
+                    <div class="rule-item">
+                        <div class="rule-code">1.4</div>
+                        <div class="rule-text">Намеренное убийство соклановцев (тимкилл), порча кланового имущества или руин игры «по приколу» запрещены. В клане приветствуется дисциплина, а не цирк.</div>
+                    </div>
+                    <div class="rule-item">
+                        <div class="rule-code">1.5</div>
+                        <div class="rule-text">За нарушение пунктов 1.2, 1.3 и 1.4 применяется система жёстких взысканий: от принудительной отработки штрафа ресурсами в общак до полного лишения доступа к оружейке и исключения из клана.</div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="rule-category">
+                <div class="rule-category-title">2. Рейды, файты и субординация</div>
+                <div class="rules-list">
+                    <div class="rule-item">
+                        <div class="rule-code">2.1</div>
+                        <div class="rule-text">Во время рейдов, антирейдов и крупных замесов приказы рейд-лидера или старшего по составу выполняются беспрекословно. Самодеятельность и выход из строя без команды караются как срыв операции.</div>
+                    </div>
+                    <div class="rule-item">
+                        <div class="rule-code">2.2</div>
+                        <div class="rule-text">В голосовом канале во время боя соблюдается жёсткая тишина в эфире (радиотишина). Никакого ора, флуда и оправданий после смерти — только сухая инфа: квадрат, направление, количество врагов и состояние брони.</div>
+                    </div>
+                    <div class="rule-item">
+                        <div class="rule-code">2.3</div>
+                        <div class="rule-text">Запрещено выходить с базы в топовом снаряжении в одиночку без разрешения старших, если нет прикрытия или идёт сбор на вылазку. Потерял сет по своей вине — сам идёшь и фармишь замену.</div>
+                    </div>
+                    <div class="rule-item">
+                        <div class="rule-code">2.4</div>
+                        <div class="rule-text">На рейде запрещено лутать тела и ящики до полной зачистки территории и команды «лутаем». Кто первым лезет в ящики под пулями — остаётся без доли и получает выговор.</div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="rule-category">
+                <div class="rule-category-title">3. База, ресурсы и актив</div>
+                <div class="rules-list">
+                    <div class="rule-item">
+                        <div class="rule-code">3.1</div>
+                        <div class="rule-text">Каждый участник обязан вносить вклад в развитие базы: фарма серы, камня, металла и компонентов касается всех без исключения, независимо от ранга. «Чисто пвп-игроков», которые только тратят ресурсы, в составе не будет.</div>
+                    </div>
+                    <div class="rule-item">
+                        <div class="rule-code">3.2</div>
+                        <div class="rule-text">Выходя с базы или заходя в неё, каждый обязан проверять закрытие всех дверей и шлюзов. Оставленная открытой дверь или просранный шлюз во время рейда = полная материальная ответственность виновного.</div>
+                    </div>
+                    <div class="rule-item">
+                        <div class="rule-code">3.3</div>
+                        <div class="rule-text">При невозможности зайти на вайп, обязательный сбор или защиту базы участник обязан заранее предупредить руководство. Систематический инактив без причины ведёт к освобождению слота для активного игрока.</div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="rule-category">
+                <div class="rule-category-title">4. Поведение и репутация клана</div>
+                <div class="rules-list">
+                    <div class="rule-item">
+                        <div class="rule-code">4.1</div>
+                        <div class="rule-text">Внутри клана запрещены токсичность, разжигание конфликтов и переход на личности. Все спорные ситуации решаются строго через лидера или офицеров без публичных разборок в общем чате.</div>
+                    </div>
+                    <div class="rule-item">
+                        <div class="rule-code">4.2</div>
+                        <div class="rule-text">Каждый участник является лицом клана на сервере: запрещено позорить тег бессмысленным нытьём в общем чате сервера или провоцировать лишние конфликты с союзниками.</div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="join-banner">
+                <h3>📩 КАК ВСТУПИТЬ В КЛАН 📩</h3>
+                <div class="join-links">
+                    <a href="https://t.me/TimoshckAa" target="_blank" class="tg-link-btn">✈️ Написать админу в ТГ: @TimoshckAa</a>
+                    <button class="btn-primary" style="padding: 12px 24px; font-size: 0.95rem;" onclick="switchTab('apply')">🌐 Оставить заявку на сайте</button>
+                </div>
+                <div class="warning-note">⚠️ Писать строго по делу! ⚠️</div>
+            </div>
+        </section>
+
+        <!-- ЗАЯВКА В КЛАН -->
+        <section id="apply" class="tab-content">
+            <h2 class="section-title" style="justify-content: center;">📝 Анкета на вступление в клан</h2>
+            <div class="form-box">
+                <form id="clanApplyForm" onsubmit="submitApplication(event)">
+                    <div class="input-group">
+                        <label>Твой игровой никнейм</label>
+                        <input type="text" id="appNick" placeholder="Например: ShadowHunter" required>
+                    </div>
+                    <div class="input-group">
+                        <label>Сколько тебе лет?</label>
+                        <input type="number" id="appAge" min="12" max="60" placeholder="16" required>
+                    </div>
+                    <div class="input-group">
+                        <label>Твой Telegram или Discord для связи</label>
+                        <input type="text" id="appContact" placeholder="@username" required>
+                    </div>
+                    <div class="input-group">
+                        <label>Основная специализация</label>
+                        <select id="appRole">
+                            <option value="Универсал (PvP + Фарм)">⚔️ Универсал (PvP + Фарм)</option>
+                            <option value="Рейдер / Штурмовик">💥 Рейдер / Штурмовик</option>
+                            <option value="Билдер / Электрик">🛠️ Билдер / Электрик</option>
+                            <option value="Фармер ресурсов">⛏️ Фармер ресурсов</option>
+                        </select>
+                    </div>
+                    <div class="input-group">
+                        <label>Опыт игры, средний онлайн и согласие с уставом</label>
+                        <textarea id="appAbout" rows="3" placeholder="Ознакомлен с уставом, готов фармить и соблюдать радиотишину..." required></textarea>
+                    </div>
+                    <button type="submit" id="applySubmitBtn" class="btn-primary" style="width: 100%; padding: 14px; font-size: 1rem;">Отправить заявку</button>
+                </form>
+            </div>
+        </section>
+    </main>
+
+    <!-- Модальне вікно реєстрації -->
+    <div class="modal-overlay" id="authModal">
+        <div class="modal-card">
+            <button class="close-modal" onclick="toggleModal('authModal', false)">×</button>
+            <h2 style="margin-bottom: 8px;">Аккаунт бойца</h2>
+            <p style="color: var(--text-muted); font-size: 0.85rem; margin-bottom: 20px;">Зарегистрируйся или войди — данные сохраняются в базу клана.</p>
+            <form onsubmit="handleAuth(event)">
+                <div class="input-group">
+                    <label>Тип действия</label>
+                    <select id="authMethod">
+                        <option value="Регистрация">🆕 Регистрация нового аккаунта</option>
+                        <option value="Вход">🔑 Вход в существующий</option>
+                    </select>
+                </div>
+                <div class="input-group">
+                    <label>Логин / Игровой ник</label>
+                    <input type="text" id="authLogin" placeholder="Введи ник..." required>
+                </div>
+                <div class="input-group">
+                    <label>Пароль</label>
+                    <input type="password" id="authPass" placeholder="••••••••" required>
+                </div>
+                <button type="submit" id="authSubmitBtn" class="btn-primary" style="width: 100%; padding: 12px;">Продолжить</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Модальне вікно входу в Адмінку -->
+    <div class="modal-overlay" id="adminModal">
+        <div class="modal-card">
+            <button class="close-modal" onclick="toggleModal('adminModal', false)">×</button>
+            <h2 style="margin-bottom: 8px;">Доступ в Админку</h2>
+            <p style="color: var(--text-muted); font-size: 0.85rem; margin-bottom: 20px;">Введи админ-код для управления новостями.</p>
+            <form onsubmit="verifyAdmin(event)">
+                <div class="input-group">
+                    <label>Админ-код</label>
+                    <input type="password" id="adminCodeInput" placeholder="••••••••" required>
+                </div>
+                <button type="submit" class="btn-primary" style="width: 100%; padding: 12px;">Войти</button>
+            </form>
+        </div>
+    </div>
+
+    <div class="toast" id="toast">Успешно!</div>
+
+    <script>
+        const GOOGLE_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbz5zKHdxuVaH3_hX_zGeMps3UYBTmq4gQX3Lizil0_OHGyPDbo1jRB_a5zbip58bsQrCw/exec";
+        let currentAdminCode = "";
+
+        async function sendToGoogleSheet(payload) {
+            try {
+                await fetch(GOOGLE_SCRIPT_URL, {
+                    method: "POST",
+                    mode: "no-cors",
+                    body: JSON.stringify(payload)
+                });
+            } catch (err) {
+                console.error("Ошибка отправки:", err);
+            }
+        }
+
+        function switchTab(tabId, btnElement) {
+            document.querySelectorAll('.tab-content').forEach(tab => tab.classList.remove('active'));
+            document.getElementById(tabId).classList.add('active');
+
+            document.querySelectorAll('.nav-btn').forEach(btn => btn.classList.remove('active'));
+            if (btnElement) {
+                btnElement.classList.add('active');
+            } else {
+                const targetBtn = Array.from(document.querySelectorAll('.nav-btn')).find(b => b.getAttribute('onclick').includes(tabId));
+                if (targetBtn) targetBtn.classList.add('active');
+            }
+        }
+
+        function toggleModal(modalId, show) {
+            const modal = document.getElementById(modalId);
+            if (show) modal.classList.add('open');
+            else modal.classList.remove('open');
+        }
+
+        function showToast(text) {
+            const toast = document.getElementById('toast');
+            toast.textContent = text;
+            toast.classList.add('show');
+            setTimeout(() => toast.classList.remove('show'), 3500);
+        }
+
+        async function handleAuth(e) {
+            e.preventDefault();
+            const login = document.getElementById('authLogin').value.trim();
+            const method = document.getElementById('authMethod').value;
+            const btn = document.getElementById('authSubmitBtn');
+            if (!login) return;
+
+            btn.disabled = true;
+            btn.textContent = "Сохранение...";
+
+            await sendToGoogleSheet({
+                type: "register",
+                login: login,
+                method: method
+            });
+
+            localStorage.setItem('clan_user', login);
+            updateAuthUI();
+            toggleModal('authModal', false);
+            btn.disabled = false;
+            btn.textContent = "Продолжить";
+            showToast(`Добро пожаловать, ${login}!`);
+        }
+
+        function logout() {
+            localStorage.removeItem('clan_user');
+            updateAuthUI();
+            showToast('Вы вышли из аккаунта');
+        }
+
+        function updateAuthUI() {
+            const user = localStorage.getItem('clan_user');
+            const authBtn = document.getElementById('openAuthBtn');
+            const userBadge = document.getElementById('userBadge');
+            const displayUsername = document.getElementById('displayUsername');
+            const appNick = document.getElementById('appNick');
+
+            if (user) {
+                authBtn.style.display = 'none';
+                userBadge.style.display = 'flex';
+                displayUsername.textContent = user;
+                if (appNick && !appNick.value) appNick.value = user;
+            } else {
+                authBtn.style.display = 'block';
+                userBadge.style.display = 'none';
+            }
+        }
+
+        async function submitApplication(e) {
+            e.preventDefault();
+            const btn = document.getElementById('applySubmitBtn');
+            const nick = document.getElementById('appNick').value.trim();
+            const age = document.getElementById('appAge').value.trim();
+            const contact = document.getElementById('appContact').value.trim();
+            const role = document.getElementById('appRole').value;
+            const about = document.getElementById('appAbout').value.trim();
+
+            btn.disabled = true;
+            btn.textContent = "Отправка в базу...";
+
+            await sendToGoogleSheet({
+                type: "apply",
+                nick: nick,
+                age: age,
+                contact: contact,
+                role: role,
+                about: about
+            });
+
+            showToast(`Заявка от ${nick} записана в базу клана!`);
+            e.target.reset();
+            updateAuthUI();
+            btn.disabled = false;
+            btn.textContent = "Отправить заявку";
+        }
+
+        // Завантаження новин з Google Таблиці (видно всім)
+        const fallbackNews = [
+            {
+                id: 1,
+                tag: "ВАЖНО",
+                title: "Открыт набор в основной состав!",
+                body: "Ищем активных игроков с хорошим микрофоном и готовностью фармить на развитие базы. Заполняй анкету во вкладке «Заявка в клан» или пиши @TimoshckAa.",
+                date: "29 Ноября 2026"
+            }
+        ];
+
+        async function loadNewsFromSheet() {
+            const container = document.getElementById('newsContainer');
+            try {
+                const res = await fetch(GOOGLE_SCRIPT_URL);
+                const list = await res.json();
+                renderNewsList(list.length ? list : fallbackNews);
+            } catch (err) {
+                renderNewsList(fallbackNews);
+            }
+        }
+
+        function renderNewsList(list) {
+            const container = document.getElementById('newsContainer');
+            container.innerHTML = list.map(item => `
+                <div class="news-card">
+                    <div>
+                        <div class="news-top">
+                            <span class="news-tag">${item.tag}</span>
+                            <button class="delete-news-btn" onclick="deleteNews('${item.id}')">🗑️ Удалить</button>
+                        </div>
+                        <h3>${item.title}</h3>
+                        <p>${item.body}</p>
+                    </div>
+                    <div class="news-date">📅 ${item.date}</div>
+                </div>
+            `).join('');
+        }
+
+        async function addNews(e) {
+            e.preventDefault();
+            const btn = document.getElementById('publishNewsBtn');
+            const tag = document.getElementById('newsTagInput').value;
+            const title = document.getElementById('newsTitleInput').value.trim();
+            const body = document.getElementById('newsBodyInput').value.trim();
+            const now = new Date().toLocaleDateString('ru-RU', { day: 'numeric', month: 'long', year: 'numeric' });
+            const id = String(Date.now());
+
+            btn.disabled = true;
+            btn.textContent = "Публикация...";
+
+            await sendToGoogleSheet({
+                type: "add_news",
+                adminCode: currentAdminCode,
+                id: id,
+                tag: tag,
+                title: title,
+                body: body,
+                date: now
+            });
+
+            e.target.reset();
+            btn.disabled = false;
+            btn.textContent = "➕ Опубликовать для всех";
+            showToast("Новость отправлена в базу!");
+            setTimeout(loadNewsFromSheet, 1200);
+        }
+
+        async function deleteNews(id) {
+            showToast("Удаление новости...");
+            await sendToGoogleSheet({
+                type: "delete_news",
+                adminCode: currentAdminCode,
+                id: String(id)
+            });
+            setTimeout(loadNewsFromSheet, 1200);
+        }
+
+        function handleAdminClick() {
+            if (document.body.classList.contains('is-admin')) {
+                switchTab('news');
+            } else {
+                toggleModal('adminModal', true);
+            }
+        }
+
+        function verifyAdmin(e) {
+            e.preventDefault();
+            const code = document.getElementById('adminCodeInput').value.trim();
+            if (!code) return;
+            currentAdminCode = code;
+            document.body.classList.add('is-admin');
+            document.getElementById('adminNewsPanel').classList.add('visible');
+            document.getElementById('adminLogoutBtn').style.display = 'inline-block';
+            document.getElementById('adminToggleBtn').classList.add('active-admin');
+            toggleModal('adminModal', false);
+            document.getElementById('adminCodeInput').value = '';
+            switchTab('news');
+            showToast("Режим админа открыт");
+        }
+
+        function exitAdminMode() {
+            currentAdminCode = "";
+            document.body.classList.remove('is-admin');
+            document.getElementById('adminNewsPanel').classList.remove('visible');
+            document.getElementById('adminLogoutBtn').style.display = 'none';
+            document.getElementById('adminToggleBtn').classList.remove('active-admin');
+            showToast("Вы вышли из админки");
+        }
+
+        const canvas = document.getElementById('bg-canvas');
+        const ctx = canvas.getContext('2d');
+        let particles = [];
+
+        function resizeCanvas() {
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+        }
+        window.addEventListener('resize', resizeCanvas);
+        resizeCanvas();
+
+        class Particle {
+            constructor() {
+                this.x = Math.random() * canvas.width;
+                this.y = Math.random() * canvas.height;
+                this.size = Math.random() * 2 + 0.5;
+                this.speedX = (Math.random() - 0.5) * 0.6;
+                this.speedY = (Math.random() - 0.5) * 0.6;
+                this.color = Math.random() > 0.5 ? 'rgba(124, 58, 237, 0.5)' : 'rgba(6, 182, 212, 0.5)';
+            }
+            update() {
+                this.x += this.speedX;
+                this.y += this.speedY;
+                if (this.x < 0 || this.x > canvas.width) this.speedX *= -1;
+                if (this.y < 0 || this.y > canvas.height) this.speedY *= -1;
+            }
+            draw() {
+                ctx.fillStyle = this.color;
+                ctx.beginPath();
+                ctx.arc(this.x, this.y, this.size, 0, Math.PI * 2);
+                ctx.fill();
+            }
+        }
+
+        function initParticles() {
+            particles = [];
+            for (let i = 0; i < 65; i++) particles.push(new Particle());
+        }
+
+        function animateParticles() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            for (let i = 0; i < particles.length; i++) {
+                particles[i].update();
+                particles[i].draw();
+                for (let j = i; j < particles.length; j++) {
+                    const dx = particles[i].x - particles[j].x;
+                    const dy = particles[i].y - particles[j].y;
+                    const dist = Math.sqrt(dx * dx + dy * dy);
+                    if (dist < 110) {
+                        ctx.strokeStyle = `rgba(124, 58, 237, ${0.12 - dist / 900})`;
+                        ctx.lineWidth = 0.6;
+                        ctx.beginPath();
+                        ctx.moveTo(particles[i].x, particles[i].y);
+                        ctx.lineTo(particles[j].x, particles[j].y);
+                        ctx.stroke();
+                    }
+                }
+            }
+            requestAnimationFrame(animateParticles);
+        }
+
+        initParticles();
+        animateParticles();
+        loadNewsFromSheet();
+        updateAuthUI();
+    </script>
+</body>
+</html>
