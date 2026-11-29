@@ -1598,7 +1598,47 @@
     <script>
         const SUPABASE_URL = "https://snwwvxdspzjgvdqtrnql.supabase.co";
         const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_gKLEwaEhSOD3jlTGU_kWOg_W0P0D6AY";
-        const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
+        const SESSION_BACKUP_KEY = "clan_supabase_session_backup_v1";
+
+        function saveSessionBackup(session) {
+            try {
+                if (session && session.access_token && session.refresh_token) {
+                    localStorage.setItem(SESSION_BACKUP_KEY, JSON.stringify({
+                        access_token: session.access_token,
+                        refresh_token: session.refresh_token,
+                        expires_at: session.expires_at || 0
+                    }));
+                }
+            } catch (e) {}
+        }
+
+        function clearSessionBackup() {
+            try {
+                localStorage.removeItem(SESSION_BACKUP_KEY);
+            } catch (e) {}
+        }
+
+        function readSessionBackup() {
+            try {
+                const raw = localStorage.getItem(SESSION_BACKUP_KEY);
+                if (!raw) return null;
+                const parsed = JSON.parse(raw);
+                if (parsed && parsed.access_token && parsed.refresh_token) {
+                    return parsed;
+                }
+            } catch (e) {}
+            return null;
+        }
+
+        const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, {
+            auth: {
+                storage: window.localStorage,
+                storageKey: "clan_portal_auth_token_v1",
+                persistSession: true,
+                autoRefreshToken: true,
+                detectSessionInUrl: true
+            }
+        });
 
         const GOOGLE_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbz5zKHdxuVaH3_hX_zGeMps3UYBTmq4gQX3Lizil0_OHGyPDbo1jRB_a5zbip58bsQrCw/exec";
         const APPLY_COOLDOWN_MS = 60 * 60 * 1000;
@@ -2166,6 +2206,7 @@
                 if (error || !data || !data.user) {
                     setAuthMessage("Аккаунт не зарегистрирован или указан неверный пароль.");
                 } else {
+                    if (data.session) saveSessionBackup(data.session);
                     currentUser = data.user;
                     const prof = await checkBanAndLoadProfile(currentUser);
                     if (!prof) return;
@@ -2202,6 +2243,7 @@
         }
 
         async function logout() {
+            clearSessionBackup();
             await supabaseClient.auth.signOut();
             currentUser = null;
             currentProfile = null;
@@ -3087,10 +3129,33 @@
             }
         }
 
+        async function restoreSessionIfNeeded() {
+            let { data } = await supabaseClient.auth.getSession();
+            let session = data && data.session ? data.session : null;
+
+            if (!session) {
+                const backup = readSessionBackup();
+                if (backup) {
+                    const setRes = await supabaseClient.auth.setSession({
+                        access_token: backup.access_token,
+                        refresh_token: backup.refresh_token
+                    });
+                    if (setRes && setRes.data && setRes.data.session) {
+                        session = setRes.data.session;
+                    }
+                }
+            }
+
+            if (session) {
+                saveSessionBackup(session);
+            }
+            return session;
+        }
+
         async function initAuthSession() {
             await loadAllProfiles();
-            const { data } = await supabaseClient.auth.getSession();
-            currentUser = data && data.session ? data.session.user : null;
+            const session = await restoreSessionIfNeeded();
+            currentUser = session ? session.user : null;
             if (currentUser) {
                 const prof = await checkBanAndLoadProfile(currentUser);
                 if (!prof) return;
@@ -3101,13 +3166,34 @@
             updateAuthUI();
             updateAdminUI();
 
-            supabaseClient.auth.onAuthStateChange(async (_event, session) => {
-                currentUser = session ? session.user : null;
-                if (currentUser) {
+            supabaseClient.auth.onAuthStateChange(async (event, nextSession) => {
+                if (event === "SIGNED_OUT") {
+                    clearSessionBackup();
+                    currentUser = null;
+                    currentProfile = null;
+                    friendshipsRows = [];
+                    activeFriendId = null;
+                    updateIncomingRequestsBadge();
+                    renderRegisteredPeople();
+                    renderSocialHubFriendsAndChat();
+                    updateAuthUI();
+                    updateAdminUI();
+                    return;
+                }
+
+                let activeSess = nextSession;
+                if (!activeSess && event === "INITIAL_SESSION") {
+                    activeSess = await restoreSessionIfNeeded();
+                }
+
+                if (activeSess) {
+                    saveSessionBackup(activeSess);
+                    currentUser = activeSess.user;
                     const prof = await checkBanAndLoadProfile(currentUser);
                     if (!prof) return;
                     await loadFriendsAndRequests();
-                } else {
+                } else if (!readSessionBackup()) {
+                    currentUser = null;
                     currentProfile = null;
                     friendshipsRows = [];
                     activeFriendId = null;
