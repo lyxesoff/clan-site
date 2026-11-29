@@ -1964,55 +1964,82 @@
     </div>
 
         
-    <!-- Модальное окно ТРЕЙДИНГ -->
+
+    <!-- Модальное окно ТРЕЙДИНГ (в стиле Steam Live Trade) -->
     <div class="modal-overlay" id="tradeModal">
-        <div class="modal-card profile-modal-card" style="max-width:780px;">
+        <div class="modal-card profile-modal-card" style="max-width:920px;background:#0b0d13;border:1px solid rgba(124,58,237,0.55);padding:20px;">
             <button class="close-modal" onclick="closeTradeModal()">×</button>
-            <h2 style="margin-bottom:6px;">🔄 Трейдинг между игроками</h2>
-            <p style="color:var(--text-muted);font-size:0.82rem;margin-bottom:14px;">
-                Выберите зарегистрированного игрока по нику или поиску, отправьте предложение, и после принятия вы в реальном времени видите предметы и WC друг друга.
-            </p>
 
-            <div id="tradeIncomingBanner" style="display:none;background:rgba(16,185,129,0.14);border:1px solid rgba(16,185,129,0.45);border-radius:14px;padding:12px;margin-bottom:14px;"></div>
+            <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;padding-bottom:12px;border-bottom:1px solid var(--border);margin-bottom:14px;">
+                <div>
+                    <h2 style="margin:0;font-size:1.25rem;">🔄 Онлайн-трейд</h2>
+                    <div id="tradeSessionStatusText" style="font-size:0.8rem;color:var(--text-muted);margin-top:3px;">
+                        Выберите игрока, нажмите «Предложить трейд» или примите входящее предложение.
+                    </div>
+                </div>
 
-            <div style="display:grid;grid-template-columns:1fr auto;gap:10px;align-items:end;margin-bottom:14px;">
-                <div class="input-group" style="margin-bottom:0;">
-                    <label>Поиск зарегистрированного игрока (по нику или ID)</label>
-                    <input type="text" id="tradePlayerSearch" placeholder="Введите ник..." oninput="renderTradePlayerSelect()">
-                    <select id="tradeTargetSelect" style="margin-top:8px;" onchange="onTradeTargetChange()">
+                <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+                    <input type="text" id="tradePlayerSearch" placeholder="Поиск по нику..." oninput="renderTradePlayerSelect()" style="width:165px;padding:8px 10px;font-size:0.82rem;">
+                    <select id="tradeTargetSelect" onchange="onTradeTargetChange()" style="width:210px;padding:8px 10px;font-size:0.82rem;">
                         <option value="">-- Выберите игрока --</option>
                     </select>
-                </div>
-                <div style="display:flex;gap:8px;flex-wrap:wrap;">
-                    <button type="button" class="btn-primary" id="sendTradeInviteBtn" onclick="sendTradeInvite()">Предложить трейд</button>
+                    <button type="button" class="btn-primary" id="sendTradeInviteBtn" style="padding:8px 14px;font-size:0.82rem;" onclick="sendTradeInvite()">Предложить трейд</button>
                 </div>
             </div>
 
-            <div id="tradeStatusBar" style="background:rgba(9,10,15,0.75);border:1px solid var(--border);border-radius:12px;padding:10px 14px;margin-bottom:14px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
-                <span id="tradeSessionStatusText" style="font-size:0.84rem;color:var(--text-muted);">Выберите игрока и нажмите «Предложить трейд».</span>
-                <div style="display:flex;gap:8px;flex-wrap:wrap;" id="tradeDecisionButtons"></div>
-            </div>
+            <div id="tradeIncomingBanner" style="display:none;background:rgba(16,185,129,0.14);border:1px solid rgba(16,185,129,0.45);border-radius:12px;padding:10px 14px;margin-bottom:14px;"></div>
 
-            <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px;">
-                <div style="background:rgba(9,10,15,0.65);border:1px solid var(--border);border-radius:14px;padding:12px;">
-                    <div style="font-weight:800;font-size:0.88rem;color:var(--accent-2);margin-bottom:8px;">🎒 Ваше предложение</div>
-                    <div style="display:flex;gap:6px;align-items:center;margin-bottom:8px;">
-                        <input type="number" id="tradeMyWcInput" min="0" placeholder="WC" style="width:110px;padding:7px 10px;">
-                        <button type="button" class="btn-secondary" style="padding:7px 10px;font-size:0.76rem;" onclick="updateMyTradeOffer()">Обновить WC</button>
-                        <span style="font-size:0.75rem;color:#fde68a;">Баланс: <strong id="tradeMyWcBal">0</strong> WC</span>
+            <div style="display:grid;grid-template-columns:1.05fr 1.25fr;gap:16px;align-items:start;">
+                <!-- ЛЕВАЯ КОЛОНКА: ВАШ ИНВЕНТАРЬ И WC -->
+                <div style="background:#111520;border:1px solid var(--border);border-radius:14px;padding:12px;">
+                    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+                        <strong style="font-size:0.9rem;color:#e2e8f0;">🎒 Ваш инвентарь</strong>
+                        <span style="font-size:0.78rem;color:#fde68a;font-weight:800;">🪙 Баланс: <span id="tradeMyWcBal">0</span> WC</span>
                     </div>
-                    <div style="font-size:0.75rem;color:var(--text-muted);margin-bottom:6px;">Выберите предметы из вашего инвентаря:</div>
-                    <div id="tradeMyInventoryPicker" style="max-height:175px;overflow-y:auto;display:flex;flex-direction:column;gap:6px;"></div>
+
+                    <div style="display:flex;gap:8px;align-items:center;margin-bottom:10px;background:rgba(9,10,15,0.7);padding:8px 10px;border-radius:10px;border:1px solid var(--border);">
+                        <span style="font-size:0.78rem;color:#fde68a;font-weight:700;white-space:nowrap;">Положить WC:</span>
+                        <input type="number" id="tradeMyWcInput" min="0" value="0" placeholder="0" style="width:105px;padding:6px 8px;font-size:0.82rem;">
+                        <button type="button" class="btn-secondary" style="padding:6px 10px;font-size:0.76rem;" onclick="updateMyTradeOffer()">Обновить WC</button>
+                    </div>
+
+                    <div id="tradeMyInventoryPicker" style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;max-height:330px;overflow-y:auto;padding-right:2px;"></div>
                 </div>
 
-                <div style="background:rgba(9,10,15,0.65);border:1px solid var(--border);border-radius:14px;padding:12px;">
-                    <div style="font-weight:800;font-size:0.88rem;color:#fde68a;margin-bottom:8px;">🤝 Предложение партнёра (в реальном времени)</div>
-                    <div style="font-size:0.86rem;font-weight:800;color:#fff;margin-bottom:8px;">
-                        WC от партнёра: <span id="tradePartnerWcDisplay" style="color:#fde68a;">0 WC</span>
+                <!-- ПРАВАЯ КОЛОНКА: СЛОТЫ ОБМЕНА, ГОТОВНОСТЬ И ПРИНЯТИЕ -->
+                <div style="background:#111520;border:1px solid var(--border);border-radius:14px;padding:12px;display:flex;flex-direction:column;gap:12px;">
+                    <!-- ВАШИ ПРЕДМЕТЫ -->
+                    <div>
+                        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
+                            <strong style="font-size:0.88rem;color:#a7f3d0;">Ваши предметы в обмене:</strong>
+                            <span style="font-size:0.8rem;font-weight:800;color:#fde68a;">WC: <span id="tradeMyOfferedWcBadge">0</span></span>
+                        </div>
+                        <div id="tradeMyOfferSlots" style="display:grid;grid-template-columns:repeat(4,1fr);gap:8px;background:#080a0f;border:1px solid var(--border);border-radius:10px;padding:8px;min-height:112px;"></div>
                     </div>
-                    <div id="tradePartnerItemsDisplay" style="max-height:215px;overflow-y:auto;display:flex;flex-direction:column;gap:6px;">
-                        <span style="color:var(--text-muted);font-size:0.8rem;">Ожидание предметов партнёра...</span>
+
+                    <!-- 1. ВЫ ГОТОВЫ К ОБМЕНУ -->
+                    <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;">
+                        <button type="button" id="tradeReadyBtn" onclick="toggleMyTradeAccept()" style="flex:1;min-width:210px;display:flex;align-items:center;gap:10px;padding:10px 14px;border-radius:8px;border:1px solid #4d7c0f;background:linear-gradient(180deg,#65a30d,#4d7c0f);color:#fff;font-weight:800;font-size:0.88rem;cursor:pointer;">
+                            <span id="tradeReadyCheckBox" style="width:18px;height:18px;border-radius:4px;background:#0f172a;border:1px solid #d9f99d;display:inline-flex;align-items:center;justify-content:center;font-size:0.78rem;"></span>
+                            <span>Вы готовы к обмену</span>
+                        </button>
+                        <button type="button" class="btn-danger" style="padding:10px 14px;font-size:0.82rem;" onclick="declineIncomingTrade()">Отклонить</button>
                     </div>
+
+                    <!-- ПРЕДМЕТЫ ПАРТНЕРА -->
+                    <div>
+                        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
+                            <strong style="font-size:0.88rem;color:#93c5fd;">Предметы партнёра (<span id="tradePartnerNameLabel">Партнёр</span>):</strong>
+                            <span style="font-size:0.8rem;font-weight:800;color:#fde68a;">WC: <span id="tradePartnerWcDisplay">0</span></span>
+                        </div>
+                        <div id="tradePartnerItemsDisplay" style="display:grid;grid-template-columns:repeat(4,1fr);gap:8px;background:#080a0f;border:1px solid var(--border);border-radius:10px;padding:8px;min-height:112px;"></div>
+                        <div id="tradePartnerReadyStatus" style="font-size:0.78rem;color:var(--text-muted);margin-top:6px;">Партнёр: не готов к обмену</div>
+                    </div>
+
+                    <!-- 2. БОЛЬШАЯ ЗЕЛЕНАЯ КНОПКА ПРИНЯТЬ ОБМЕН -->
+                    <button type="button" id="tradeFinalAcceptBtn" onclick="executeTradeIfBothReady()" style="width:100%;padding:14px 18px;border-radius:8px;border:1px solid #3f6212;background:linear-gradient(180deg,#84cc16,#4d7c0f);color:#fff;font-weight:900;font-size:1.05rem;letter-spacing:0.4px;cursor:pointer;box-shadow:0 4px 18px rgba(132,204,22,0.28);">
+                        Принять обмен
+                    </button>
                 </div>
             </div>
         </div>
@@ -2895,81 +2922,142 @@
             resetTradeSession("Обмен успешно завершён! Можете начать новый трейд.");
         }
 
+        function executeTradeIfBothReady() {
+            if (!activeTradeSession || activeTradeSession.status !== "active") {
+                showToast("Сначала начните и примите трейд с игроком", true);
+                return;
+            }
+            if (!activeTradeSession.myAccepted) {
+                showToast("Сначала отметьте «Вы готовы к обмену»", true);
+                return;
+            }
+            if (!activeTradeSession.partnerAccepted) {
+                showToast("Ожидаем, пока партнёр тоже нажмёт «Готов к обмену»", true);
+                return;
+            }
+            finalizeTradeExchange();
+        }
+
         function renderTradeSessionUI() {
             const bal = getWcBalance();
             const balEl = document.getElementById("tradeMyWcBal");
             if (balEl) balEl.textContent = String(bal);
 
+            const myWcBadge = document.getElementById("tradeMyOfferedWcBadge");
+            if (myWcBadge) myWcBadge.textContent = String(myTradeWcOffer);
+
             const picker = document.getElementById("tradeMyInventoryPicker");
             if (picker) {
                 const inv = getInventoryItems();
                 if (!inv.length) {
-                    picker.innerHTML = `<span style="color:var(--text-muted);font-size:0.78rem;">В инвентаре пока нет предметов.</span>`;
+                    picker.innerHTML = `<span style="color:var(--text-muted);font-size:0.78rem;grid-column:1/-1;">В инвентаре пока нет предметов.</span>`;
                 } else {
                     picker.innerHTML = inv.map(it => {
-                        const checked = myTradeSelectedIds.has(it.uid) ? "checked" : "";
+                        const selected = myTradeSelectedIds.has(it.uid);
                         return `
-                            <label style="display:flex;align-items:center;justify-content:space-between;gap:8px;padding:6px 8px;border-radius:8px;background:rgba(255,255,255,0.03);border:1px solid var(--border);cursor:pointer;font-size:0.78rem;">
-                                <span style="display:flex;align-items:center;gap:8px;">
-                                    <input type="checkbox" ${checked} onchange="toggleTradeItemSelection('${escapeHtml(it.uid)}')" style="width:auto;">
-                                    <img src="${escapeHtml(it.img)}" alt="" style="width:36px;height:26px;object-fit:cover;border-radius:5px;">
-                                    <strong>${escapeHtml(it.name)}</strong>
-                                </span>
-                                <span style="color:#fde68a;">${it.sellWc} WC</span>
-                            </label>
+                            <div onclick="toggleTradeItemSelection('${escapeHtml(it.uid)}')" style="cursor:pointer;background:${selected ? 'rgba(132,204,22,0.18)' : 'rgba(255,255,255,0.03)'};border:1px solid ${selected ? '#84cc16' : 'var(--border)'};border-radius:10px;padding:7px;text-align:center;transition:0.15s;">
+                                <img src="${escapeHtml(it.img)}" alt="" style="width:100%;height:54px;object-fit:cover;border-radius:6px;margin-bottom:5px;">
+                                <div style="font-size:0.73rem;font-weight:800;line-height:1.2;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${escapeHtml(it.name)}</div>
+                                <div style="font-size:0.68rem;color:#fde68a;margin-top:2px;">${selected ? '✓ В обмене' : (it.sellWc + ' WC')}</div>
+                            </div>
                         `;
                     }).join("");
                 }
             }
 
+            const mySlotsEl = document.getElementById("tradeMyOfferSlots");
+            if (mySlotsEl) {
+                const selectedItems = getSelectedTradeInventoryItems();
+                const slotCount = Math.max(8, selectedItems.length);
+                let slotsHtml = "";
+                for (let i = 0; i < slotCount; i++) {
+                    const it = selectedItems[i];
+                    if (it) {
+                        slotsHtml += `
+                            <div onclick="toggleTradeItemSelection('${escapeHtml(it.uid)}')" title="Нажмите, чтобы убрать из обмена" style="cursor:pointer;background:rgba(255,255,255,0.05);border:1px solid rgba(163,230,53,0.55);border-radius:8px;padding:5px;text-align:center;">
+                                <img src="${escapeHtml(it.img)}" alt="" style="width:100%;height:44px;object-fit:cover;border-radius:5px;">
+                                <div style="font-size:0.66rem;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:3px;">${escapeHtml(it.name)}</div>
+                            </div>
+                        `;
+                    } else {
+                        slotsHtml += `<div style="background:#0d1017;border:1px solid rgba(255,255,255,0.05);border-radius:8px;height:68px;"></div>`;
+                    }
+                }
+                mySlotsEl.innerHTML = slotsHtml;
+            }
+
             const partnerWcEl = document.getElementById("tradePartnerWcDisplay");
             const partnerItemsEl = document.getElementById("tradePartnerItemsDisplay");
+            const partnerNameEl = document.getElementById("tradePartnerNameLabel");
+            const partnerReadyEl = document.getElementById("tradePartnerReadyStatus");
             const statusText = document.getElementById("tradeSessionStatusText");
-            const decButtons = document.getElementById("tradeDecisionButtons");
+            const readyBtn = document.getElementById("tradeReadyBtn");
+            const readyBox = document.getElementById("tradeReadyCheckBox");
+            const finalBtn = document.getElementById("tradeFinalAcceptBtn");
 
             if (!activeTradeSession) {
-                if (partnerWcEl) partnerWcEl.textContent = "0 WC";
-                if (partnerItemsEl) partnerItemsEl.innerHTML = `<span style="color:var(--text-muted);font-size:0.8rem;">Нет активного трейда.</span>`;
-                if (decButtons) decButtons.innerHTML = "";
+                if (partnerWcEl) partnerWcEl.textContent = "0";
+                if (partnerNameEl) partnerNameEl.textContent = "Партнёр";
+                if (partnerReadyEl) partnerReadyEl.textContent = "Партнёр: не готов к обмену";
+                if (partnerItemsEl) {
+                    partnerItemsEl.innerHTML = Array.from({ length: 8 }, () => `<div style="background:#0d1017;border:1px solid rgba(255,255,255,0.05);border-radius:8px;height:68px;"></div>`).join("");
+                }
+                if (readyBox) readyBox.textContent = "";
+                if (finalBtn) {
+                    finalBtn.style.opacity = "0.55";
+                    finalBtn.textContent = "Принять обмен";
+                }
                 return;
             }
 
-            if (partnerWcEl) partnerWcEl.textContent = `${activeTradeSession.partnerWc || 0} WC`;
+            if (partnerNameEl) partnerNameEl.textContent = activeTradeSession.partnerName || "Партнёр";
+            if (partnerWcEl) partnerWcEl.textContent = String(activeTradeSession.partnerWc || 0);
+            if (partnerReadyEl) {
+                partnerReadyEl.textContent = activeTradeSession.partnerAccepted
+                    ? `✅ ${activeTradeSession.partnerName}: готов к обмену`
+                    : `⏳ ${activeTradeSession.partnerName}: не готов к обмену`;
+            }
+
             if (partnerItemsEl) {
                 const pItems = Array.isArray(activeTradeSession.partnerItems) ? activeTradeSession.partnerItems : [];
-                if (!pItems.length) {
-                    partnerItemsEl.innerHTML = `<span style="color:var(--text-muted);font-size:0.8rem;">Партнёр пока не добавил предметы.</span>`;
-                } else {
-                    partnerItemsEl.innerHTML = pItems.map(it => `
-                        <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;padding:6px 8px;border-radius:8px;background:rgba(255,255,255,0.03);border:1px solid var(--border);font-size:0.78rem;">
-                            <span style="display:flex;align-items:center;gap:8px;">
-                                <img src="${escapeHtml(it.img || KARAMBIT_FADE_IMG)}" alt="" style="width:36px;height:26px;object-fit:cover;border-radius:5px;">
-                                <strong>${escapeHtml(it.name)}</strong>
-                            </span>
-                            <span style="color:#fde68a;">${it.sellWc || 0} WC</span>
-                        </div>
-                    `).join("");
+                const slotCount = Math.max(8, pItems.length);
+                let pHtml = "";
+                for (let i = 0; i < slotCount; i++) {
+                    const it = pItems[i];
+                    if (it) {
+                        pHtml += `
+                            <div style="background:rgba(255,255,255,0.05);border:1px solid rgba(56,189,248,0.5);border-radius:8px;padding:5px;text-align:center;">
+                                <img src="${escapeHtml(it.img || KARAMBIT_FADE_IMG)}" alt="" style="width:100%;height:44px;object-fit:cover;border-radius:5px;">
+                                <div style="font-size:0.66rem;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:3px;">${escapeHtml(it.name)}</div>
+                            </div>
+                        `;
+                    } else {
+                        pHtml += `<div style="background:#0d1017;border:1px solid rgba(255,255,255,0.05);border-radius:8px;height:68px;"></div>`;
+                    }
                 }
+                partnerItemsEl.innerHTML = pHtml;
+            }
+
+            if (readyBox) {
+                readyBox.textContent = activeTradeSession.myAccepted ? "✓" : "";
+            }
+            if (readyBtn) {
+                readyBtn.style.background = activeTradeSession.myAccepted
+                    ? "linear-gradient(180deg,#16a34a,#15803d)"
+                    : "linear-gradient(180deg,#65a30d,#4d7c0f)";
+            }
+
+            const bothReady = Boolean(activeTradeSession.status === "active" && activeTradeSession.myAccepted && activeTradeSession.partnerAccepted);
+            if (finalBtn) {
+                finalBtn.style.opacity = bothReady ? "1" : "0.65";
+                finalBtn.textContent = bothReady ? "✅ Принять обмен (оба готовы)" : "Принять обмен";
             }
 
             if (statusText) {
                 if (activeTradeSession.status === "waiting_accept") {
                     statusText.textContent = `⏳ Ожидаем, пока ${activeTradeSession.partnerName} примет трейд...`;
                 } else if (activeTradeSession.status === "active") {
-                    statusText.textContent = `Трейд с ${activeTradeSession.partnerName}: Вы — ${activeTradeSession.myAccepted ? "✅ Приняли" : "⏳ Не приняли"} | Партнёр — ${activeTradeSession.partnerAccepted ? "✅ Принял" : "⏳ Не принял"}`;
-                }
-            }
-
-            if (decButtons) {
-                if (activeTradeSession.status === "active") {
-                    decButtons.innerHTML = `
-                        <button type="button" class="btn-primary" style="padding:7px 12px;font-size:0.78rem;" onclick="toggleMyTradeAccept()">
-                            ${activeTradeSession.myAccepted ? "✅ Принято (отменить)" : "✅ Принять обмен"}
-                        </button>
-                        <button type="button" class="btn-danger" style="padding:7px 12px;font-size:0.78rem;" onclick="declineIncomingTrade()">❌ Отклонить</button>
-                    `;
-                } else {
-                    decButtons.innerHTML = "";
+                    statusText.textContent = `Трейд с ${activeTradeSession.partnerName} — положите предметы/WC, нажмите «Вы готовы к обмену» и «Принять обмен».`;
                 }
             }
         }
