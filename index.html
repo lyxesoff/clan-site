@@ -1168,10 +1168,6 @@
                     <div class="stat-num">TOP</div>
                     <div>Сыгранный состав</div>
                 </div>
-                <div class="stat-card">
-                    <div class="stat-num">@TimoshckAa</div>
-                    <div>Связь с админом</div>
-                </div>
             </div>
         </section>
 
@@ -1602,14 +1598,7 @@
     <script>
         const SUPABASE_URL = "https://snwwvxdspzjgvdqtrnql.supabase.co";
         const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_gKLEwaEhSOD3jlTGU_kWOg_W0P0D6AY";
-        const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, {
-            auth: {
-                storage: window.localStorage,
-                persistSession: true,
-                autoRefreshToken: true,
-                detectSessionInUrl: true
-            }
-        });
+        const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
 
         const GOOGLE_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbz5zKHdxuVaH3_hX_zGeMps3UYBTmq4gQX3Lizil0_OHGyPDbo1jRB_a5zbip58bsQrCw/exec";
         const APPLY_COOLDOWN_MS = 60 * 60 * 1000;
@@ -1799,14 +1788,14 @@
             const keysToCheck = [fp, clientIP].filter(Boolean);
 
             try {
-                const { data: bannedDev, error: banDevErr } = await supabaseClient
+                const { data: bannedDev } = await supabaseClient
                     .from("banned_devices")
                     .select("*")
                     .in("device_key", keysToCheck)
                     .limit(1)
                     .maybeSingle();
 
-                if (!banDevErr && bannedDev) {
+                if (bannedDev) {
                     alert(`Доступ заблокирован (IP / устройство). Причина: ${bannedDev.reason || "Нарушение правил"}`);
                     await supabaseClient.auth.signOut();
                     return null;
@@ -1815,21 +1804,15 @@
 
             let existing = null;
             try {
-                const { data, error: profErr } = await supabaseClient
+                const { data } = await supabaseClient
                     .from("profiles")
                     .select("*")
                     .eq("id", user.id)
                     .maybeSingle();
-                if (!profErr && data) {
-                    existing = data;
-                } else if (profilesCache[user.id]) {
-                    existing = profilesCache[user.id];
-                }
-            } catch (e) {
-                if (profilesCache[user.id]) existing = profilesCache[user.id];
-            }
+                existing = data;
+            } catch (e) {}
 
-            if (existing && existing.is_banned === true) {
+            if (existing && existing.is_banned) {
                 alert(`Ваш аккаунт заблокирован. Причина: ${existing.ban_reason || "Нарушение правил"}`);
                 await supabaseClient.auth.signOut();
                 return null;
@@ -2260,20 +2243,10 @@
 
                 if (appNick && !appNick.value) appNick.value = nick;
 
-                if (verified || isCurrentUserAdmin()) {
-                    chatNotice.style.display = "none";
-                    chatInput.disabled = false;
-                    chatSendBtn.disabled = false;
-                    chatInput.placeholder = `Написать в чат как ${nick}...`;
-                } else {
-                    chatNotice.style.display = "flex";
-                    chatAccessText.textContent = `Почта (${currentUser.email}) ещё не подтверждена. Перейдите по ссылке из письма, чтобы писать в чат.`;
-                    chatAuthBtn.style.display = "none";
-                    resendBtn.style.display = "inline-block";
-                    chatInput.disabled = true;
-                    chatSendBtn.disabled = true;
-                    chatInput.placeholder = "Подтвердите почту для отправки сообщений...";
-                }
+                chatNotice.style.display = "none";
+                chatInput.disabled = false;
+                chatSendBtn.disabled = false;
+                chatInput.placeholder = `Написать в чат как ${nick}...`;
 
                 renderProfileHeader();
             } else {
@@ -2644,9 +2617,26 @@
             const { data, error } = await supabaseClient
                 .from("direct_messages")
                 .select("*")
-                .or(`and(sender_id.eq.${currentUser.id},recipient_id.eq.${activeFriendId}),and(sender_id.eq.${activeFriendId},recipient_id.eq.${currentUser.id})`)
                 .order("created_at", { ascending: true })
-                .limit(60);
+                .limit(200);
+
+            if (!error && Array.isArray(data)) {
+                const filtered = data.filter(m => {
+                    const toId = m.recipient_id || m.receiver_id;
+                    return (m.sender_id === currentUser.id && toId === activeFriendId) ||
+                           (m.sender_id === activeFriendId && toId === currentUser.id);
+                }).slice(-60);
+                if (!filtered.length) {
+                    box.innerHTML = `<p style="color:var(--text-muted);font-size:0.82rem;">Напишите первое сообщение ${escapeHtml(activeFriendName)}!</p>`;
+                    return;
+                }
+                box.innerHTML = filtered.map(m => {
+                    const mine = m.sender_id === currentUser.id;
+                    return `<div class="dm-bubble ${mine ? "dm-mine" : "dm-theirs"}">${escapeHtml(m.message)}</div>`;
+                }).join("");
+                box.scrollTop = box.scrollHeight;
+                return;
+            }
 
             if (error) {
                 box.innerHTML = `<p style="color:var(--text-muted);font-size:0.82rem;">Ошибка загрузки сообщений.</p>`;
@@ -2665,6 +2655,32 @@
             box.scrollTop = box.scrollHeight;
         }
 
+                async function insertDirectMessageRow(toUserId, text) {
+            let res = await supabaseClient.from("direct_messages").insert({
+                sender_id: currentUser.id,
+                recipient_id: toUserId,
+                receiver_id: toUserId,
+                message: text
+            });
+            if (res.error) {
+                const msg = res.error.message || "";
+                if (/receiver_id/i.test(msg)) {
+                    res = await supabaseClient.from("direct_messages").insert({
+                        sender_id: currentUser.id,
+                        recipient_id: toUserId,
+                        message: text
+                    });
+                } else if (/recipient_id/i.test(msg)) {
+                    res = await supabaseClient.from("direct_messages").insert({
+                        sender_id: currentUser.id,
+                        receiver_id: toUserId,
+                        message: text
+                    });
+                }
+            }
+            return res;
+        }
+
         async function sendHubDirectMessage(e) {
             e.preventDefault();
             if (!currentUser || !activeFriendId) return;
@@ -2672,11 +2688,7 @@
             const text = input.value.trim();
             if (!text) return;
 
-            const { error } = await supabaseClient.from("direct_messages").insert({
-                sender_id: currentUser.id,
-                recipient_id: activeFriendId,
-                message: text
-            });
+            const { error } = await insertDirectMessageRow(activeFriendId, text);
 
             if (error) {
                 showToast(error.message || "Не удалось отправить сообщение", true);
@@ -2868,9 +2880,26 @@
             const { data, error } = await supabaseClient
                 .from("direct_messages")
                 .select("*")
-                .or(`and(sender_id.eq.${currentUser.id},recipient_id.eq.${activeFriendId}),and(sender_id.eq.${activeFriendId},recipient_id.eq.${currentUser.id})`)
                 .order("created_at", { ascending: true })
-                .limit(60);
+                .limit(200);
+
+            if (!error && Array.isArray(data)) {
+                const filtered = data.filter(m => {
+                    const toId = m.recipient_id || m.receiver_id;
+                    return (m.sender_id === currentUser.id && toId === activeFriendId) ||
+                           (m.sender_id === activeFriendId && toId === currentUser.id);
+                }).slice(-60);
+                if (!filtered.length) {
+                    box.innerHTML = `<p style="color:var(--text-muted);font-size:0.82rem;">Напишите первое сообщение ${escapeHtml(activeFriendName)}!</p>`;
+                    return;
+                }
+                box.innerHTML = filtered.map(m => {
+                    const mine = m.sender_id === currentUser.id;
+                    return `<div class="dm-bubble ${mine ? "dm-mine" : "dm-theirs"}">${escapeHtml(m.message)}</div>`;
+                }).join("");
+                box.scrollTop = box.scrollHeight;
+                return;
+            }
 
             if (error) {
                 box.innerHTML = `<p style="color:var(--text-muted);font-size:0.82rem;">Ошибка загрузки личных сообщений.</p>`;
@@ -2896,11 +2925,7 @@
             const text = input.value.trim();
             if (!text) return;
 
-            const { error } = await supabaseClient.from("direct_messages").insert({
-                sender_id: currentUser.id,
-                recipient_id: activeFriendId,
-                message: text
-            });
+            const { error } = await insertDirectMessageRow(activeFriendId, text);
 
             if (error) {
                 showToast(error.message || "Не удалось отправить", true);
@@ -3026,8 +3051,8 @@
 
         async function sendChatMessage(e) {
             e.preventDefault();
-            if (!currentUser || (!isEmailVerified(currentUser) && !isCurrentUserAdmin())) {
-                showToast("Подтвердите почту, чтобы писать в чат!", true);
+            if (!currentUser) {
+                showToast("Войдите в аккаунт, чтобы писать в чат!", true);
                 return;
             }
 
@@ -3062,53 +3087,31 @@
             }
         }
 
-        async function resolvePersistedSession() {
-            const { data } = await supabaseClient.auth.getSession();
-            if (data && data.session && data.session.user) {
-                return data.session.user;
-            }
-            // Retry once after short tick in case storage hydration on F5 is mid-flight
-            await new Promise(r => setTimeout(r, 150));
-            const { data: retryData } = await supabaseClient.auth.getSession();
-            return retryData && retryData.session ? retryData.session.user : null;
-        }
-
         async function initAuthSession() {
             await loadAllProfiles();
-            currentUser = await resolvePersistedSession();
+            const { data } = await supabaseClient.auth.getSession();
+            currentUser = data && data.session ? data.session.user : null;
             if (currentUser) {
                 const prof = await checkBanAndLoadProfile(currentUser);
-                if (prof) {
-                    await loadFriendsAndRequests();
-                }
+                if (!prof) return;
+                await loadFriendsAndRequests();
             } else {
                 renderRegisteredPeople();
             }
             updateAuthUI();
             updateAdminUI();
 
-            supabaseClient.auth.onAuthStateChange(async (event, session) => {
-                if (event === 'SIGNED_OUT') {
-                    currentUser = null;
+            supabaseClient.auth.onAuthStateChange(async (_event, session) => {
+                currentUser = session ? session.user : null;
+                if (currentUser) {
+                    const prof = await checkBanAndLoadProfile(currentUser);
+                    if (!prof) return;
+                    await loadFriendsAndRequests();
+                } else {
                     currentProfile = null;
                     friendshipsRows = [];
                     activeFriendId = null;
                     updateIncomingRequestsBadge();
-                    renderRegisteredPeople();
-                    renderSocialHubFriendsAndChat();
-                    updateAuthUI();
-                    updateAdminUI();
-                    return;
-                }
-
-                const nextUser = (session && session.user) ? session.user : await resolvePersistedSession();
-                if (nextUser) {
-                    currentUser = nextUser;
-                    const prof = await checkBanAndLoadProfile(currentUser);
-                    if (prof) {
-                        await loadFriendsAndRequests();
-                    }
-                } else if (!currentUser) {
                     renderRegisteredPeople();
                     renderSocialHubFriendsAndChat();
                 }
@@ -3270,16 +3273,9 @@
             } catch (err) {}
         }
 
-        function switchTab(tabId, btnElement, saveState = true) {
-            if (!document.getElementById(tabId)) tabId = 'home';
+        function switchTab(tabId, btnElement) {
             document.querySelectorAll('.tab-content').forEach(tab => tab.classList.remove('active'));
             document.getElementById(tabId).classList.add('active');
-            if (saveState) {
-                try {
-                    sessionStorage.setItem('clan_active_tab', tabId);
-                    localStorage.setItem('clan_active_tab_last', JSON.stringify({ tab: tabId, ts: Date.now() }));
-                } catch (e) {}
-            }
 
             document.querySelectorAll('.nav-btn').forEach(btn => btn.classList.remove('active'));
             if (btnElement) {
@@ -3417,42 +3413,57 @@
             requestAnimationFrame(animateParticles);
         }
 
-        function restoreSavedTabOnLoad() {
-            try {
-                let savedTab = sessionStorage.getItem('clan_active_tab');
-                if (!savedTab) {
-                    const raw = localStorage.getItem('clan_active_tab_last');
-                    if (raw) {
-                        const parsed = JSON.parse(raw);
-                        if (parsed && parsed.tab && (Date.now() - Number(parsed.ts || 0)) < 24 * 60 * 60 * 1000) {
-                            savedTab = parsed.tab;
-                        }
-                    }
-                }
-                if (savedTab && document.getElementById(savedTab)) {
-                    switchTab(savedTab, null, false);
-                }
-            } catch (e) {}
-        }
-
-        window.addEventListener('beforeunload', () => {
-            try {
-                const activeSec = document.querySelector('.tab-content.active');
-                if (activeSec && activeSec.id) {
-                    sessionStorage.setItem('clan_active_tab', activeSec.id);
-                    localStorage.setItem('clan_active_tab_last', JSON.stringify({ tab: activeSec.id, ts: Date.now() }));
-                }
-            } catch (e) {}
-        });
-
         initParticles();
         animateParticles();
-        restoreSavedTabOnLoad();
         loadNews();
         initAuthSession();
         startRegisterCooldownTimer();
         initRealtime();
         initClientIdentity();
     </script>
+
+/*
+-- ВИКОНАЙ ЦЕ В SUPABASE -> SQL EDITOR, ЯКЩО ІНШИМ КОРИСТУВАЧАМ БЛОКУЄ ЗАПИС (RLS):
+
+alter table if exists public.direct_messages add column if not exists recipient_id uuid;
+alter table if exists public.direct_messages add column if not exists receiver_id uuid;
+
+alter table public.chat_messages enable row level security;
+drop policy if exists "chat_read_all" on public.chat_messages;
+drop policy if exists "chat_insert_auth" on public.chat_messages;
+create policy "chat_read_all" on public.chat_messages for select using (true);
+create policy "chat_insert_auth" on public.chat_messages for insert to authenticated with check (auth.uid() = user_id);
+
+alter table public.direct_messages enable row level security;
+drop policy if exists "dm_select_participants" on public.direct_messages;
+drop policy if exists "dm_insert_sender" on public.direct_messages;
+create policy "dm_select_participants" on public.direct_messages for select to authenticated
+  using (auth.uid() = sender_id or auth.uid() = recipient_id or auth.uid() = receiver_id);
+create policy "dm_insert_sender" on public.direct_messages for insert to authenticated
+  with check (auth.uid() = sender_id);
+
+alter table public.friendships enable row level security;
+drop policy if exists "friends_select_involved" on public.friendships;
+drop policy if exists "friends_insert_requester" on public.friendships;
+drop policy if exists "friends_update_involved" on public.friendships;
+drop policy if exists "friends_delete_involved" on public.friendships;
+create policy "friends_select_involved" on public.friendships for select to authenticated
+  using (auth.uid() = requester_id or auth.uid() = addressee_id);
+create policy "friends_insert_requester" on public.friendships for insert to authenticated
+  with check (auth.uid() = requester_id);
+create policy "friends_update_involved" on public.friendships for update to authenticated
+  using (auth.uid() = requester_id or auth.uid() = addressee_id);
+create policy "friends_delete_involved" on public.friendships for delete to authenticated
+  using (auth.uid() = requester_id or auth.uid() = addressee_id);
+
+alter table public.profiles enable row level security;
+drop policy if exists "profiles_read_all" on public.profiles;
+drop policy if exists "profiles_upsert_own" on public.profiles;
+drop policy if exists "profiles_update_own" on public.profiles;
+create policy "profiles_read_all" on public.profiles for select using (true);
+create policy "profiles_upsert_own" on public.profiles for insert to authenticated with check (auth.uid() = id);
+create policy "profiles_update_own" on public.profiles for update to authenticated using (auth.uid() = id);
+*/
+
 </body>
 </html>
