@@ -1309,18 +1309,18 @@
             display: flex;
         }
 
-        /* Полноэкранный чистый оверлей открытия кейса */
+        /* Полноэкранный чистый оверлей открытия кейса (появляется строго в момент открытия) */
         .case-spin-overlay {
             position: fixed;
             inset: 0;
             z-index: 2500;
-            background: radial-gradient(circle at 50% 35%, rgba(124, 58, 237, 0.22) 0%, rgba(7, 8, 13, 0.97) 68%);
-            backdrop-filter: blur(14px);
+            background: radial-gradient(circle at 50% 42%, rgba(124, 58, 237, 0.25) 0%, rgba(5, 6, 11, 0.98) 72%);
+            backdrop-filter: blur(18px);
             display: none;
             flex-direction: column;
             align-items: center;
             justify-content: center;
-            padding: 24px 16px;
+            padding: 20px 16px;
             opacity: 0;
             transition: opacity 0.35s ease;
         }
@@ -1330,74 +1330,208 @@
             opacity: 1;
         }
 
-        .case-reveal-box {
+        /* 3D-анимация самого кейса перед игроком */
+        .case-3d-stage {
             display: flex;
             flex-direction: column;
             align-items: center;
-            gap: 10px;
-            margin-bottom: 14px;
-            transform: scale(0.72) translateY(18px);
-            opacity: 0;
-            transition: all 0.55s cubic-bezier(0.16, 1, 0.3, 1);
+            justify-content: center;
+            margin-bottom: 18px;
+            perspective: 900px;
         }
 
-        .case-spin-overlay.open .case-reveal-box {
-            transform: scale(1) translateY(0);
+        @keyframes caseDropBounce {
+            0% { transform: translateY(-70px) scale(0.45) rotate(-6deg); opacity: 0; }
+            60% { transform: translateY(8px) scale(1.06) rotate(2deg); opacity: 1; }
+            80% { transform: translateY(-4px) scale(0.98) rotate(-1deg); opacity: 1; }
+            100% { transform: translateY(0) scale(1) rotate(0deg); opacity: 1; }
+        }
+
+        @keyframes caseShake {
+            0%, 100% { transform: rotate(0deg) scale(1); }
+            20% { transform: rotate(-4deg) scale(1.03); }
+            40% { transform: rotate(4deg) scale(1.04); }
+            60% { transform: rotate(-3deg) scale(1.03); }
+            80% { transform: rotate(3deg) scale(1.02); }
+        }
+
+        .chest-box {
+            position: relative;
+            width: 170px;
+            height: 124px;
+            animation: caseDropBounce 0.65s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+            transform-style: preserve-3d;
+        }
+
+        .chest-box.shaking {
+            animation: caseShake 0.45s ease-in-out infinite;
+        }
+
+        .chest-glow-aura {
+            position: absolute;
+            inset: -26px;
+            border-radius: 50%;
+            background: radial-gradient(circle, rgba(168, 85, 247, 0.55) 0%, rgba(6, 182, 212, 0.25) 45%, transparent 72%);
+            filter: blur(12px);
+            opacity: 0.45;
+            transition: all 0.5s ease;
+            pointer-events: none;
+        }
+
+        .chest-box.opened .chest-glow-aura {
             opacity: 1;
+            transform: scale(1.45);
+            background: radial-gradient(circle, rgba(250, 204, 21, 0.75) 0%, rgba(168, 85, 247, 0.45) 48%, transparent 75%);
         }
 
-        .case-reveal-badge {
+        .chest-lid {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 170px;
+            height: 46px;
+            background: linear-gradient(180deg, #3b2a6e 0%, #1e163b 100%);
+            border: 2px solid #8b5cf6;
+            border-bottom: 3px solid #facc15;
+            border-radius: 16px 16px 4px 4px;
+            transform-origin: top center;
+            transition: transform 0.6s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.5s ease;
+            z-index: 3;
+            box-shadow: 0 6px 18px rgba(0,0,0,0.6);
+        }
+
+        .chest-box.boss-chest .chest-lid {
+            background: linear-gradient(180deg, #78350f 0%, #451a03 100%);
+            border-color: #facc15;
+        }
+
+        .chest-box.opened .chest-lid {
+            transform: rotateX(118deg) translateY(-10px);
+            box-shadow: 0 -10px 30px rgba(250, 204, 21, 0.7);
+        }
+
+        .chest-body {
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            width: 170px;
+            height: 82px;
+            background: linear-gradient(180deg, #1a1530 0%, #0e0b1c 100%);
+            border: 2px solid #7c3aed;
+            border-top: none;
+            border-radius: 4px 4px 16px 16px;
+            z-index: 2;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 18px 40px rgba(0, 0, 0, 0.8);
+            overflow: hidden;
+        }
+
+        .chest-box.boss-chest .chest-body {
+            background: linear-gradient(180deg, #291509 0%, #140903 100%);
+            border-color: #f59e0b;
+        }
+
+        .chest-lock {
+            position: absolute;
+            top: 34px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 30px;
+            height: 28px;
+            background: linear-gradient(180deg, #fde047, #ca8a04);
+            border: 2px solid #fef9c3;
+            border-radius: 7px;
+            z-index: 4;
+            display: flex;
+            align-items: center;
+            justify-content: center;
             font-size: 0.8rem;
+            color: #1e1b4b;
             font-weight: 900;
-            letter-spacing: 1.5px;
-            text-transform: uppercase;
-            padding: 6px 16px;
-            border-radius: 999px;
-            background: rgba(124, 58, 237, 0.25);
-            border: 1px solid var(--accent-2);
-            color: #e0f2fe;
-            box-shadow: 0 0 22px rgba(6, 182, 212, 0.45);
+            box-shadow: 0 0 15px rgba(250, 204, 21, 0.65);
+            transition: all 0.4s ease;
+        }
+
+        .chest-box.opened .chest-lock {
+            opacity: 0;
+            transform: translateX(-50%) scale(0.4);
+        }
+
+        .chest-inner-beam {
+            position: absolute;
+            top: 32px;
+            left: 50%;
+            transform: translateX(-50%) scaleY(0);
+            transform-origin: bottom center;
+            width: 140px;
+            height: 110px;
+            background: linear-gradient(180deg, rgba(250, 204, 21, 0) 0%, rgba(250, 204, 21, 0.55) 75%, rgba(255, 255, 255, 0.9) 100%);
+            filter: blur(6px);
+            opacity: 0;
+            transition: all 0.55s ease;
+            z-index: 1;
+            pointer-events: none;
+        }
+
+        .chest-box.opened .chest-inner-beam {
+            opacity: 1;
+            transform: translateX(-50%) scaleY(1);
         }
 
         .case-reveal-title {
-            font-size: 1.65rem;
+            font-size: 1.45rem;
             font-weight: 900;
             text-align: center;
             color: #fff;
-            text-shadow: 0 0 24px rgba(124, 58, 237, 0.7);
+            margin-top: 12px;
+            text-shadow: 0 0 24px rgba(124, 58, 237, 0.75);
         }
 
+        /* Барабан плавно выезжает по центру после открытия крышки */
         .case-overlay-stage {
             width: 100%;
-            max-width: 920px;
-            background: rgba(13, 16, 26, 0.92);
-            border: 1px solid rgba(124, 58, 237, 0.5);
+            max-width: 900px;
+            background: rgba(13, 16, 26, 0.94);
+            border: 1px solid rgba(124, 58, 237, 0.55);
             border-radius: 24px;
-            padding: 22px;
-            box-shadow: 0 25px 70px rgba(0, 0, 0, 0.75), 0 0 40px rgba(124, 58, 237, 0.22);
+            padding: 20px;
+            box-shadow: 0 25px 75px rgba(0, 0, 0, 0.85), 0 0 45px rgba(124, 58, 237, 0.25);
+            opacity: 0;
+            transform: translateY(24px) scale(0.95);
+            pointer-events: none;
+            transition: opacity 0.45s ease, transform 0.45s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+
+        .case-overlay-stage.visible {
+            opacity: 1;
+            transform: translateY(0) scale(1);
+            pointer-events: auto;
         }
 
         @keyframes winnerPulseGlow {
             0%, 100% {
-                transform: scale(1.07);
-                box-shadow: 0 0 26px rgba(250, 204, 21, 0.85), 0 0 48px rgba(6, 182, 212, 0.55);
+                transform: scale(1.08);
+                box-shadow: 0 0 28px rgba(250, 204, 21, 0.9), 0 0 55px rgba(6, 182, 212, 0.6);
             }
             50% {
-                transform: scale(1.13);
-                box-shadow: 0 0 38px rgba(250, 204, 21, 1), 0 0 65px rgba(168, 85, 247, 0.75);
+                transform: scale(1.15);
+                box-shadow: 0 0 42px rgba(250, 204, 21, 1), 0 0 75px rgba(168, 85, 247, 0.85);
             }
         }
 
         .spin-tile.winner-highlight {
             z-index: 6;
             border-color: #facc15 !important;
-            background: linear-gradient(180deg, rgba(250, 204, 21, 0.34), rgba(124, 58, 237, 0.25)) !important;
-            animation: winnerPulseGlow 1.25s infinite ease-in-out;
+            background: linear-gradient(180deg, rgba(250, 204, 21, 0.38), rgba(124, 58, 237, 0.28)) !important;
+            animation: winnerPulseGlow 1.2s infinite ease-in-out;
         }
 
         .spin-tile.dimmed-tile {
-            opacity: 0.38;
-            transition: opacity 0.45s ease;
+            opacity: 0.32;
+            filter: brightness(0.75);
+            transition: opacity 0.45s ease, filter 0.45s ease;
         }
 
         .services-grid {
@@ -1571,31 +1705,6 @@
                     </div>
                 </div>
 
-                <div class="spinner-stage">
-                    <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
-                        <strong id="spinnerStatusTitle">🎡 Барабан открытия кейсов</strong>
-                        <span style="font-size:0.78rem;color:var(--text-muted);">Белая линия по центру — выигрышный квадрат</span>
-                    </div>
-
-                    <div class="spinner-window">
-                        <div class="spinner-center-line"></div>
-                        <div class="spinner-track" id="caseSpinnerTrack"></div>
-                    </div>
-
-                    <div class="won-item-card" id="wonItemActionCard">
-                        <div style="display:flex;align-items:center;gap:12px;">
-                            <img id="wonItemImg" src="" alt="drop" style="width:76px;height:56px;object-fit:cover;border-radius:10px;border:1px solid var(--border);">
-                            <div>
-                                <div id="wonItemName" style="font-weight:900;font-size:1rem;color:#fff;"></div>
-                                <div id="wonItemSellInfo" style="font-size:0.82rem;color:#fde68a;margin-top:2px;"></div>
-                            </div>
-                        </div>
-                        <div style="display:flex;gap:10px;flex-wrap:wrap;">
-                            <button type="button" class="btn-primary" id="takeWonItemBtn" onclick="takeWonItemToInventory()">🎒 Забрать в инвентарь</button>
-                            <button type="button" class="btn-secondary" id="sellWonItemBtn" onclick="sellWonItemForWc()">🪙 Продать за WC</button>
-                        </div>
-                    </div>
-                </div>
             </div>
 
             <div class="shop-section-block">
@@ -2148,30 +2257,38 @@
         </div>
     </div>
 
-        <!-- Полноэкранный чистый оверлей открытия кейса (5 сек плавной прокрутки + подсветка приза) -->
+        <!-- Полноэкранный чистый оверлей открытия кейса: кейс перед игроком -> открывается -> крутится барабан 5 сек -> подсветка приза -->
         <div class="case-spin-overlay" id="caseSpinOverlay">
-            <div class="case-reveal-box" id="caseRevealBox">
-                <div class="case-reveal-badge" id="caseOverlayBadge">КЕЙС ОТКРЫВАЕТСЯ</div>
+            <div class="case-3d-stage" id="case3dStage">
+                <div class="chest-box" id="animatedChestBox">
+                    <div class="chest-glow-aura"></div>
+                    <div class="chest-inner-beam"></div>
+                    <div class="chest-lid"></div>
+                    <div class="chest-lock">★</div>
+                    <div class="chest-body">
+                        <span style="font-size:0.75rem;font-weight:900;letter-spacing:1.5px;color:rgba(255,255,255,0.45);">WOLF CASE</span>
+                    </div>
+                </div>
                 <div class="case-reveal-title" id="caseOverlayTitle">📦 Обычный кейс</div>
             </div>
 
-            <div class="case-overlay-stage">
+            <div class="case-overlay-stage" id="caseOverlayStage">
                 <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
-                    <strong id="spinnerStatusTitle">🎡 Барабан открытия кейсов</strong>
-                    <span style="font-size:0.78rem;color:var(--text-muted);">Центральная линия определяет выпавший предмет</span>
+                    <strong id="spinnerStatusTitle">🎡 Открытие кейса...</strong>
+                    <span style="font-size:0.78rem;color:var(--text-muted);">Выигрышный предмет остановится по центру</span>
                 </div>
 
-                <div class="spinner-window" style="padding:24px 0;margin:16px 0;">
+                <div class="spinner-window" style="padding:24px 0;margin:14px 0;">
                     <div class="spinner-center-line"></div>
                     <div class="spinner-track" id="caseSpinnerTrack"></div>
                 </div>
 
                 <div class="won-item-card" id="wonItemActionCard">
                     <div style="display:flex;align-items:center;gap:14px;">
-                        <img id="wonItemImg" src="" alt="drop" style="width:88px;height:64px;object-fit:cover;border-radius:12px;border:2px solid #facc15;box-shadow:0 0 18px rgba(250,204,21,0.5);">
+                        <img id="wonItemImg" src="" alt="drop" style="width:92px;height:66px;object-fit:cover;border-radius:12px;border:2px solid #facc15;box-shadow:0 0 22px rgba(250,204,21,0.65);">
                         <div>
                             <div style="font-size:0.72rem;font-weight:800;text-transform:uppercase;color:#facc15;letter-spacing:1px;">✨ ВЫПАЛ ПРЕДМЕТ</div>
-                            <div id="wonItemName" style="font-weight:900;font-size:1.15rem;color:#fff;margin-top:2px;"></div>
+                            <div id="wonItemName" style="font-weight:900;font-size:1.18rem;color:#fff;margin-top:2px;"></div>
                             <div id="wonItemSellInfo" style="font-size:0.82rem;color:#fde68a;margin-top:3px;"></div>
                         </div>
                     </div>
@@ -2282,11 +2399,22 @@
 
         let isCaseSpinning = false;
         let pendingWonItem = null;
+        let caseOpenPhaseTimer = null;
+        let caseSpinStartTimer = null;
         let caseSpinFinishTimer = null;
+
+        function clearAllCaseTimers() {
+            if (caseOpenPhaseTimer) { clearTimeout(caseOpenPhaseTimer); caseOpenPhaseTimer = null; }
+            if (caseSpinStartTimer) { clearTimeout(caseSpinStartTimer); caseSpinStartTimer = null; }
+            if (caseSpinFinishTimer) { clearTimeout(caseSpinFinishTimer); caseSpinFinishTimer = null; }
+        }
 
         function closeCaseSpinOverlay() {
             if (isCaseSpinning) return;
+            clearAllCaseTimers();
             const ov = document.getElementById("caseSpinOverlay");
+            const stage = document.getElementById("caseOverlayStage");
+            if (stage) stage.classList.remove("visible");
             if (ov) ov.classList.remove("open");
         }
 
@@ -2294,8 +2422,7 @@
             pendingWonItem = null;
             const card = document.getElementById("wonItemActionCard");
             if (card) card.classList.remove("show");
-            const ov = document.getElementById("caseSpinOverlay");
-            if (ov) ov.classList.remove("open");
+            closeCaseSpinOverlay();
         }
 
         function getWcKey() {
@@ -2571,36 +2698,38 @@
                 return;
             }
 
-            if (caseSpinFinishTimer) {
-                clearTimeout(caseSpinFinishTimer);
-                caseSpinFinishTimer = null;
-            }
-
+            clearAllCaseTimers();
             setWcBalance(bal - cost);
             isCaseSpinning = true;
             pendingWonItem = null;
 
-            const caseTitleText = caseType === "boss" ? "👑 БОСС КЕЙС" : "📦 ОБЫЧНЫЙ КЕЙС";
             const overlay = document.getElementById("caseSpinOverlay");
-            const badgeEl = document.getElementById("caseOverlayBadge");
+            const chest = document.getElementById("animatedChestBox");
             const titleEl = document.getElementById("caseOverlayTitle");
+            const stageEl = document.getElementById("caseOverlayStage");
             const wonCard = document.getElementById("wonItemActionCard");
+            const track = document.getElementById("caseSpinnerTrack");
 
-            if (badgeEl) badgeEl.textContent = "КЕЙС ОТКРЫВАЕТСЯ";
-            if (titleEl) titleEl.textContent = caseTitleText;
             if (wonCard) wonCard.classList.remove("show");
+            if (stageEl) stageEl.classList.remove("visible");
+            if (titleEl) {
+                titleEl.textContent = caseType === "boss" ? "👑 Босс кейс" : "📦 Обычный кейс";
+            }
+
+            if (chest) {
+                chest.className = "chest-box" + (caseType === "boss" ? " boss-chest" : "");
+                void chest.offsetWidth;
+                chest.classList.add("shaking");
+            }
+
             if (overlay) {
                 overlay.classList.remove("open");
                 void overlay.offsetWidth;
                 overlay.classList.add("open");
             }
 
-            document.getElementById("spinnerStatusTitle").textContent =
-                caseType === "boss" ? "👑 Барабан крутится (5 сек)..." : "📦 Барабан крутится (5 сек)...";
-
             const prize = rollCasePrize(caseType);
             const pool = buildSpinnerPool(caseType);
-            const track = document.getElementById("caseSpinnerTrack");
             const totalTiles = 58;
             const winIndex = 49;
 
@@ -2619,57 +2748,68 @@
             track.style.transition = "none";
             track.style.transform = "translateX(0px)";
 
-            const tileStep = 150;
-            const winWindow = track.parentElement;
-            const centerOffset = (winWindow.clientWidth / 2) - (138 / 2) - 12;
-            const jitter = Math.floor((Math.random() - 0.5) * 24);
-            const targetTranslate = Math.max(0, (winIndex * tileStep) - centerOffset + jitter);
-
-            requestAnimationFrame(() => {
-                requestAnimationFrame(() => {
-                    track.style.transition = "transform 5s cubic-bezier(0.08, 0.88, 0.16, 1)";
-                    track.style.transform = `translateX(-${targetTranslate}px)`;
-                });
-            });
-
-            caseSpinFinishTimer = setTimeout(() => {
-                isCaseSpinning = false;
-                pendingWonItem = prize;
-
-                const allTiles = track.querySelectorAll(".spin-tile");
-                allTiles.forEach((el, idx) => {
-                    if (idx === winIndex) {
-                        el.classList.add("winner-highlight");
-                    } else {
-                        el.classList.add("dimmed-tile");
-                    }
-                });
-
-                if (badgeEl) badgeEl.textContent = "🎉 ВЫПАЛ ПРЕДМЕТ";
-                if (titleEl) titleEl.textContent = prize.name;
-
-                const isWcDrop = Boolean(prize.wcAmount);
-                const takeBtn = document.getElementById("takeWonItemBtn");
-                const sellBtn = document.getElementById("sellWonItemBtn");
-
-                document.getElementById("spinnerStatusTitle").textContent = `✨ Выпало: ${prize.name}`;
-                document.getElementById("wonItemImg").src = prize.img;
-                document.getElementById("wonItemName").textContent = prize.name;
-
-                if (isWcDrop) {
-                    document.getElementById("wonItemSellInfo").textContent = `Выпало WC — можно забрать на баланс (+${prize.wcAmount} WC)`;
-                    takeBtn.textContent = `🪙 Забрать ${prize.wcAmount} WC в баланс`;
-                    takeBtn.style.display = "inline-block";
-                    sellBtn.style.display = "none";
-                } else {
-                    document.getElementById("wonItemSellInfo").textContent = `Забрать в инвентарь или продать за ${prize.sellWc} WC`;
-                    takeBtn.textContent = "🎒 Забрать в инвентарь";
-                    takeBtn.style.display = "inline-block";
-                    sellBtn.textContent = `🪙 Продать за ${prize.sellWc} WC`;
-                    sellBtn.style.display = "inline-block";
+            caseOpenPhaseTimer = setTimeout(() => {
+                if (chest) {
+                    chest.classList.remove("shaking");
+                    chest.classList.add("opened");
                 }
-                if (wonCard) wonCard.classList.add("show");
-            }, 5050);
+            }, 650);
+
+            caseSpinStartTimer = setTimeout(() => {
+                if (stageEl) stageEl.classList.add("visible");
+                document.getElementById("spinnerStatusTitle").textContent = "🎡 Барабан крутится...";
+
+                const tileStep = 150;
+                const winWindow = track.parentElement;
+                const centerOffset = (winWindow.clientWidth / 2) - (138 / 2) - 12;
+                const jitter = Math.floor((Math.random() - 0.5) * 24);
+                const targetTranslate = Math.max(0, (winIndex * tileStep) - centerOffset + jitter);
+
+                requestAnimationFrame(() => {
+                    requestAnimationFrame(() => {
+                        track.style.transition = "transform 5s cubic-bezier(0.08, 0.88, 0.16, 1)";
+                        track.style.transform = `translateX(-${targetTranslate}px)`;
+                    });
+                });
+
+                caseSpinFinishTimer = setTimeout(() => {
+                    isCaseSpinning = false;
+                    pendingWonItem = prize;
+
+                    const allTiles = track.querySelectorAll(".spin-tile");
+                    allTiles.forEach((el, idx) => {
+                        if (idx === winIndex) {
+                            el.classList.add("winner-highlight");
+                        } else {
+                            el.classList.add("dimmed-tile");
+                        }
+                    });
+
+                    if (titleEl) titleEl.textContent = `🎉 Выпало: ${prize.name}`;
+
+                    const isWcDrop = Boolean(prize.wcAmount);
+                    const takeBtn = document.getElementById("takeWonItemBtn");
+                    const sellBtn = document.getElementById("sellWonItemBtn");
+
+                    document.getElementById("spinnerStatusTitle").textContent = `✨ Поздравляем! Выпал предмет:`;
+                    document.getElementById("wonItemImg").src = prize.img;
+                    document.getElementById("wonItemName").textContent = prize.name;
+
+                    if (isWcDrop) {
+                        document.getElementById("wonItemSellInfo").textContent = `Выпало WC — заберите на баланс (+${prize.wcAmount} WC)`;
+                        takeBtn.textContent = `🪙 Забрать ${prize.wcAmount} WC в баланс`;
+                        takeBtn.style.display = "inline-block";
+                        sellBtn.style.display = "none";
+                    } else {
+                        document.getElementById("wonItemSellInfo").textContent = `Забрать в инвентарь или продать за ${prize.sellWc} WC`;
+                        takeBtn.textContent = "🎒 Забрать в инвентарь";
+                        takeBtn.style.display = "inline-block";
+                        sellBtn.textContent = `🪙 Продать за ${prize.sellWc} WC`;
+                        sellBtn.style.display = "inline-block";
+                    }
+                    if (wonCard) wonCard.classList.add("show");
+                }, 5050);
+            }, 1150);
         }
 
         function takeWonItemToInventory() {
