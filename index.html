@@ -769,8 +769,8 @@
         .chat-box {
             background: var(--card-bg);
             border: 1px solid var(--border);
-            border-radius: 22px;
-            padding: 24px;
+            border-radius: 24px;
+            padding: 28px;
             backdrop-filter: blur(12px);
         }
 
@@ -790,10 +790,6 @@
             gap: 12px;
         }
 
-        .chat-box {
-            padding: 28px;
-            border-radius: 24px;
-        }
         .chat-messages {
             height: 540px;
             overflow-y: auto;
@@ -1309,7 +1305,6 @@
             display: flex;
         }
 
-        /* Полноэкранный чистый оверлей открытия кейса (появляется строго в момент открытия) */
         .case-spin-overlay {
             position: fixed;
             inset: 0;
@@ -1330,7 +1325,6 @@
             opacity: 1;
         }
 
-        /* 3D-анимация самого кейса перед игроком */
         .case-3d-stage {
             display: flex;
             flex-direction: column;
@@ -1489,7 +1483,6 @@
             text-shadow: 0 0 24px rgba(124, 58, 237, 0.75);
         }
 
-        /* Барабан плавно выезжает по центру после открытия крышки */
         .case-overlay-stage {
             width: 100%;
             max-width: 900px;
@@ -1651,8 +1644,6 @@
             </div>
         </section>
 
-        <!-- НОВОСТИ -->
-        
         <!-- МАГАЗИН: КЕЙСЫ + УСЛУГИ -->
         <section id="shop" class="tab-content">
             <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; margin-bottom: 22px;">
@@ -1673,13 +1664,14 @@
                                 <span class="news-tag">100 WC</span>
                             </div>
                             <p style="color:var(--text-muted);font-size:0.86rem;margin-top:8px;line-height:1.45;">
-                                Валюта от 10 до 100 WC, скины CS:GO и редкий премиум-дроп.
+                                Валюта от 10 до 100 WC, скины CS:GO, клановые награды и редкий премиум-дроп.
                             </p>
                             <div class="case-drops-mini">
                                 <span class="drop-pill">100 WC — 20%</span>
-                                <span class="drop-pill">50 / 40 / 30 / 20 / 10 WC — 78.99%</span>
+                                <span class="drop-pill">50 / 40 / 30 / 20 / 10 WC</span>
+                                <span class="drop-pill">🔫 Glock / USP / MP9 / P250 / Deagle / M4A4</span>
+                                <span class="drop-pill">🎁 Клановые призы (Ремнабор / Набор рейдера)</span>
                                 <span class="drop-pill gold-glow">✨ ПРЕМИУМ — 1.01%</span>
-                                <span class="drop-pill">🔫 Скины CS:GO</span>
                             </div>
                             <button type="button" class="btn-primary" style="width:100%;padding:12px;" onclick="requestCaseSpinConfirm('common')">Крутить Обычный кейс (100 WC)</button>
                         </div>
@@ -1693,18 +1685,19 @@
                                 <span class="role-tag role-tag-premium" style="font-size:0.8rem;padding:4px 10px;">350 WC</span>
                             </div>
                             <p style="color:var(--text-muted);font-size:0.86rem;margin-top:8px;line-height:1.45;">
-                                Усиленные скины CS:GO, крупные пачки WC и повышенный шанс на ПРЕМИУМ.
+                                Топовые скины и ножи CS:GO, редкие призы клана и крупные пачки WC.
                             </p>
                             <div class="case-drops-mini">
-                                <span class="drop-pill">🔫 AK-47 / AWP / Karambit</span>
-                                <span class="drop-pill">🪙 Крупный WC-дроп</span>
+                                <span class="drop-pill">🔫 AK-47 / AWP / M4A1-S / Deagle Blaze</span>
+                                <span class="drop-pill">🔪 Karambit Fade / Butterfly Doppler / M9 Lore / Перчатки</span>
+                                <span class="drop-pill">🏆 Трофей Босса / Золотой Слиток / VIP-пропуск</span>
+                                <span class="drop-pill">🪙 150 – 500 WC</span>
                                 <span class="drop-pill gold-glow">✨ ПРЕМИУМ — 1.01%</span>
                             </div>
                             <button type="button" class="btn-primary" style="width:100%;padding:12px;" onclick="requestCaseSpinConfirm('boss')">Крутить Босс кейс (350 WC)</button>
                         </div>
                     </div>
                 </div>
-
             </div>
 
             <div class="shop-section-block">
@@ -1754,7 +1747,6 @@
                 </div>
 
                 <div class="admin-grid">
-
                     <div class="admin-subcard">
                         <div style="font-weight:800;font-size:0.88rem;margin-bottom:8px;">🪙 Выдать / добавить баланс WC</div>
                         <div class="input-group">
@@ -2175,8 +2167,6 @@
         </div>
     </div>
 
-        
-
     <!-- Модальное окно ТРЕЙДИНГ (в стиле Steam Live Trade) -->
     <div class="modal-overlay" id="tradeModal">
         <div class="modal-card profile-modal-card" style="max-width:920px;background:#0b0d13;border:1px solid rgba(124,58,237,0.55);padding:20px;">
@@ -2257,51 +2247,51 @@
         </div>
     </div>
 
-        <!-- Полноэкранный чистый оверлей открытия кейса: кейс перед игроком -> открывается -> крутится барабан 5 сек -> подсветка приза -->
-        <div class="case-spin-overlay" id="caseSpinOverlay">
-            <div class="case-3d-stage" id="case3dStage">
-                <div class="chest-box" id="animatedChestBox">
-                    <div class="chest-glow-aura"></div>
-                    <div class="chest-inner-beam"></div>
-                    <div class="chest-lid"></div>
-                    <div class="chest-lock">★</div>
-                    <div class="chest-body">
-                        <span style="font-size:0.75rem;font-weight:900;letter-spacing:1.5px;color:rgba(255,255,255,0.45);">WOLF CASE</span>
-                    </div>
+    <!-- Полноэкранный чистый оверлей открытия кейса -->
+    <div class="case-spin-overlay" id="caseSpinOverlay">
+        <div class="case-3d-stage" id="case3dStage">
+            <div class="chest-box" id="animatedChestBox">
+                <div class="chest-glow-aura"></div>
+                <div class="chest-inner-beam"></div>
+                <div class="chest-lid"></div>
+                <div class="chest-lock">★</div>
+                <div class="chest-body">
+                    <span style="font-size:0.75rem;font-weight:900;letter-spacing:1.5px;color:rgba(255,255,255,0.45);">WOLF CASE</span>
                 </div>
-                <div class="case-reveal-title" id="caseOverlayTitle">📦 Обычный кейс</div>
+            </div>
+            <div class="case-reveal-title" id="caseOverlayTitle">📦 Обычный кейс</div>
+        </div>
+
+        <div class="case-overlay-stage" id="caseOverlayStage">
+            <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
+                <strong id="spinnerStatusTitle">🎡 Открытие кейса...</strong>
+                <span style="font-size:0.78rem;color:var(--text-muted);">Выигрышный предмет остановится по центру</span>
             </div>
 
-            <div class="case-overlay-stage" id="caseOverlayStage">
-                <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
-                    <strong id="spinnerStatusTitle">🎡 Открытие кейса...</strong>
-                    <span style="font-size:0.78rem;color:var(--text-muted);">Выигрышный предмет остановится по центру</span>
-                </div>
+            <div class="spinner-window" style="padding:24px 0;margin:14px 0;">
+                <div class="spinner-center-line"></div>
+                <div class="spinner-track" id="caseSpinnerTrack"></div>
+            </div>
 
-                <div class="spinner-window" style="padding:24px 0;margin:14px 0;">
-                    <div class="spinner-center-line"></div>
-                    <div class="spinner-track" id="caseSpinnerTrack"></div>
+            <div class="won-item-card" id="wonItemActionCard">
+                <div style="display:flex;align-items:center;gap:14px;">
+                    <img id="wonItemImg" src="" alt="drop" style="width:92px;height:66px;object-fit:cover;border-radius:12px;border:2px solid #facc15;box-shadow:0 0 22px rgba(250,204,21,0.65);">
+                    <div>
+                        <div style="font-size:0.72rem;font-weight:800;text-transform:uppercase;color:#facc15;letter-spacing:1px;">✨ ВЫПАЛ ПРЕДМЕТ</div>
+                        <div id="wonItemName" style="font-weight:900;font-size:1.18rem;color:#fff;margin-top:2px;"></div>
+                        <div id="wonItemSellInfo" style="font-size:0.82rem;color:#fde68a;margin-top:3px;"></div>
+                    </div>
                 </div>
-
-                <div class="won-item-card" id="wonItemActionCard">
-                    <div style="display:flex;align-items:center;gap:14px;">
-                        <img id="wonItemImg" src="" alt="drop" style="width:92px;height:66px;object-fit:cover;border-radius:12px;border:2px solid #facc15;box-shadow:0 0 22px rgba(250,204,21,0.65);">
-                        <div>
-                            <div style="font-size:0.72rem;font-weight:800;text-transform:uppercase;color:#facc15;letter-spacing:1px;">✨ ВЫПАЛ ПРЕДМЕТ</div>
-                            <div id="wonItemName" style="font-weight:900;font-size:1.18rem;color:#fff;margin-top:2px;"></div>
-                            <div id="wonItemSellInfo" style="font-size:0.82rem;color:#fde68a;margin-top:3px;"></div>
-                        </div>
-                    </div>
-                    <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;">
-                        <button type="button" class="btn-primary" id="takeWonItemBtn" onclick="takeWonItemToInventory()">🎒 Забрать в инвентарь</button>
-                        <button type="button" class="btn-secondary" id="sellWonItemBtn" onclick="sellWonItemForWc()">🪙 Продать за WC</button>
-                        <button type="button" class="btn-secondary" onclick="closeCaseSpinOverlay()">Закрыть</button>
-                    </div>
+                <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;">
+                    <button type="button" class="btn-primary" id="takeWonItemBtn" onclick="takeWonItemToInventory()">🎒 Забрать в инвентарь</button>
+                    <button type="button" class="btn-secondary" id="sellWonItemBtn" onclick="sellWonItemForWc()">🪙 Продать за WC</button>
+                    <button type="button" class="btn-secondary" onclick="closeCaseSpinOverlay()">Закрыть</button>
                 </div>
             </div>
         </div>
+    </div>
 
-        <!-- Модальное окно подтверждения крутки кейса -->
+    <!-- Модальное окно подтверждения крутки кейса -->
     <div class="modal-overlay" id="caseConfirmModal">
         <div class="modal-card" style="max-width:420px;text-align:center;">
             <button class="close-modal" onclick="closeCaseConfirmModal()">×</button>
@@ -2319,7 +2309,6 @@
     <div class="toast" id="toast">Успешно!</div>
 
     <script>
-        
         const WC_STORAGE_PREFIX = "clan_wc_balance_";
         const INV_STORAGE_PREFIX = "clan_inventory_";
 
@@ -2333,7 +2322,7 @@
 
         const KARAMBIT_FADE_IMG = "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAzMjAgMjAwIj4KICAgICAgICAgICAgICAgIDxkZWZzPgogICAgICAgICAgICAgICAgICAgIDxsaW5lYXJHcmFkaWVudCBpZD0iZmFkZUJsYWRlIiB4MT0iMCIgeTE9IjAiIHgyPSIxIiB5Mj0iMSI+CiAgICAgICAgICAgICAgICAgICAgICAgIDxzdG9wIG9mZnNldD0iMCUiIHN0b3AtY29sb3I9IiNmNTllMGIiLz4KICAgICAgICAgICAgICAgICAgICAgICAgPHN0b3Agb2Zmc2V0PSI1MCUiIHN0b3AtY29sb3I9IiNlYzQ4OTkiLz4KICAgICAgICAgICAgICAgICAgICAgICAgPHN0b3Agb2Zmc2V0PSIxMDAlIiBzdG9wLWNvbG9yPSIjOGI1Y2Y2Ii8+CiAgICAgICAgICAgICAgICAgICAgPC9saW5lYXJHcmFkaWVudD4KICAgICAgICAgICAgICAgIDwvZGVmcz4KICAgICAgICAgICAgICAgIDxyZWN0IHdpZHRoPSIzMjAiIGhlaWdodD0iMjAwIiByeD0iMTYiIGZpbGw9IiMwZjEyMjAiLz4KICAgICAgICAgICAgICAgIDxwYXRoIGQ9Ik02OCAxMjIgQzg4IDU0LCAxNzggNDQsIDI0NiA4OCBDMjAyIDk2LCAxNjIgMTE0LCAxMzIgMTQ2IFoiIGZpbGw9InVybCgjZmFkZUJsYWRlKSIgc3Ryb2tlPSIjZmZmIiBzdHJva2Utd2lkdGg9IjIuNSIvPgogICAgICAgICAgICAgICAgPGNpcmNsZSBjeD0iOTUiIGN5PSIxMzYiIHI9IjI0IiBmaWxsPSJub25lIiBzdHJva2U9IiNlMmU4ZjAiIHN0cm9rZS13aWR0aD0iOCIvPgogICAgICAgICAgICAgICAgPHJlY3QgeD0iMTEyIiB5PSIxMjAiIHdpZHRoPSI0NCIgaGVpZ2h0PSIxNiIgcng9IjUiIHRyYW5zZm9ybT0icm90YXRlKC0yNCAxMTIgMTIwKSIgZmlsbD0iIzFlMjkzYiIgc3Ryb2tlPSIjZmFjYzE1IiBzdHJva2Utd2lkdGg9IjIiLz4KICAgICAgICAgICAgICAgIDx0ZXh0IHg9IjE2MCIgeT0iMTgyIiB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBmaWxsPSIjZmRlNjhhIiBmb250LWZhbWlseT0iQXJpYWwsIHNhbnMtc2VyaWYiIGZvbnQtd2VpZ2h0PSI5MDAiIGZvbnQtc2l6ZT0iMTUiPuKYhSBLQVJBTUJJVCBGQURFPC90ZXh0PgogICAgICAgICAgICA8L3N2Zz4=";
 
-        const AK_REDLINE_IMG = "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAzMjAgMjAwIj4KICAgICAgICAgICAgICAgIDxyZWN0IHdpZHRoPSIzMjAiIGhlaWdodD0iMjAwIiByeD0iMTYiIGZpbGw9IiMxMjEzMWEiLz4KICAgICAgICAgICAgICAgIDxyZWN0IHg9IjQ4IiB5PSI4NCIgd2lkdGg9IjIyNCIgaGVpZ2h0PSIyMiIgcng9IjUiIGZpbGw9IiMxZjI0MzAiIHN0cm9rZT0iIzk0YTNiOCIgc3Ryb2tlLXdpZHRoPSIyIi8+CiAgICAgICAgICAgICAgICA8cmVjdCB4PSIxMDUiIHk9Ijg4IiB3aWR0aD0iOTUiIGhlaWdodD0iMTQiIHJ4PSIzIiBmaWxsPSIjZWY0NDQ0Ii8+CiAgICAgICAgICAgICAgICA8cGF0aCBkPSJNNzIgMTA2IEw1MiAxNDggTDc4IDE1MiBMOTYgMTA2IFoiIGZpbGw9IiNlZjQ0NDQiLz4KICAgICAgICAgICAgICAgIDxwYXRoIGQ9Ik0xNjYgMTA2IEwxODAgMTQ0IEwyMDAgMTM4IEwxODQgMTA2IFoiIGZpbGw9IiMxMTE4MjciIHN0cm9rZT0iI2VmNDQ0NCIgc3Ryb2tlLXdpZHRoPSIyIi8+CiAgICAgICAgICAgICAgICA8dGV4dCB4PSIxNjAiIHk9IjE4MiIgdGV4dC1hbmNob3I9Im1pZGRsZSIgZmlsbD0iI2ZjYTVhNSIgZm9udC1mYW1pbHk9IkFyaWFsLCBzYW5zLXNlcmlmIiBmb250LXdlaWdodD0iOTAwIiBmb250LXNpemU9IjE1Ij5BSy00NyB8IFJFRExJTkU8L3RleHQ+CiAgICAgICAgICAgIDwvc3ZnPg==";
+        const AK_REDLINE_IMG = "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAzMjAgMjAwIj4KICAgICAgICAgICAgICAgIDxyZWN0IHdpZHRoPSIzMjAiIGhlaWdodD0iMjAwIiByeD0iMTYiIGZpbGw9IiMxMjEzMWEiLz4KICAgICAgICAgICAgICAgIDxyZWN0IHg9IjQ4IiB5PSI4NCIgd2lkdGg9IjIyNCIgaGVpZ2h0PSIyMiIgcng9IjUiIGZpbGw9IiMxZjI0MzAiIHN0cm9rZT0iIzk0YTNiOCIgc3Ryb2tlLXdpZHRoPSIyIi8+CiAgICAgICAgICAgICAgICA8cmVjdCB4PSIxMDUiIHk9Ijg4IiB3aWR0aD0iOTUiIGhlaWdodD0iMTQiIHJ4PSIzIiBmaWxsPSIjZWY0NDQ0Ii8+CiAgICAgICAgICAgICAgICA8cGF0aCBkPSJNNzIgMTA2IEw1MiAxNDggTDc4IDE1MiBMOTYgMTA2IFoiIGZpbGw9IiNlZjQ4NDQiLz4KICAgICAgICAgICAgICAgIDxwYXRoIGQ9Ik0xNjYgMTA2IEwxODAgMTQ0IEwyMDAgMTM4IEwxODQgMTA2IFoiIGZpbGw9IiMxMTE4MjciIHN0cm9rZT0iI2VmNDQ0NCIgc3Ryb2tlLXdpZHRoPSIyIi8+CiAgICAgICAgICAgICAgICA8dGV4dCB4PSIxNjAiIHk9IjE4MiIgdGV4dC1hbmNob3I9Im1pZGRsZSIgZmlsbD0iI2ZjYTVhNSIgZm9udC1mYW1pbHk9IkFyaWFsLCBzYW5zLXNlcmlmIiBmb250LXdlaWdodD0iOTAwIiBmb250LXNpemU9IjE1Ij5BSy00NyB8IFJFRExJTkU8L3RleHQ+CiAgICAgICAgICAgIDwvc3ZnPg==";
 
         const AWP_ASIIMOV_IMG = "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAzMjAgMjAwIj4KICAgICAgICAgICAgICAgIDxyZWN0IHdpZHRoPSIzMjAiIGhlaWdodD0iMjAwIiByeD0iMTYiIGZpbGw9IiMxMTE1MjIiLz4KICAgICAgICAgICAgICAgIDxyZWN0IHg9IjM4IiB5PSI4NCIgd2lkdGg9IjI0NCIgaGVpZ2h0PSIyMCIgcng9IjUiIGZpbGw9IiNmOGZhZmMiIHN0cm9rZT0iI2NiZDVlMSIgc3Ryb2tlLXdpZHRoPSIyIi8+CiAgICAgICAgICAgICAgICA8cmVjdCB4PSIxMTUiIHk9IjY0IiB3aWR0aD0iNzYiIGhlaWdodD0iMTQiIHJ4PSI0IiBmaWxsPSIjMWUyOTNiIiBzdHJva2U9IiNmOTczMTYiIHN0cm9rZS13aWR0aD0iMiIvPgogICAgICAgICAgICAgICAgPHBvbHlnb24gcG9pbnRzPSIxMjUsODQgMTY1LDg0IDE1MiwxMDQgMTEyLDEwNCIgZmlsbD0iI2Y5NzMxNiIvPgogICAgICAgICAgICAgICAgPHBvbHlnb24gcG9pbnRzPSIxODAsODQgMjI1LDg0IDIxMiwxMDQgMTY4LDEwNCIgZmlsbD0iI2VhNTgwYyIvPgogICAgICAgICAgICAgICAgPHRleHQgeD0iMTYwIiB5PSIxODIiIHRleHQtYW5jaG9yPSJtaWRkbGUiIGZpbGw9IiNmZGJhNzQiIGZvbnQtZmFtaWx5PSJBcmlhbCwgc2Fucy1zZXJpZiIgZm9udC13ZWlnaHQ9IjkwMCIgZm9udC1zaXplPSIxNSI+QVdQIHwgQVNJSU1PVjwvdGV4dD4KICAgICAgICAgICAgPC9zdmc+";
 
@@ -2343,33 +2332,143 @@
 
         const USP_NEO_IMG = "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAzMjAgMjAwIj4KICAgICAgICAgICAgICAgIDxyZWN0IHdpZHRoPSIzMjAiIGhlaWdodD0iMjAwIiByeD0iMTYiIGZpbGw9IiMxNzEwMjkiLz4KICAgICAgICAgICAgICAgIDxyZWN0IHg9IjUyIiB5PSI4MCIgd2lkdGg9Ijc2IiBoZWlnaHQ9IjE0IiByeD0iNCIgZmlsbD0iIzMxMmU4MSIgc3Ryb2tlPSIjYzA4NGZjIiBzdHJva2Utd2lkdGg9IjIiLz4KICAgICAgICAgICAgICAgIDxyZWN0IHg9IjEyOCIgeT0iNzYiIHdpZHRoPSIxMTIiIGhlaWdodD0iMjIiIHJ4PSI1IiBmaWxsPSIjNGMxZDk1IiBzdHJva2U9IiNmNDcyYjYiIHN0cm9rZS13aWR0aD0iMiIvPgogICAgICAgICAgICAgICAgPHJlY3QgeD0iMTM2IiB5PSI5OCIgd2lkdGg9IjMyIiBoZWlnaHQ9IjQ0IiByeD0iNSIgdHJhbnNmb3JtPSJyb3RhdGUoMTIgMTM2IDk4KSIgZmlsbD0iIzFlMWI0YiIgc3Ryb2tlPSIjYzA4NGZjIiBzdHJva2Utd2lkdGg9IjIiLz4KICAgICAgICAgICAgICAgIDx0ZXh0IHg9IjE2MCIgeT0iMTgyIiB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBmaWxsPSIjZjVkMGZlIiBmb250LWZhbWlseT0iQXJpYWwsIHNhbnMtc2VyaWYiIGZvbnQtd2VpZ2h0PSI5MDAiIGZvbnQtc2l6ZT0iMTUiPlVTUC1TIHwgTkVPLU5PSVI8L3RleHQ+CiAgICAgICAgICAgIDwvc3ZnPg==";
 
+        const DEAGLE_BLAZE_IMG = makeSvgDataUrl(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 200">
+            <defs>
+                <linearGradient id="blazeG" x1="0" y1="0" x2="1" y2="0">
+                    <stop offset="0%" stop-color="#1e293b"/>
+                    <stop offset="55%" stop-color="#f97316"/>
+                    <stop offset="100%" stop-color="#facc15"/>
+                </linearGradient>
+            </defs>
+            <rect width="320" height="200" rx="16" fill="#18121e"/>
+            <rect x="74" y="68" width="174" height="28" rx="6" fill="url(#blazeG)" stroke="#fde047" stroke-width="2"/>
+            <rect x="92" y="96" width="38" height="48" rx="6" transform="rotate(14 92 96)" fill="#0f172a" stroke="#f97316" stroke-width="2"/>
+            <text x="160" y="182" text-anchor="middle" fill="#fdba74" font-family="Arial, sans-serif" font-weight="900" font-size="14">DESERT EAGLE | BLAZE</text>
+        </svg>`);
+
+        const M4A4_HOWL_IMG = makeSvgDataUrl(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 200">
+            <rect width="320" height="200" rx="16" fill="#1a0b0e"/>
+            <rect x="38" y="84" width="60" height="16" rx="4" fill="#450a0a" stroke="#ef4444" stroke-width="2"/>
+            <rect x="98" y="78" width="172" height="26" rx="5" fill="#7f1d1d" stroke="#f97316" stroke-width="2.5"/>
+            <polygon points="150,78 184,78 172,104 138,104" fill="#facc15"/>
+            <path d="M164 104 L178 142 L198 136 L182 104 Z" fill="#111827" stroke="#ef4444" stroke-width="2"/>
+            <text x="160" y="182" text-anchor="middle" fill="#fca5a5" font-family="Arial, sans-serif" font-weight="900" font-size="15">M4A4 | HOWL</text>
+        </svg>`);
+
+        const BUTTERFLY_DOPPLER_IMG = makeSvgDataUrl(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 200">
+            <defs>
+                <linearGradient id="sapphireG" x1="0" y1="0" x2="1" y2="1">
+                    <stop offset="0%" stop-color="#38bdf8"/>
+                    <stop offset="50%" stop-color="#2563eb"/>
+                    <stop offset="100%" stop-color="#7c3aed"/>
+                </linearGradient>
+            </defs>
+            <rect width="320" height="200" rx="16" fill="#0b1021"/>
+            <path d="M148 92 L248 64 L228 102 L148 104 Z" fill="url(#sapphireG)" stroke="#bae6fd" stroke-width="2"/>
+            <rect x="64" y="82" width="84" height="10" rx="4" transform="rotate(-12 64 82)" fill="#1e293b" stroke="#38bdf8" stroke-width="2"/>
+            <rect x="66" y="106" width="84" height="10" rx="4" transform="rotate(14 66 106)" fill="#1e293b" stroke="#818cf8" stroke-width="2"/>
+            <text x="160" y="182" text-anchor="middle" fill="#93c5fd" font-family="Arial, sans-serif" font-weight="900" font-size="14">★ BUTTERFLY | DOPPLER</text>
+        </svg>`);
+
+        const M9_LORE_IMG = makeSvgDataUrl(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 200">
+            <defs>
+                <linearGradient id="loreG" x1="0" y1="0" x2="1" y2="0">
+                    <stop offset="0%" stop-color="#ca8a04"/>
+                    <stop offset="50%" stop-color="#facc15"/>
+                    <stop offset="100%" stop-color="#fef08a"/>
+                </linearGradient>
+            </defs>
+            <rect width="320" height="200" rx="16" fill="#171308"/>
+            <path d="M126 84 L254 84 L236 108 L126 108 Z" fill="url(#loreG)" stroke="#fef9c3" stroke-width="2"/>
+            <rect x="66" y="86" width="56" height="20" rx="5" fill="#14532d" stroke="#4ade80" stroke-width="2"/>
+            <rect x="120" y="76" width="10" height="40" rx="3" fill="#facc15"/>
+            <text x="160" y="182" text-anchor="middle" fill="#fde047" font-family="Arial, sans-serif" font-weight="900" font-size="14">★ M9 BAYONET | LORE</text>
+        </svg>`);
+
+        const GLOVES_PANDORA_IMG = makeSvgDataUrl(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 200">
+            <rect width="320" height="200" rx="16" fill="#140c24"/>
+            <rect x="82" y="54" width="66" height="84" rx="16" fill="#4c1d95" stroke="#c084fc" stroke-width="3"/>
+            <rect x="172" y="54" width="66" height="84" rx="16" fill="#5b21b6" stroke="#e879f9" stroke-width="3"/>
+            <line x1="96" y1="74" x2="134" y2="74" stroke="#f0abfc" stroke-width="3"/>
+            <line x1="186" y1="74" x2="224" y2="74" stroke="#f0abfc" stroke-width="3"/>
+            <text x="160" y="182" text-anchor="middle" fill="#e879f9" font-family="Arial, sans-serif" font-weight="900" font-size="14">★ SPORT GLOVES | PANDORA</text>
+        </svg>`);
+
+        const MP9_STARLIGHT_IMG = makeSvgDataUrl(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 200">
+            <rect width="320" height="200" rx="16" fill="#0c1526"/>
+            <rect x="88" y="76" width="144" height="26" rx="6" fill="#0369a1" stroke="#38bdf8" stroke-width="2"/>
+            <rect x="136" y="102" width="24" height="42" rx="4" fill="#1e293b" stroke="#facc15" stroke-width="2"/>
+            <circle cx="195" cy="89" r="6" fill="#fef08a"/>
+            <text x="160" y="182" text-anchor="middle" fill="#7dd3fc" font-family="Arial, sans-serif" font-weight="900" font-size="14">MP9 | STARLIGHT</text>
+        </svg>`);
+
+        const P250_ASIIMOV_IMG = makeSvgDataUrl(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 200">
+            <rect width="320" height="200" rx="16" fill="#121622"/>
+            <rect x="94" y="74" width="132" height="24" rx="5" fill="#f8fafc" stroke="#f97316" stroke-width="2.5"/>
+            <rect x="108" y="98" width="32" height="42" rx="5" transform="rotate(14 108 98)" fill="#1e293b" stroke="#f97316" stroke-width="2"/>
+            <text x="160" y="182" text-anchor="middle" fill="#fdba74" font-family="Arial, sans-serif" font-weight="900" font-size="14">P250 | ASIIMOV</text>
+        </svg>`);
+
+        const PRIZE_REPAIR_KIT_IMG = makeSvgDataUrl(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 200">
+            <rect width="320" height="200" rx="16" fill="#0d1a24"/>
+            <rect x="92" y="58" width="136" height="82" rx="14" fill="#1e293b" stroke="#38bdf8" stroke-width="3"/>
+            <rect x="136" y="44" width="48" height="16" rx="5" fill="none" stroke="#38bdf8" stroke-width="3"/>
+            <path d="M148 86 H172 M160 74 V98" stroke="#4ade80" stroke-width="6" stroke-linecap="round"/>
+            <text x="160" y="182" text-anchor="middle" fill="#7dd3fc" font-family="Arial, sans-serif" font-weight="900" font-size="14">🧰 НАБОР СНАРЯЖЕНИЯ</text>
+        </svg>`);
+
+        const PRIZE_RAIDER_PACK_IMG = makeSvgDataUrl(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 200">
+            <rect width="320" height="200" rx="16" fill="#1c1124"/>
+            <polygon points="160,44 218,86 196,144 124,144 102,86" fill="#6d28d9" stroke="#c084fc" stroke-width="3"/>
+            <text x="160" y="106" text-anchor="middle" fill="#fef08a" font-family="Arial, sans-serif" font-weight="900" font-size="22">C4</text>
+            <text x="160" y="182" text-anchor="middle" fill="#d8b4fe" font-family="Arial, sans-serif" font-weight="900" font-size="14">💥 ПАКЕТ РЕЙДЕРА</text>
+        </svg>`);
+
+        const PRIZE_GOLD_BAR_IMG = makeSvgDataUrl(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 200">
+            <defs>
+                <linearGradient id="goldBarG" x1="0" y1="0" x2="1" y2="1">
+                    <stop offset="0%" stop-color="#fef08a"/>
+                    <stop offset="50%" stop-color="#facc15"/>
+                    <stop offset="100%" stop-color="#b45309"/>
+                </linearGradient>
+            </defs>
+            <rect width="320" height="200" rx="16" fill="#1a1407"/>
+            <polygon points="104,72 216,72 242,126 78,126" fill="url(#goldBarG)" stroke="#fef9c3" stroke-width="3"/>
+            <text x="160" y="106" text-anchor="middle" fill="#451a03" font-family="Arial, sans-serif" font-weight="900" font-size="18">999.9 GOLD</text>
+            <text x="160" y="182" text-anchor="middle" fill="#fde047" font-family="Arial, sans-serif" font-weight="900" font-size="14">🏆 ЗОЛОТОЙ СЛИТОК</text>
+        </svg>`);
+
+        const PRIZE_BOSS_TROPHY_IMG = makeSvgDataUrl(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 200">
+            <rect width="320" height="200" rx="16" fill="#1b1208"/>
+            <path d="M116 54 H204 V88 C204 114, 182 128, 160 128 C138 128, 116 114, 116 88 Z" fill="#facc15" stroke="#fef08a" stroke-width="3"/>
+            <rect x="148" y="128" width="24" height="18" fill="#eab308"/>
+            <rect x="128" y="146" width="64" height="12" rx="4" fill="#ca8a04"/>
+            <text x="160" y="184" text-anchor="middle" fill="#fef08a" font-family="Arial, sans-serif" font-weight="900" font-size="14">👑 КУБОК БОССА КЛАНА</text>
+        </svg>`);
+
         const CSGO_SKINS = [
             {
-                id: "ak_redline",
-                name: "AK-47 | Красная линия",
-                rarity: "mythic",
-                sellWc: 140,
-                img: AK_REDLINE_IMG
+                id: "p250_asiimov",
+                name: "P250 | Азимов",
+                rarity: "common",
+                sellWc: 45,
+                tier: "common",
+                img: P250_ASIIMOV_IMG
             },
             {
-                id: "awp_asiimov",
-                name: "AWP | Азимов",
-                rarity: "gold",
-                sellWc: 260,
-                img: AWP_ASIIMOV_IMG
-            },
-            {
-                id: "m4a1s_printstream",
-                name: "M4A1-S | Поток информации",
-                rarity: "mythic",
-                sellWc: 190,
-                img: M4A1S_PRINTSTREAM_IMG
+                id: "mp9_starlight",
+                name: "MP9 | Звёздный защитник",
+                rarity: "rare",
+                sellWc: 60,
+                tier: "common",
+                img: MP9_STARLIGHT_IMG
             },
             {
                 id: "glock_water",
                 name: "Glock-18 | Водяной",
                 rarity: "rare",
                 sellWc: 65,
+                tier: "common",
                 img: GLOCK_WATER_IMG
             },
             {
@@ -2377,14 +2476,115 @@
                 name: "USP-S | Нео-нуар",
                 rarity: "rare",
                 sellWc: 85,
+                tier: "common",
                 img: USP_NEO_IMG
+            },
+            {
+                id: "deagle_blaze",
+                name: "Desert Eagle | Пламя",
+                rarity: "mythic",
+                sellWc: 130,
+                tier: "both",
+                img: DEAGLE_BLAZE_IMG
+            },
+            {
+                id: "ak_redline",
+                name: "AK-47 | Красная линия",
+                rarity: "mythic",
+                sellWc: 140,
+                tier: "both",
+                img: AK_REDLINE_IMG
+            },
+            {
+                id: "m4a1s_printstream",
+                name: "M4A1-S | Поток информации",
+                rarity: "mythic",
+                sellWc: 190,
+                tier: "both",
+                img: M4A1S_PRINTSTREAM_IMG
+            },
+            {
+                id: "awp_asiimov",
+                name: "AWP | Азимов",
+                rarity: "gold",
+                sellWc: 260,
+                tier: "boss",
+                img: AWP_ASIIMOV_IMG
+            },
+            {
+                id: "m4a4_howl",
+                name: "M4A4 | Вой",
+                rarity: "gold",
+                sellWc: 340,
+                tier: "boss",
+                img: M4A4_HOWL_IMG
+            },
+            {
+                id: "gloves_pandora",
+                name: "★ Спортивные перчатки | Ящик Пандоры",
+                rarity: "gold",
+                sellWc: 420,
+                tier: "boss",
+                img: GLOVES_PANDORA_IMG
             },
             {
                 id: "karambit_fade",
                 name: "★ Керамбит | Градиент",
                 rarity: "gold",
                 sellWc: 450,
+                tier: "boss",
                 img: KARAMBIT_FADE_IMG
+            },
+            {
+                id: "m9_lore",
+                name: "★ Штык-нож M9 | Легенды",
+                rarity: "gold",
+                sellWc: 520,
+                tier: "boss",
+                img: M9_LORE_IMG
+            },
+            {
+                id: "butterfly_doppler",
+                name: "★ Нож-бабочка | Сапфир",
+                rarity: "gold",
+                sellWc: 680,
+                tier: "boss",
+                img: BUTTERFLY_DOPPLER_IMG
+            }
+        ];
+
+        const CLAN_PRIZES = [
+            {
+                id: "prize_repair_kit",
+                name: "🧰 Набор снаряжения бойца",
+                rarity: "rare",
+                sellWc: 75,
+                tier: "common",
+                img: PRIZE_REPAIR_KIT_IMG
+            },
+            {
+                id: "prize_raider_pack",
+                name: "💥 Пакет рейдера (C4 + Сеты)",
+                rarity: "mythic",
+                sellWc: 165,
+                tier: "both",
+                img: PRIZE_RAIDER_PACK_IMG
+            },
+            {
+                id: "prize_gold_bar",
+                name: "🏆 Золотой слиток общака",
+                rarity: "gold",
+                sellWc: 320,
+                tier: "boss",
+                img: PRIZE_GOLD_BAR_IMG
+            },
+            {
+                id: "prize_boss_trophy",
+                name: "👑 Кубок Босса клана",
+                rarity: "gold",
+                sellWc: 600,
+                tier: "boss",
+                img: PRIZE_BOSS_TROPHY_IMG
             }
         ];
 
@@ -2601,11 +2801,32 @@
             };
         }
 
+        function getSkinsForCase(caseType) {
+            if (caseType === "common") {
+                return CSGO_SKINS.filter(s => s.tier === "common" || s.tier === "both");
+            }
+            return CSGO_SKINS.filter(s => s.tier === "boss" || s.tier === "both");
+        }
+
+        function getPrizesForCase(caseType) {
+            if (caseType === "common") {
+                return CLAN_PRIZES.filter(p => p.tier === "common" || p.tier === "both");
+            }
+            return CLAN_PRIZES.filter(p => p.tier === "boss" || p.tier === "both");
+        }
+
         function rollCasePrize(caseType) {
             if (caseType === "common") {
-                if (Math.random() < 0.35) {
-                    const skin = CSGO_SKINS[Math.floor(Math.random() * CSGO_SKINS.length)];
+                const roll = Math.random();
+                if (roll < 0.32) {
+                    const availableSkins = getSkinsForCase("common");
+                    const skin = availableSkins[Math.floor(Math.random() * availableSkins.length)];
                     return { ...skin, dropLabel: `${skin.sellWc} WC` };
+                }
+                if (roll < 0.48) {
+                    const availablePrizes = getPrizesForCase("common");
+                    const prizeItem = availablePrizes[Math.floor(Math.random() * availablePrizes.length)];
+                    return { ...prizeItem, dropLabel: `ПРИЗ • ${prizeItem.sellWc} WC` };
                 }
                 return rollCommonCurrencyDrop();
             }
@@ -2614,9 +2835,15 @@
             if (r < 1.01) {
                 return { ...PREMIUM_REWARD_ITEM, dropLabel: "1.01% • ПРЕМИУМ" };
             }
-            if (r < 65) {
-                const skin = CSGO_SKINS[Math.floor(Math.random() * CSGO_SKINS.length)];
+            if (r < 54) {
+                const availableSkins = getSkinsForCase("boss");
+                const skin = availableSkins[Math.floor(Math.random() * availableSkins.length)];
                 return { ...skin, dropLabel: `${skin.sellWc} WC` };
+            }
+            if (r < 76) {
+                const availablePrizes = getPrizesForCase("boss");
+                const prizeItem = availablePrizes[Math.floor(Math.random() * availablePrizes.length)];
+                return { ...prizeItem, dropLabel: `ПРИЗ • ${prizeItem.sellWc} WC` };
             }
             const bossAmounts = [150, 200, 300, 500];
             const amt = bossAmounts[Math.floor(Math.random() * bossAmounts.length)];
@@ -2632,8 +2859,11 @@
         }
 
         function buildSpinnerPool(caseType) {
+            const skins = getSkinsForCase(caseType);
+            const prizes = getPrizesForCase(caseType);
             const pool = [
-                ...CSGO_SKINS.map(s => ({ ...s, dropLabel: `${s.sellWc} WC` })),
+                ...skins.map(s => ({ ...s, dropLabel: `${s.sellWc} WC` })),
+                ...prizes.map(p => ({ ...p, dropLabel: `ПРИЗ • ${p.sellWc} WC` })),
                 { ...PREMIUM_REWARD_ITEM, dropLabel: "1.01% • ПРЕМИУМ" }
             ];
             const wcPool = caseType === "common" ? [10, 20, 30, 40, 50, 100] : [150, 200, 300, 500];
@@ -3572,8 +3802,7 @@
                     localStorage.setItem(SESSION_BACKUP_KEY, JSON.stringify({
                         access_token: session.access_token,
                         refresh_token: session.refresh_token,
-                        expires_at: session.expires_at || 0,
-                        user: session.user || null
+                        expires_at: session.expires_at || 0
                     }));
                 }
             } catch (e) {}
@@ -3597,62 +3826,15 @@
             return null;
         }
 
-        function createSafeSupabaseClient() {
-            try {
-                if (window.supabase && typeof window.supabase.createClient === "function") {
-                    return window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, {
-                        auth: {
-                            storage: window.localStorage,
-                            storageKey: "clan_portal_auth_token_v1",
-                            persistSession: true,
-                            autoRefreshToken: true,
-                            detectSessionInUrl: true
-                        }
-                    });
-                }
-            } catch (e) {
-                console.error("Supabase init error:", e);
+        const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, {
+            auth: {
+                storage: window.localStorage,
+                storageKey: "clan_portal_auth_token_v1",
+                persistSession: true,
+                autoRefreshToken: true,
+                detectSessionInUrl: true
             }
-            const noopChain = {
-                select: () => noopChain,
-                insert: async () => ({ data: null, error: { message: "Нет подключения к Supabase" } }),
-                update: () => noopChain,
-                upsert: () => noopChain,
-                delete: () => noopChain,
-                eq: () => noopChain,
-                in: () => noopChain,
-                or: () => noopChain,
-                ilike: () => noopChain,
-                order: () => noopChain,
-                limit: () => noopChain,
-                single: async () => ({ data: null, error: { message: "Нет подключения к Supabase" } }),
-                maybeSingle: async () => ({ data: null, error: null }),
-                then: (resolve) => resolve({ data: [], error: null })
-            };
-            const noopChannel = {
-                on: () => noopChannel,
-                subscribe: () => noopChannel,
-                send: async () => ({})
-            };
-            return {
-                auth: {
-                    getSession: async () => ({ data: { session: null }, error: null }),
-                    setSession: async () => ({ data: { session: null }, error: null }),
-                    getUser: async () => ({ data: { user: null }, error: null }),
-                    signUp: async () => ({ data: null, error: { message: "Сервер авторизации недоступен (проверьте интернет/CDN)" } }),
-                    signInWithPassword: async () => ({ data: null, error: { message: "Сервер авторизации недоступен (проверьте интернет/CDN)" } }),
-                    signOut: async () => ({ error: null }),
-                    resend: async () => ({ error: { message: "Сервер авторизации недоступен" } }),
-                    updateUser: async () => ({ data: null, error: { message: "Сервер авторизации недоступен" } }),
-                    onAuthStateChange: () => ({ data: { subscription: { unsubscribe: () => {} } } })
-                },
-                from: () => noopChain,
-                channel: () => noopChannel,
-                removeChannel: () => {}
-            };
-        }
-
-        const supabaseClient = createSafeSupabaseClient();
+        });
 
         const GOOGLE_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbz5zKHdxuVaH3_hX_zGeMps3UYBTmq4gQX3Lizil0_OHGyPDbo1jRB_a5zbip58bsQrCw/exec";
         const APPLY_COOLDOWN_MS = 60 * 60 * 1000;
@@ -4289,7 +4471,6 @@
             if (currentUser) {
                 const nick = getUserNickname(currentUser);
                 const avatar = getUserAvatar(currentUser);
-                const verified = isEmailVerified(currentUser);
 
                 authBtn.style.display = "none";
                 userBadge.style.display = "inline-flex";
@@ -4710,20 +4891,9 @@
                 box.innerHTML = `<p style="color:var(--text-muted);font-size:0.82rem;">Ошибка загрузки сообщений.</p>`;
                 return;
             }
-
-            if (!data || !data.length) {
-                box.innerHTML = `<p style="color:var(--text-muted);font-size:0.82rem;">Напишите первое сообщение ${escapeHtml(activeFriendName)}!</p>`;
-                return;
-            }
-
-            box.innerHTML = data.map(m => {
-                const mine = m.sender_id === currentUser.id;
-                return `<div class="dm-bubble ${mine ? "dm-mine" : "dm-theirs"}">${escapeHtml(m.message)}</div>`;
-            }).join("");
-            box.scrollTop = box.scrollHeight;
         }
 
-                async function insertDirectMessageRow(toUserId, text) {
+        async function insertDirectMessageRow(toUserId, text) {
             let res = await supabaseClient.from("direct_messages").insert({
                 sender_id: currentUser.id,
                 recipient_id: toUserId,
@@ -4820,63 +4990,65 @@
             const incoming = friendshipsRows.filter(r => r.status === "pending" && r.addressee_id === currentUser.id);
             const accepted = friendshipsRows.filter(r => r.status === "accepted");
 
-            reqBox.innerHTML = incoming.map(r => {
-                const p = profilesCache[r.requester_id] || { username: "Игрок", avatar_url: "" };
-                return `
-                    <div class="friend-item" style="cursor:default; border-color: rgba(245,158,11,0.4);">
-                        <div style="display:flex;align-items:center;gap:8px;">
-                            <span class="avatar-circle" style="width:28px;height:28px;">${renderAvatarHtml(p.avatar_url)}</span>
-                            <span style="font-size:0.84rem;font-weight:700;">${escapeHtml(p.username)}</span>
+            if (incoming.length > 0) {
+                reqBox.innerHTML = incoming.map(r => {
+                    const p = profilesCache[r.requester_id] || { username: "Игрок", avatar_url: "" };
+                    return `
+                        <div class="friend-item" style="cursor:default; border-color: rgba(245,158,11,0.4);">
+                            <div style="display:flex;align-items:center;gap:8px;min-width:0;">
+                                <span class="avatar-circle" style="width:28px;height:28px;">${renderAvatarHtml(p.avatar_url)}</span>
+                                <span style="font-size:0.82rem;font-weight:700;overflow:hidden;text-overflow:ellipsis;">${escapeHtml(p.username)}</span>
+                            </div>
+                            <div style="display:flex;gap:4px;">
+                                <button type="button" class="btn-secondary" style="padding:4px 8px;font-size:0.75rem;" onclick="respondFriendRequest(${r.id}, 'accepted')">✓</button>
+                                <button type="button" class="btn-danger" style="padding:4px 8px;font-size:0.75rem;" onclick="respondFriendRequest(${r.id}, 'declined')">✕</button>
+                            </div>
                         </div>
-                        <div style="display:flex;gap:4px;">
-                            <button type="button" class="btn-secondary" style="padding:4px 8px;font-size:0.75rem;" onclick="respondFriendRequest(${r.id}, 'accepted')">✓</button>
-                            <button type="button" class="btn-danger" style="padding:4px 8px;font-size:0.75rem;" onclick="respondFriendRequest(${r.id}, 'declined')">✕</button>
-                        </div>
-                    </div>
-                `;
-            }).join("");
-
-            if (!accepted.length) {
-                friendsBox.innerHTML = `<p style="color: var(--text-muted); font-size: 0.84rem;">Пока нет друзей. Добавьте по нику выше.</p>`;
-                return;
+                    `;
+                }).join("");
+            } else {
+                reqBox.innerHTML = "";
             }
 
-            friendsBox.innerHTML = accepted.map(r => {
-                const friendId = r.requester_id === currentUser.id ? r.addressee_id : r.requester_id;
-                const p = profilesCache[friendId] || { username: "Боец", avatar_url: "" };
-                const isActive = friendId === activeFriendId ? "active" : "";
-                return `
-                    <div class="friend-item ${isActive}" onclick="openDirectChat('${friendId}', '${escapeHtml(p.username)}')">
-                        <div style="display:flex;align-items:center;gap:8px;">
-                            <span class="avatar-circle" style="width:30px;height:30px;">${renderAvatarHtml(p.avatar_url)}</span>
-                            <span style="font-size:0.86rem;font-weight:700;">${escapeHtml(p.username)}</span>
+            if (accepted.length === 0) {
+                friendsBox.innerHTML = `<p style="color: var(--text-muted); font-size: 0.84rem;">Пока нет друзей.</p>`;
+            } else {
+                friendsBox.innerHTML = accepted.map(r => {
+                    const friendId = r.requester_id === currentUser.id ? r.addressee_id : r.requester_id;
+                    const p = profilesCache[friendId] || { username: "Боец", avatar_url: "" };
+                    const isActive = friendId === activeFriendId ? "active" : "";
+                    return `
+                        <div class="friend-item ${isActive}" onclick="openDirectChat('${friendId}', '${escapeHtml(p.username)}')">
+                            <div style="display:flex;align-items:center;gap:8px;min-width:0;">
+                                <span class="avatar-circle" style="width:30px;height:30px;">${renderAvatarHtml(p.avatar_url)}</span>
+                                <span style="font-size:0.85rem;font-weight:700;overflow:hidden;text-overflow:ellipsis;">${escapeHtml(p.username)}</span>
+                            </div>
+                            <span style="font-size:0.74rem;color:var(--accent-2);">Чат →</span>
                         </div>
-                        <span style="font-size:0.75rem;color:var(--accent-2);">Чат →</span>
-                    </div>
-                `;
-            }).join("");
+                    `;
+                }).join("");
+            }
         }
 
-        async function sendFriendRequestToUser(targetId, targetNick) {
+        async function sendFriendRequestToUser(targetId, targetName) {
             if (!currentUser) {
                 toggleModal("authModal", true);
                 return;
             }
-            if (targetId === currentUser.id) {
-                showToast("Нельзя добавить самого себя", true);
-                return;
-            }
+            if (targetId === currentUser.id) return;
 
-            const { error: reqErr } = await supabaseClient.from("friendships").insert({
-                requester_id: currentUser.id,
-                addressee_id: targetId,
-                status: "pending"
-            });
+            const { error } = await supabaseClient
+                .from("friendships")
+                .insert({
+                    requester_id: currentUser.id,
+                    addressee_id: targetId,
+                    status: "pending"
+                });
 
-            if (reqErr) {
-                showToast("Заявка уже отправлена или вы уже друзья", true);
+            if (error) {
+                showToast("Запрос уже существует или ошибка отправки", true);
             } else {
-                showToast(`Заявка в друзья отправлена: ${targetNick}`);
+                showToast(`Запрос в друзья отправлен: ${targetName}`);
                 await loadFriendsAndRequests();
             }
         }
@@ -4884,51 +5056,41 @@
         async function sendFriendRequest(e) {
             e.preventDefault();
             if (!currentUser) return;
-            const nickInput = document.getElementById("friendSearchNick");
-            const targetNick = nickInput.value.trim();
-            if (!targetNick) return;
+            const nick = document.getElementById("friendSearchNick").value.trim();
+            if (!nick) return;
 
-            const { data: found, error } = await supabaseClient
+            const { data: target, error } = await supabaseClient
                 .from("profiles")
                 .select("id, username")
-                .ilike("username", targetNick)
-                .limit(1);
+                .ilike("username", nick)
+                .limit(1)
+                .maybeSingle();
 
-            if (error || !found || !found.length) {
+            if (error || !target) {
                 showToast("Игрок с таким ником не найден", true);
                 return;
             }
-
-            const target = found[0];
             if (target.id === currentUser.id) {
                 showToast("Нельзя добавить самого себя", true);
                 return;
             }
 
-            const { error: reqErr } = await supabaseClient.from("friendships").insert({
-                requester_id: currentUser.id,
-                addressee_id: target.id,
-                status: "pending"
-            });
-
-            if (reqErr) {
-                showToast("Заявка уже отправлена или вы уже друзья", true);
-            } else {
-                nickInput.value = "";
-                showToast(`Заявка в друзья отправлена: ${target.username}`);
-                await loadFriendsAndRequests();
-            }
+            await sendFriendRequestToUser(target.id, target.username);
+            document.getElementById("friendSearchNick").value = "";
         }
 
-        async function respondFriendRequest(rowId, action) {
-            if (action === "accepted") {
-                await supabaseClient.from("friendships").update({ status: "accepted" }).eq("id", rowId);
-                showToast("Добавлен в друзья!");
+        async function respondFriendRequest(requestId, status) {
+            const { error } = await supabaseClient
+                .from("friendships")
+                .update({ status })
+                .eq("id", requestId);
+
+            if (error) {
+                showToast("Ошибка обновления заявки", true);
             } else {
-                await supabaseClient.from("friendships").delete().eq("id", rowId);
-                showToast("Заявка отклонена");
+                showToast(status === "accepted" ? "Друг добавлен! Чат разблокирован" : "Заявка отклонена");
+                await loadFriendsAndRequests();
             }
-            await loadFriendsAndRequests();
         }
 
         async function openDirectChat(friendId, friendName) {
@@ -4936,7 +5098,7 @@
             updateUnreadDmBadge();
             activeFriendId = friendId;
             activeFriendName = friendName;
-            document.getElementById("dmHeaderTitle").textContent = `💬 Чат с ${friendName}`;
+            document.getElementById("dmHeaderTitle").textContent = `Чат с ${friendName}`;
             document.getElementById("dmInput").disabled = false;
             document.getElementById("dmSendBtn").disabled = false;
             await loadFriendsAndRequests();
@@ -4972,20 +5134,9 @@
             }
 
             if (error) {
-                box.innerHTML = `<p style="color:var(--text-muted);font-size:0.82rem;">Ошибка загрузки личных сообщений.</p>`;
+                box.innerHTML = `<p style="color:var(--text-muted);font-size:0.82rem;">Ошибка загрузки ЛС.</p>`;
                 return;
             }
-
-            if (!data || !data.length) {
-                box.innerHTML = `<p style="color:var(--text-muted);font-size:0.82rem;">Напишите первое сообщение ${escapeHtml(activeFriendName)}!</p>`;
-                return;
-            }
-
-            box.innerHTML = data.map(m => {
-                const mine = m.sender_id === currentUser.id;
-                return `<div class="dm-bubble ${mine ? "dm-mine" : "dm-theirs"}">${escapeHtml(m.message)}</div>`;
-            }).join("");
-            box.scrollTop = box.scrollHeight;
         }
 
         async function sendDirectMessage(e) {
@@ -4998,97 +5149,149 @@
             const { error } = await insertDirectMessageRow(activeFriendId, text);
 
             if (error) {
-                showToast(error.message || "Не удалось отправить", true);
+                showToast(error.message || "Не удалось отправить личное сообщение", true);
             } else {
                 input.value = "";
                 await loadDirectMessages();
+                await loadHubDirectMessages();
             }
         }
 
-        function escapeHtml(text) {
-            const div = document.createElement("div");
-            div.textContent = text;
-            return div.innerHTML;
-        }
+        async function loadNews() {
+            const container = document.getElementById("newsContainer");
+            const { data, error } = await supabaseClient
+                .from("news")
+                .select("*")
+                .order("created_at", { ascending: false });
 
-        function formatChatTime(isoString) {
-            try {
-                const d = new Date(isoString);
-                return d.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
-            } catch (e) {
-                return "";
-            }
-        }
-
-        function appendChatMessage(msg, scrollToBottom = true) {
-            const box = document.getElementById("chatMessages");
-            if (!box) return;
-
-            const emptyPlaceholder = box.querySelector("p");
-            if (emptyPlaceholder && emptyPlaceholder.textContent.includes("Сообщений пока нет")) {
-                box.innerHTML = "";
+            if (error) {
+                container.innerHTML = `<p style="color: #fca5a5;">Не удалось загрузить новости из Supabase: ${escapeHtml(error.message)}</p>`;
+                return;
             }
 
-            const prof = profilesCache[msg.user_id];
-            const tagHtml = getRoleTagHtml(prof);
+            if (!data || data.length === 0) {
+                container.innerHTML = `<p style="color: var(--text-muted);">Пока новостей нет. Добавьте первую запись в таблицу <code>news</code> в Supabase!</p>`;
+                return;
+            }
 
-            const rawText = String(msg.message || "");
-            const tradeMatch = rawText.match(/^🔄 \[TRADE_INVITE:([^:]+):([^\]]+)\](.*)$/);
-            let bodyHtml = `<div class="chat-msg-text">${escapeHtml(rawText)}</div>`;
-            if (tradeMatch) {
-                const targetPlayerId = tradeMatch[1];
-                const fromNick = tradeMatch[2];
-                const isForMe = Boolean(currentUser && currentUser.id === targetPlayerId);
-                bodyHtml = `
-                    <div class="chat-msg-text" style="margin-bottom:8px;">
-                        🔄 <strong>${escapeHtml(fromNick)}</strong> отправил предложение обмена!
+            container.innerHTML = data.map(item => {
+                const dateStr = item.created_at
+                    ? new Date(item.created_at).toLocaleDateString("ru-RU", { day: "2-digit", month: "2-digit", year: "numeric" })
+                    : "Сегодня";
+
+                return `
+                    <div class="news-card">
+                        <div>
+                            <div class="news-top">
+                                <span class="news-tag">${escapeHtml(item.tag || "НОВОСТЬ")}</span>
+                            </div>
+                            <h3>${escapeHtml(item.title)}</h3>
+                            <p>${escapeHtml(item.content)}</p>
+                        </div>
+                        <div class="news-date">📅 ${dateStr}</div>
                     </div>
-                    ${isForMe
-                        ? `<button type="button" class="btn-primary" style="padding:7px 14px;font-size:0.8rem;" onclick="openIncomingTradeFromChat('${escapeHtml(msg.user_id)}', '${escapeHtml(fromNick)}')">👀 Посмотреть трейд</button>`
-                        : `<span style="font-size:0.76rem;color:var(--text-muted);">Трейд адресован другому игроку</span>`
-                    }
+                `;
+            }).join("");
+        }
+
+        function formatChatMessageBody(rawText) {
+            const text = String(rawText || "");
+            const match = text.match(/^🔄 \[TRADE_INVITE:([^:\]]+):([^\]]+)\]\s*(.*)$/);
+            if (match) {
+                const targetId = match[1];
+                const senderName = match[2];
+                const bodyText = match[3] || `Предлагает трейд!`;
+                const isForMe = currentUser && currentUser.id === targetId;
+                const actionBtn = isForMe
+                    ? `<button type="button" class="btn-primary" style="margin-top:8px;padding:7px 14px;font-size:0.82rem;" onclick="openIncomingTradeFromChat('${escapeHtml(targetId)}', '${escapeHtml(senderName)}')">🔄 Посмотреть трейд</button>`
+                    : `<span style="display:inline-block;margin-top:6px;font-size:0.76rem;color:#fde68a;">🔄 Запрос на трейд отправлен</span>`;
+                return `
+                    <div style="background:rgba(124,58,237,0.16);border:1px solid rgba(124,58,237,0.5);border-radius:10px;padding:10px 12px;margin-top:4px;">
+                        <div style="font-weight:700;color:#e9d5ff;">🔄 ${escapeHtml(bodyText)}</div>
+                        ${actionBtn}
+                    </div>
                 `;
             }
-
-            const el = document.createElement("div");
-            el.className = "chat-msg";
-            el.innerHTML = `
-                <span class="avatar-circle">${renderAvatarHtml(msg.avatar_url || "")}</span>
-                <div class="chat-msg-body">
-                    <div class="chat-msg-head">
-                        <span class="chat-msg-author">${escapeHtml(msg.username)}${tagHtml}</span>
-                        <span class="chat-msg-time">${escapeHtml(formatChatTime(msg.created_at))}</span>
-                    </div>
-                    ${bodyHtml}
-                </div>
-            `;
-            box.appendChild(el);
-            if (scrollToBottom) {
-                box.scrollTop = box.scrollHeight;
-            }
+            return escapeHtml(text);
         }
 
         async function loadChatMessages() {
-            const box = document.getElementById("chatMessages");
-            try {
-                const { data, error } = await supabaseClient
-                    .from("chat_messages")
-                    .select("id, user_id, username, avatar_url, message, created_at")
-                    .order("created_at", { ascending: true })
-                    .limit(100);
+            const container = document.getElementById("chatMessages");
+            const { data, error } = await supabaseClient
+                .from("chat_messages")
+                .select("*")
+                .order("created_at", { ascending: true })
+                .limit(80);
 
-                if (error) throw error;
+            if (error) {
+                container.innerHTML = `<p style="color: #fca5a5;">Не удалось загрузить чат: ${escapeHtml(error.message)}</p>`;
+                return;
+            }
 
-                if (!data || !data.length) {
-                    box.innerHTML = `<p style="color: var(--text-muted); font-size: 0.9rem;">Сообщений пока нет. Напишите первым!</p>`;
-                    return;
-                }
+            if (!data || data.length === 0) {
+                container.innerHTML = `<p style="color: var(--text-muted); font-size: 0.9rem;">Сообщений пока нет. Напиши первым!</p>`;
+                return;
+            }
 
-                box.innerHTML = "";
-                data.forEach(m => appendChatMessage(m, false));
-                box.scrollTop = box.scrollHeight;
-            } catch (err) {
-                box.innerHTML = `<p style="color: var(--text-muted); font-size: 0.9rem;">Не удалось загрузить сообщения чата.</p>`;
+            container.innerHTML = data.map(msg => {
+                const timeStr = msg.created_at
+                    ? new Date(msg.created_at).toLocaleTimeString("ru-RU", { hour: "2-digit", minute: "2-digit" })
+                    : "";
+                const cachedProf = msg.user_id ? profilesCache[msg.user_id] : null;
+                const displayNick = (cachedProf && cachedProf.username) || msg.username || "Боец";
+                const avatarSrc = (cachedProf && cachedProf.avatar_url) || msg.avatar_url || "";
+                const roleTag = getRoleTagHtml(cachedProf);
+
+                return `
+                    <div class="chat-msg">
+                        <span class="avatar-circle">${renderAvatarHtml(avatarSrc)}</span>
+                        <div class="chat-msg-body">
+                            <div class="chat-msg-head">
+                                <span class="chat-msg-author">${escapeHtml(displayNick)}${roleTag}</span>
+                                <span class="chat-msg-time">${timeStr}</span>
+                            </div>
+                            <div class="chat-msg-text">${formatChatMessageBody(msg.message)}</div>
+                        </div>
+                    </div>
+                `;
+            }).join("");
+
+            container.scrollTop = container.scrollHeight;
+        }
+
+        async function sendChatMessage(e) {
+            e.preventDefault();
+            if (!currentUser) {
+                showToast("Сначала войдите в аккаунт!", true);
+                toggleModal("authModal", true);
+                return;
+            }
+            if (currentProfile && currentProfile.is_banned) {
+                showToast("Ваш аккаунт заблокирован.", true);
+                return;
+            }
+
+            const input = document.getElementById("chatInput");
+            const sendBtn = document.getElementById("chatSendBtn");
+            const text = input.value.trim();
+            if (!text) return;
+
+            sendBtn.disabled = true;
+            const { error } = await supabaseClient
+                .from("chat_messages")
+                .insert({
+                    user_id: currentUser.id,
+                    username: getUserNickname(currentUser),
+                    avatar_url: getUserAvatar(currentUser),
+                    message: text
+                });
+
+            sendBtn.disabled = false;
+            if (error) {
+                showToast("Ошибка отправки: " + error.message, true);
+            } else {
+                input.value = "";
+                await loadChatMessages();
             }
         }
 
@@ -5097,291 +5300,101 @@
             realtimeInitialized = true;
 
             supabaseClient
-                .channel("clan-realtime")
-                .on(
-                    "postgres_changes",
-                    { event: "INSERT", schema: "public", table: "chat_messages" },
-                    payload => {
-                        if (payload && payload.new) {
-                            appendChatMessage(payload.new, true);
+                .channel("clan-portal-live")
+                .on("postgres_changes", { event: "INSERT", schema: "public", table: "chat_messages" }, () => {
+                    loadChatMessages();
+                })
+                .on("postgres_changes", { event: "*", schema: "public", table: "news" }, () => {
+                    loadNews();
+                })
+                .on("postgres_changes", { event: "*", schema: "public", table: "profiles" }, () => {
+                    loadAllProfiles();
+                })
+                .on("postgres_changes", { event: "*", schema: "public", table: "friendships" }, () => {
+                    loadFriendsAndRequests();
+                })
+                .on("postgres_changes", { event: "INSERT", schema: "public", table: "direct_messages" }, payload => {
+                    const row = payload && payload.new;
+                    if (row && currentUser && row.sender_id !== currentUser.id) {
+                        const recipient = row.recipient_id || row.receiver_id;
+                        if (recipient === currentUser.id && activeFriendId !== row.sender_id) {
+                            unreadDmSenderIds.add(row.sender_id);
+                            updateUnreadDmBadge();
+                            const senderProf = profilesCache[row.sender_id];
+                            const senderName = (senderProf && senderProf.username) || "Друг";
+                            showToast(`Новое личное сообщение от ${senderName}!`);
                         }
                     }
-                )
-                .on(
-                    "postgres_changes",
-                    { event: "INSERT", schema: "public", table: "direct_messages" },
-                    payload => {
-                        if (payload && payload.new && currentUser) {
-                            const m = payload.new;
-                            const toUid = m.recipient_id || m.receiver_id;
-                            if (toUid === currentUser.id || m.sender_id === currentUser.id) {
-                                if (toUid === currentUser.id && m.sender_id !== currentUser.id) {
-                                    const isViewingNow = activeFriendId === m.sender_id &&
-                                        (document.getElementById("people")?.classList.contains("active") ||
-                                         document.getElementById("profileModal")?.classList.contains("open"));
-                                    if (!isViewingNow) {
-                                        unreadDmSenderIds.add(m.sender_id);
-                                        updateUnreadDmBadge();
-                                        showToast("Новое сообщение в ЛС!");
-                                    }
-                                }
-                                loadDirectMessages();
-                                loadHubDirectMessages();
-                            }
-                        }
+                    if (activeFriendId) {
+                        loadDirectMessages();
+                        loadHubDirectMessages();
                     }
-                )
-                .on(
-                    "postgres_changes",
-                    { event: "*", schema: "public", table: "friendships" },
-                    () => {
-                        if (currentUser) loadFriendsAndRequests();
-                    }
-                )
-                .on(
-                    "postgres_changes",
-                    { event: "*", schema: "public", table: "profiles" },
-                    () => {
-                        loadAllProfiles();
-                    }
-                )
+                })
                 .subscribe();
         }
 
-        async function sendChatMessage(e) {
-            e.preventDefault();
-            if (!currentUser) {
-                showToast("Войдите в аккаунт, чтобы писать в чат!", true);
-                return;
-            }
-
-            const input = document.getElementById("chatInput");
-            const btn = document.getElementById("chatSendBtn");
-            const text = input.value.trim();
-            if (!text) return;
-
-            btn.disabled = true;
-            const { error } = await supabaseClient.from("chat_messages").insert({
-                user_id: currentUser.id,
-                username: getUserNickname(currentUser),
-                avatar_url: getUserAvatar(currentUser),
-                message: text
-            });
-
-            btn.disabled = false;
-            if (error) {
-                showToast(error.message || "Ошибка отправки сообщения", true);
-            } else {
-                input.value = "";
-            }
-        }
-
-        async function refreshUserSession() {
-            const { data } = await supabaseClient.auth.getUser();
-            if (data && data.user) {
-                currentUser = data.user;
-                await checkBanAndLoadProfile(currentUser);
-                updateAuthUI();
-                updateAdminUI();
-            }
-        }
-
-        async function restoreSessionIfNeeded() {
-            let session = null;
-            try {
-                const res = await supabaseClient.auth.getSession();
-                session = res && res.data && res.data.session ? res.data.session : null;
-            } catch (e) {}
-
-            if (!session) {
-                const backup = readSessionBackup();
-                if (backup) {
-                    try {
-                        const setRes = await supabaseClient.auth.setSession({
-                            access_token: backup.access_token,
-                            refresh_token: backup.refresh_token
-                        });
-                        if (setRes && setRes.data && setRes.data.session) {
-                            session = setRes.data.session;
-                        } else if (backup.user) {
-                            session = {
-                                access_token: backup.access_token,
-                                refresh_token: backup.refresh_token,
-                                user: backup.user
-                            };
-                        }
-                    } catch (e) {
-                        if (backup.user) {
-                            session = {
-                                access_token: backup.access_token,
-                                refresh_token: backup.refresh_token,
-                                user: backup.user
-                            };
-                        }
-                    }
-                }
-            }
-
-            if (session) {
-                saveSessionBackup(session);
-            }
-            return session;
-        }
-
-        async function initAuthSession() {
-            await loadAllProfiles();
-            const session = await restoreSessionIfNeeded();
-            currentUser = session ? session.user : null;
-            if (currentUser) {
-                const prof = await checkBanAndLoadProfile(currentUser);
-                if (!prof) return;
-                await loadFriendsAndRequests();
-            } else {
-                renderRegisteredPeople();
-            }
-            updateAuthUI();
-            updateAdminUI();
-
-            supabaseClient.auth.onAuthStateChange(async (event, nextSession) => {
-                if (event === "SIGNED_OUT") {
-                    clearSessionBackup();
-                    currentUser = null;
-                    currentProfile = null;
-                    friendshipsRows = [];
-                    activeFriendId = null;
-                    updateIncomingRequestsBadge();
-                    renderRegisteredPeople();
-                    renderSocialHubFriendsAndChat();
-                    updateAuthUI();
-                    updateAdminUI();
-                    return;
-                }
-
-                let activeSess = nextSession;
-                if (!activeSess && event === "INITIAL_SESSION") {
-                    activeSess = await restoreSessionIfNeeded();
-                }
-
-                if (activeSess) {
-                    saveSessionBackup(activeSess);
-                    currentUser = activeSess.user;
-                    const prof = await checkBanAndLoadProfile(currentUser);
-                    if (!prof) return;
-                    await loadFriendsAndRequests();
-                } else if (!readSessionBackup()) {
-                    currentUser = null;
-                    currentProfile = null;
-                    friendshipsRows = [];
-                    activeFriendId = null;
-                    updateIncomingRequestsBadge();
-                    renderRegisteredPeople();
-                    renderSocialHubFriendsAndChat();
-                }
-                updateAuthUI();
-                updateAdminUI();
-            });
-
-            document.addEventListener("visibilitychange", () => {
-                if (!document.hidden && currentUser) {
-                    refreshUserSession();
-                }
-            });
-        }
-
         function getDeviceFingerprint() {
-            try {
-                const canvas = document.createElement('canvas');
-                const gl = canvas.getContext('webgl') || canvas.getContext('experimental-webgl');
-                let gpu = "no-gpu";
-                if (gl) {
-                    const ext = gl.getExtension('WEBGL_debug_renderer_info');
-                    if (ext) gpu = gl.getParameter(ext.UNMASKED_RENDERER_WEBGL);
-                }
-                const raw = [
-                    navigator.userAgent,
-                    navigator.language,
-                    screen.width + "x" + screen.height + "x" + screen.colorDepth,
-                    Intl.DateTimeFormat().resolvedOptions().timeZone,
-                    navigator.hardwareConcurrency || 0,
-                    gpu
-                ].join("|");
+            const nav = window.navigator;
+            const scr = window.screen;
+            const raw = [
+                nav.userAgent || "",
+                nav.language || "",
+                scr.width + "x" + scr.height,
+                scr.colorDepth || "",
+                Intl.DateTimeFormat().resolvedOptions().timeZone || ""
+            ].join("|");
 
-                let hash = 0;
-                for (let i = 0; i < raw.length; i++) {
-                    hash = ((hash << 5) - hash) + raw.charCodeAt(i);
-                    hash |= 0;
-                }
-                return "fp_" + Math.abs(hash).toString(36);
-            } catch (e) {
-                return "fp_fallback";
+            let hash = 0;
+            for (let i = 0; i < raw.length; i++) {
+                hash = ((hash << 5) - hash) + raw.charCodeAt(i);
+                hash |= 0;
             }
+            return "fp_" + Math.abs(hash).toString(36);
         }
 
         async function initClientIdentity() {
             const fp = getDeviceFingerprint();
+            let ip = "unknown";
             try {
                 const res = await fetch("https://api.ipify.org?format=json");
                 const data = await res.json();
-                if (data && data.ip) {
-                    clientIP = data.ip;
-                    clientIdentityKey = `clan_cd_${data.ip}_${fp}`;
-                } else {
-                    clientIdentityKey = `clan_cd_${fp}`;
-                }
-            } catch (e) {
-                clientIdentityKey = `clan_cd_${fp}`;
-            }
-            if (currentUser) {
-                await checkBanAndLoadProfile(currentUser);
-                updateAuthUI();
-                updateAdminUI();
-            }
+                if (data && data.ip) ip = data.ip;
+            } catch (e) {}
+
+            clientIP = ip;
+            clientIdentityKey = `clan_apply_cd_${ip}_${fp}`;
             startCooldownTimer();
         }
 
-        function setCooldownLock(untilTimestamp) {
-            const fp = getDeviceFingerprint();
-            localStorage.setItem("clan_cd_global", String(untilTimestamp));
-            localStorage.setItem(`clan_cd_${fp}`, String(untilTimestamp));
-            localStorage.setItem(clientIdentityKey, String(untilTimestamp));
-            setCookie("clan_cd_lock", String(untilTimestamp), APPLY_COOLDOWN_MS);
-            try { window.name = `${window.name || ""}`.replace(/\|?clan_cd:\d+/g, "") + `|clan_cd:${untilTimestamp}`; } catch (e) {}
-        }
-
         function getRemainingCooldown() {
-            const fp = getDeviceFingerprint();
-            const candidates = [
-                Number(localStorage.getItem("clan_cd_global") || 0),
-                Number(localStorage.getItem(`clan_cd_${fp}`) || 0),
-                Number(localStorage.getItem(clientIdentityKey) || 0),
-                Number(getCookie("clan_cd_lock") || 0)
-            ];
-            if (window.name && window.name.includes("clan_cd:")) {
-                const match = window.name.match(/clan_cd:(\d+)/);
-                if (match) candidates.push(Number(match[1] || 0));
-            }
-            const maxUntil = Math.max(...candidates);
-            return Math.max(0, maxUntil - Date.now());
+            const ipTimestamp = Number(localStorage.getItem(clientIdentityKey) || 0);
+            const fallbackTimestamp = Number(localStorage.getItem("clan_apply_cd_global") || 0);
+            const lastSubmit = Math.max(ipTimestamp, fallbackTimestamp);
+            if (!lastSubmit) return 0;
+
+            const elapsed = Date.now() - lastSubmit;
+            return Math.max(0, APPLY_COOLDOWN_MS - elapsed);
         }
 
         function updateCooldownUI() {
-            const btn = document.getElementById('applySubmitBtn');
-            const alertBox = document.getElementById('cooldownAlert');
-            const bannerTime = document.getElementById('cooldownBannerTime');
-            if (!btn || !alertBox || !bannerTime) return;
-
             const remaining = getRemainingCooldown();
+            const submitBtn = document.getElementById("applySubmitBtn");
+            const alertBox = document.getElementById("cooldownAlert");
+            const bannerTime = document.getElementById("cooldownBannerTime");
+            const formInputs = document.querySelectorAll("#clanApplyForm input, #clanApplyForm select, #clanApplyForm textarea");
 
             if (remaining > 0) {
                 const formatted = formatRemainingTime(remaining);
-                btn.disabled = true;
-                btn.textContent = `⏳ Повторная заявка через ${formatted}`;
-                alertBox.style.display = 'block';
+                submitBtn.disabled = true;
+                submitBtn.textContent = `⏳ Повторная отправка через ${formatted}`;
+                alertBox.style.display = "block";
                 bannerTime.textContent = formatted;
+                formInputs.forEach(el => el.disabled = true);
             } else {
-                btn.disabled = false;
-                btn.textContent = 'Отправить заявку';
-                alertBox.style.display = 'none';
+                submitBtn.disabled = false;
+                submitBtn.textContent = "Отправить заявку";
+                alertBox.style.display = "none";
+                formInputs.forEach(el => el.disabled = false);
                 if (cooldownTimerInterval) {
                     clearInterval(cooldownTimerInterval);
                     cooldownTimerInterval = null;
@@ -5396,133 +5409,124 @@
             }
         }
 
-        async function loadNews() {
-            const container = document.getElementById('newsContainer');
-            try {
-                const res = await fetch(`news.json?t=${Date.now()}`);
-                if (!res.ok) throw new Error();
-                const list = await res.json();
-
-                if (!list.length) {
-                    container.innerHTML = `<p style="color: var(--text-muted);">Пока новостей нет.</p>`;
-                    return;
-                }
-
-                container.innerHTML = list.map(item => `
-                    <div class="news-card">
-                        <div>
-                            <div class="news-top">
-                                <span class="news-tag">${item.tag}</span>
-                            </div>
-                            <h3>${item.title}</h3>
-                            <p>${item.body}</p>
-                        </div>
-                        <div class="news-date">📅 ${item.date}</div>
-                    </div>
-                `).join('');
-            } catch (e) {
-                container.innerHTML = `<p style="color: var(--text-muted);">Новостей пока нет.</p>`;
-            }
-        }
-
-        async function sendToGoogleSheet(payload) {
-            try {
-                await fetch(GOOGLE_SCRIPT_URL, {
-                    method: "POST",
-                    mode: "no-cors",
-                    body: JSON.stringify(payload)
-                });
-            } catch (err) {}
-        }
-
-        function switchTab(tabId, btnElement) {
-            document.querySelectorAll('.tab-content').forEach(tab => tab.classList.remove('active'));
-            document.getElementById(tabId).classList.add('active');
-
-            document.querySelectorAll('.nav-btn').forEach(btn => btn.classList.remove('active'));
-            if (btnElement) {
-                btnElement.classList.add('active');
-            } else {
-                const targetBtn = Array.from(document.querySelectorAll('.nav-btn')).find(b => b.getAttribute('onclick') && b.getAttribute('onclick').includes(tabId));
-                if (targetBtn) targetBtn.classList.add('active');
-            }
-
-            if (tabId === 'chat') {
-                loadChatMessages();
-            } else if (tabId === 'people') {
-                refreshSocialHub();
-            }
-        }
-
-        function toggleModal(modalId, show) {
-            const modal = document.getElementById(modalId);
-            if (show) {
-                if (modalId === "authModal") {
-                    setAuthMessage("", "");
-                    startRegisterCooldownTimer();
-                }
-                modal.classList.add('open');
-            } else {
-                modal.classList.remove('open');
-            }
-        }
-
-        function showToast(text, isError = false) {
-            const toast = document.getElementById('toast');
-            toast.textContent = text;
-            toast.style.background = isError ? '#ef4444' : '#10b981';
-            toast.style.boxShadow = isError ? '0 10px 25px rgba(239, 68, 68, 0.4)' : '0 10px 25px rgba(16, 185, 129, 0.4)';
-            toast.classList.add('show');
-            setTimeout(() => toast.classList.remove('show'), 3500);
-        }
-
         async function submitApplication(e) {
             e.preventDefault();
 
             const remaining = getRemainingCooldown();
             if (remaining > 0) {
-                showToast(`Подожди ещё ${formatRemainingTime(remaining)} перед новой заявкой!`, true);
+                showToast(`Подождите ${formatRemainingTime(remaining)} перед новой заявкой!`, true);
                 startCooldownTimer();
                 return;
             }
 
-            const btn = document.getElementById('applySubmitBtn');
-            const nick = document.getElementById('appNick').value.trim();
-            const age = document.getElementById('appAge').value.trim();
-            const contact = document.getElementById('appContact').value.trim();
-            const role = document.getElementById('appRole').value;
-            const about = document.getElementById('appAbout').value.trim();
+            const nick = document.getElementById("appNick").value.trim();
+            const age = document.getElementById("appAge").value.trim();
+            const contact = document.getElementById("appContact").value.trim();
+            const role = document.getElementById("appRole").value;
+            const about = document.getElementById("appAbout").value.trim();
+            const submitBtn = document.getElementById("applySubmitBtn");
 
-            btn.disabled = true;
-            btn.textContent = "Отправка в базу...";
+            submitBtn.disabled = true;
+            submitBtn.textContent = "Отправка заявки...";
 
-            await sendToGoogleSheet({
-                type: "apply",
-                nick: nick,
-                age: age,
-                contact: contact,
-                role: role,
-                about: about,
-                ip: clientIP,
-                fingerprint: getDeviceFingerprint()
-            });
+            try {
+                await fetch(GOOGLE_SCRIPT_URL, {
+                    method: "POST",
+                    mode: "no-cors",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({
+                        nick: nick,
+                        age: age,
+                        contact: contact,
+                        role: role,
+                        about: about,
+                        ip: clientIP,
+                        fingerprint: getDeviceFingerprint()
+                    })
+                });
 
-            setCooldownLock(Date.now() + APPLY_COOLDOWN_MS);
-            showToast(`Заявка от ${nick} записана! Следующая доступна через 1 час.`);
-            e.target.reset();
-            updateAuthUI();
-            startCooldownTimer();
+                const now = Date.now();
+                localStorage.setItem(clientIdentityKey, String(now));
+                localStorage.setItem("clan_apply_cd_global", String(now));
+
+                e.target.reset();
+                startCooldownTimer();
+                showToast("Заявка успешно отправлена на рассмотрение! ✅");
+            } catch (err) {
+                submitBtn.disabled = false;
+                submitBtn.textContent = "Отправить заявку";
+                showToast("Ошибка соединения. Попробуйте ещё раз.", true);
+            }
         }
 
-        const canvas = document.getElementById('bg-canvas');
-        const ctx = canvas.getContext('2d');
+        function switchTab(tabId, btnElement = null) {
+            document.querySelectorAll(".tab-content").forEach(tab => tab.classList.remove("active"));
+            document.querySelectorAll(".nav-btn").forEach(btn => btn.classList.remove("active"));
+
+            const targetTab = document.getElementById(tabId);
+            if (targetTab) targetTab.classList.add("active");
+
+            if (btnElement) {
+                btnElement.classList.add("active");
+            } else {
+                const matchingBtn = Array.from(document.querySelectorAll(".nav-btn")).find(b => b.getAttribute("onclick")?.includes(`'${tabId}'`));
+                if (matchingBtn) matchingBtn.classList.add("active");
+            }
+
+            if (tabId === "chat") loadChatMessages();
+            if (tabId === "news") loadNews();
+            if (tabId === "people") refreshSocialHub();
+        }
+
+        function toggleModal(modalId, show) {
+            const modal = document.getElementById(modalId);
+            if (!modal) return;
+            if (show) {
+                modal.classList.add("open");
+                if (modalId === "authModal") {
+                    setAuthMode("register");
+                }
+            } else {
+                modal.classList.remove("open");
+            }
+        }
+
+        function showToast(msg, isError = false) {
+            const toast = document.getElementById("toast");
+            toast.textContent = msg;
+            toast.style.background = isError ? "#ef4444" : "#10b981";
+            toast.classList.add("show");
+            setTimeout(() => toast.classList.remove("show"), 3200);
+        }
+
+        function escapeHtml(str) {
+            return String(str)
+                .replace(/&/g, "&amp;")
+                .replace(/</g, "&lt;")
+                .replace(/>/g, "&gt;")
+                .replace(/"/g, "&quot;");
+        }
+
+        document.addEventListener("contextmenu", e => e.preventDefault());
+        document.addEventListener("keydown", e => {
+            if (
+                e.key === "F12" ||
+                (e.ctrlKey && e.shiftKey && ["I", "J", "C"].includes(e.key.toUpperCase())) ||
+                (e.ctrlKey && e.key.toUpperCase() === "U")
+            ) {
+                e.preventDefault();
+            }
+        });
+
+        const canvas = document.getElementById("bg-canvas");
+        const ctx = canvas.getContext("2d");
         let particles = [];
 
         function resizeCanvas() {
             canvas.width = window.innerWidth;
             canvas.height = window.innerHeight;
         }
-        window.addEventListener('resize', resizeCanvas);
+        window.addEventListener("resize", resizeCanvas);
         resizeCanvas();
 
         class Particle {
@@ -5530,9 +5534,9 @@
                 this.x = Math.random() * canvas.width;
                 this.y = Math.random() * canvas.height;
                 this.size = Math.random() * 2 + 0.5;
-                this.speedX = (Math.random() - 0.5) * 0.6;
-                this.speedY = (Math.random() - 0.5) * 0.6;
-                this.color = Math.random() > 0.5 ? 'rgba(124, 58, 237, 0.5)' : 'rgba(6, 182, 212, 0.5)';
+                this.speedX = (Math.random() - 0.5) * 0.65;
+                this.speedY = (Math.random() - 0.5) * 0.65;
+                this.color = Math.random() > 0.5 ? "rgba(124, 58, 237, 0.55)" : "rgba(6, 182, 212, 0.55)";
             }
             update() {
                 this.x += this.speedX;
@@ -5562,10 +5566,10 @@
                     const dx = particles[i].x - particles[j].x;
                     const dy = particles[i].y - particles[j].y;
                     const dist = Math.sqrt(dx * dx + dy * dy);
-                    if (dist < 110) {
-                        ctx.strokeStyle = `rgba(124, 58, 237, ${0.12 - dist / 900})`;
-                        ctx.lineWidth = 0.6;
+                    if (dist < 120) {
                         ctx.beginPath();
+                        ctx.strokeStyle = `rgba(124, 58, 237, ${0.15 - dist / 800})`;
+                        ctx.lineWidth = 0.6;
                         ctx.moveTo(particles[i].x, particles[i].y);
                         ctx.lineTo(particles[j].x, particles[j].y);
                         ctx.stroke();
@@ -5575,15 +5579,58 @@
             requestAnimationFrame(animateParticles);
         }
 
-        try { initParticles(); animateParticles(); } catch (e) { console.error(e); }
-        try { loadNews(); } catch (e) { console.error(e); }
-        try { initAuthSession(); } catch (e) { console.error(e); }
-        try { startRegisterCooldownTimer(); } catch (e) { console.error(e); }
-        try { initRealtime(); } catch (e) { console.error(e); }
-        try { initGlobalTradeNotifications(); } catch (e) { console.error(e); }
-        try { initClientIdentity(); } catch (e) { console.error(e); }
+        window.addEventListener("DOMContentLoaded", async () => {
+            initParticles();
+            animateParticles();
+            startRegisterCooldownTimer();
+
+            let { data: { session } } = await supabaseClient.auth.getSession();
+            if (!session) {
+                const backup = readSessionBackup();
+                if (backup) {
+                    const restored = await supabaseClient.auth.setSession({
+                        access_token: backup.access_token,
+                        refresh_token: backup.refresh_token
+                    });
+                    if (restored && restored.data && restored.data.session) {
+                        session = restored.data.session;
+                    }
+                }
+            }
+
+            if (session && session.user) {
+                saveSessionBackup(session);
+                currentUser = session.user;
+                await checkBanAndLoadProfile(currentUser);
+            } else {
+                await loadAllProfiles();
+            }
+
+            updateAuthUI();
+            updateAdminUI();
+            initGlobalTradeNotifications();
+
+            supabaseClient.auth.onAuthStateChange(async (event, session) => {
+                if (event === "SIGNED_OUT") {
+                    clearSessionBackup();
+                    currentUser = null;
+                    currentProfile = null;
+                } else if (session && session.user) {
+                    saveSessionBackup(session);
+                    currentUser = session.user;
+                    await checkBanAndLoadProfile(currentUser);
+                }
+                updateAuthUI();
+                updateAdminUI();
+                await refreshSocialHub();
+            });
+
+            await initClientIdentity();
+            await loadNews();
+            await loadChatMessages();
+            await refreshSocialHub();
+            initRealtime();
+        });
     </script>
-
-
 </body>
 </html>
