@@ -1309,6 +1309,97 @@
             display: flex;
         }
 
+        /* Полноэкранный чистый оверлей открытия кейса */
+        .case-spin-overlay {
+            position: fixed;
+            inset: 0;
+            z-index: 2500;
+            background: radial-gradient(circle at 50% 35%, rgba(124, 58, 237, 0.22) 0%, rgba(7, 8, 13, 0.97) 68%);
+            backdrop-filter: blur(14px);
+            display: none;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 24px 16px;
+            opacity: 0;
+            transition: opacity 0.35s ease;
+        }
+
+        .case-spin-overlay.open {
+            display: flex;
+            opacity: 1;
+        }
+
+        .case-reveal-box {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 14px;
+            transform: scale(0.72) translateY(18px);
+            opacity: 0;
+            transition: all 0.55s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+
+        .case-spin-overlay.open .case-reveal-box {
+            transform: scale(1) translateY(0);
+            opacity: 1;
+        }
+
+        .case-reveal-badge {
+            font-size: 0.8rem;
+            font-weight: 900;
+            letter-spacing: 1.5px;
+            text-transform: uppercase;
+            padding: 6px 16px;
+            border-radius: 999px;
+            background: rgba(124, 58, 237, 0.25);
+            border: 1px solid var(--accent-2);
+            color: #e0f2fe;
+            box-shadow: 0 0 22px rgba(6, 182, 212, 0.45);
+        }
+
+        .case-reveal-title {
+            font-size: 1.65rem;
+            font-weight: 900;
+            text-align: center;
+            color: #fff;
+            text-shadow: 0 0 24px rgba(124, 58, 237, 0.7);
+        }
+
+        .case-overlay-stage {
+            width: 100%;
+            max-width: 920px;
+            background: rgba(13, 16, 26, 0.92);
+            border: 1px solid rgba(124, 58, 237, 0.5);
+            border-radius: 24px;
+            padding: 22px;
+            box-shadow: 0 25px 70px rgba(0, 0, 0, 0.75), 0 0 40px rgba(124, 58, 237, 0.22);
+        }
+
+        @keyframes winnerPulseGlow {
+            0%, 100% {
+                transform: scale(1.07);
+                box-shadow: 0 0 26px rgba(250, 204, 21, 0.85), 0 0 48px rgba(6, 182, 212, 0.55);
+            }
+            50% {
+                transform: scale(1.13);
+                box-shadow: 0 0 38px rgba(250, 204, 21, 1), 0 0 65px rgba(168, 85, 247, 0.75);
+            }
+        }
+
+        .spin-tile.winner-highlight {
+            z-index: 6;
+            border-color: #facc15 !important;
+            background: linear-gradient(180deg, rgba(250, 204, 21, 0.34), rgba(124, 58, 237, 0.25)) !important;
+            animation: winnerPulseGlow 1.25s infinite ease-in-out;
+        }
+
+        .spin-tile.dimmed-tile {
+            opacity: 0.38;
+            transition: opacity 0.45s ease;
+        }
+
         .services-grid {
             display: grid;
             grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
@@ -2057,6 +2148,42 @@
         </div>
     </div>
 
+        <!-- Полноэкранный чистый оверлей открытия кейса (5 сек плавной прокрутки + подсветка приза) -->
+        <div class="case-spin-overlay" id="caseSpinOverlay">
+            <div class="case-reveal-box" id="caseRevealBox">
+                <div class="case-reveal-badge" id="caseOverlayBadge">КЕЙС ОТКРЫВАЕТСЯ</div>
+                <div class="case-reveal-title" id="caseOverlayTitle">📦 Обычный кейс</div>
+            </div>
+
+            <div class="case-overlay-stage">
+                <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
+                    <strong id="spinnerStatusTitle">🎡 Барабан открытия кейсов</strong>
+                    <span style="font-size:0.78rem;color:var(--text-muted);">Центральная линия определяет выпавший предмет</span>
+                </div>
+
+                <div class="spinner-window" style="padding:24px 0;margin:16px 0;">
+                    <div class="spinner-center-line"></div>
+                    <div class="spinner-track" id="caseSpinnerTrack"></div>
+                </div>
+
+                <div class="won-item-card" id="wonItemActionCard">
+                    <div style="display:flex;align-items:center;gap:14px;">
+                        <img id="wonItemImg" src="" alt="drop" style="width:88px;height:64px;object-fit:cover;border-radius:12px;border:2px solid #facc15;box-shadow:0 0 18px rgba(250,204,21,0.5);">
+                        <div>
+                            <div style="font-size:0.72rem;font-weight:800;text-transform:uppercase;color:#facc15;letter-spacing:1px;">✨ ВЫПАЛ ПРЕДМЕТ</div>
+                            <div id="wonItemName" style="font-weight:900;font-size:1.15rem;color:#fff;margin-top:2px;"></div>
+                            <div id="wonItemSellInfo" style="font-size:0.82rem;color:#fde68a;margin-top:3px;"></div>
+                        </div>
+                    </div>
+                    <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;">
+                        <button type="button" class="btn-primary" id="takeWonItemBtn" onclick="takeWonItemToInventory()">🎒 Забрать в инвентарь</button>
+                        <button type="button" class="btn-secondary" id="sellWonItemBtn" onclick="sellWonItemForWc()">🪙 Продать за WC</button>
+                        <button type="button" class="btn-secondary" onclick="closeCaseSpinOverlay()">Закрыть</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
         <!-- Модальное окно подтверждения крутки кейса -->
     <div class="modal-overlay" id="caseConfirmModal">
         <div class="modal-card" style="max-width:420px;text-align:center;">
@@ -2155,6 +2282,21 @@
 
         let isCaseSpinning = false;
         let pendingWonItem = null;
+        let caseSpinFinishTimer = null;
+
+        function closeCaseSpinOverlay() {
+            if (isCaseSpinning) return;
+            const ov = document.getElementById("caseSpinOverlay");
+            if (ov) ov.classList.remove("open");
+        }
+
+        function hideWonCardAfterAction() {
+            pendingWonItem = null;
+            const card = document.getElementById("wonItemActionCard");
+            if (card) card.classList.remove("show");
+            const ov = document.getElementById("caseSpinOverlay");
+            if (ov) ov.classList.remove("open");
+        }
 
         function getWcKey() {
             return WC_STORAGE_PREFIX + (currentUser ? currentUser.id : "guest");
@@ -2381,7 +2523,6 @@
             return pool;
         }
 
-        
         let pendingSpinCaseType = null;
 
         function requestCaseSpinConfirm(caseType) {
@@ -2430,24 +2571,44 @@
                 return;
             }
 
+            if (caseSpinFinishTimer) {
+                clearTimeout(caseSpinFinishTimer);
+                caseSpinFinishTimer = null;
+            }
+
             setWcBalance(bal - cost);
             isCaseSpinning = true;
             pendingWonItem = null;
-            document.getElementById("wonItemActionCard").classList.remove("show");
+
+            const caseTitleText = caseType === "boss" ? "👑 БОСС КЕЙС" : "📦 ОБЫЧНЫЙ КЕЙС";
+            const overlay = document.getElementById("caseSpinOverlay");
+            const badgeEl = document.getElementById("caseOverlayBadge");
+            const titleEl = document.getElementById("caseOverlayTitle");
+            const wonCard = document.getElementById("wonItemActionCard");
+
+            if (badgeEl) badgeEl.textContent = "КЕЙС ОТКРЫВАЕТСЯ";
+            if (titleEl) titleEl.textContent = caseTitleText;
+            if (wonCard) wonCard.classList.remove("show");
+            if (overlay) {
+                overlay.classList.remove("open");
+                void overlay.offsetWidth;
+                overlay.classList.add("open");
+            }
+
             document.getElementById("spinnerStatusTitle").textContent =
-                caseType === "boss" ? "👑 Крутим Босс кейс..." : "📦 Крутим Обычный кейс...";
+                caseType === "boss" ? "👑 Барабан крутится (5 сек)..." : "📦 Барабан крутится (5 сек)...";
 
             const prize = rollCasePrize(caseType);
             const pool = buildSpinnerPool(caseType);
             const track = document.getElementById("caseSpinnerTrack");
-            const totalTiles = 42;
-            const winIndex = 34;
+            const totalTiles = 58;
+            const winIndex = 49;
 
             const tiles = [];
             for (let i = 0; i < totalTiles; i++) {
                 const item = i === winIndex ? prize : pool[Math.floor(Math.random() * pool.length)];
                 tiles.push(`
-                    <div class="spin-tile rarity-${item.rarity}">
+                    <div class="spin-tile rarity-${item.rarity}" data-tile-idx="${i}">
                         <img src="${escapeHtml(item.img)}" alt="${escapeHtml(item.name)}">
                         <div class="spin-tile-name">${escapeHtml(item.name)}</div>
                         <div class="spin-tile-val">${escapeHtml(item.dropLabel || (item.sellWc + " WC"))}</div>
@@ -2458,31 +2619,45 @@
             track.style.transition = "none";
             track.style.transform = "translateX(0px)";
 
-            const tileWidth = 150;
+            const tileStep = 150;
             const winWindow = track.parentElement;
-            const centerOffset = (winWindow.clientWidth / 2) - (tileWidth / 2) - 12;
-            const targetTranslate = Math.max(0, (winIndex * tileWidth) - centerOffset);
+            const centerOffset = (winWindow.clientWidth / 2) - (138 / 2) - 12;
+            const jitter = Math.floor((Math.random() - 0.5) * 24);
+            const targetTranslate = Math.max(0, (winIndex * tileStep) - centerOffset + jitter);
 
             requestAnimationFrame(() => {
                 requestAnimationFrame(() => {
-                    track.style.transition = "transform 3s cubic-bezier(0.12, 0.85, 0.22, 1)";
+                    track.style.transition = "transform 5s cubic-bezier(0.08, 0.88, 0.16, 1)";
                     track.style.transform = `translateX(-${targetTranslate}px)`;
                 });
             });
 
-            setTimeout(() => {
+            caseSpinFinishTimer = setTimeout(() => {
                 isCaseSpinning = false;
                 pendingWonItem = prize;
+
+                const allTiles = track.querySelectorAll(".spin-tile");
+                allTiles.forEach((el, idx) => {
+                    if (idx === winIndex) {
+                        el.classList.add("winner-highlight");
+                    } else {
+                        el.classList.add("dimmed-tile");
+                    }
+                });
+
+                if (badgeEl) badgeEl.textContent = "🎉 ВЫПАЛ ПРЕДМЕТ";
+                if (titleEl) titleEl.textContent = prize.name;
+
                 const isWcDrop = Boolean(prize.wcAmount);
                 const takeBtn = document.getElementById("takeWonItemBtn");
                 const sellBtn = document.getElementById("sellWonItemBtn");
 
-                document.getElementById("spinnerStatusTitle").textContent = `🎉 Выпало: ${prize.name}`;
+                document.getElementById("spinnerStatusTitle").textContent = `✨ Выпало: ${prize.name}`;
                 document.getElementById("wonItemImg").src = prize.img;
                 document.getElementById("wonItemName").textContent = prize.name;
 
                 if (isWcDrop) {
-                    document.getElementById("wonItemSellInfo").textContent = `Выпало WC — можно только сразу забрать на баланс (+${prize.wcAmount} WC)`;
+                    document.getElementById("wonItemSellInfo").textContent = `Выпало WC — можно забрать на баланс (+${prize.wcAmount} WC)`;
                     takeBtn.textContent = `🪙 Забрать ${prize.wcAmount} WC в баланс`;
                     takeBtn.style.display = "inline-block";
                     sellBtn.style.display = "none";
@@ -2493,8 +2668,8 @@
                     sellBtn.textContent = `🪙 Продать за ${prize.sellWc} WC`;
                     sellBtn.style.display = "inline-block";
                 }
-                document.getElementById("wonItemActionCard").classList.add("show");
-            }, 3050);
+                if (wonCard) wonCard.classList.add("show");
+            }, 5050);
         }
 
         function takeWonItemToInventory() {
@@ -2503,14 +2678,12 @@
                 const amt = Number(pendingWonItem.wcAmount) || 0;
                 setWcBalance(getWcBalance() + amt);
                 showToast(`+${amt} WC добавлено на баланс!`);
-                pendingWonItem = null;
-                document.getElementById("wonItemActionCard").classList.remove("show");
+                hideWonCardAfterAction();
                 return;
             }
             addItemToInventory(pendingWonItem);
             showToast(`Добавлено в инвентарь: ${pendingWonItem.name}`);
-            pendingWonItem = null;
-            document.getElementById("wonItemActionCard").classList.remove("show");
+            hideWonCardAfterAction();
         }
 
         function sellWonItemForWc() {
@@ -2518,8 +2691,7 @@
             const gained = Number(pendingWonItem.sellWc) || 25;
             setWcBalance(getWcBalance() + gained);
             showToast(`Продано за ${gained} WC!`);
-            pendingWonItem = null;
-            document.getElementById("wonItemActionCard").classList.remove("show");
+            hideWonCardAfterAction();
         }
 
         async function buyPremiumService() {
@@ -2552,7 +2724,6 @@
             showToast("Услуга ПРЕМИУМ куплена за 1250 WC!");
         }
 
-        
         async function adminAddBalanceWc() {
             if (!isCurrentUserAdmin()) return showToast("Только для админа", true);
             const rawTarget = (document.getElementById("adminBalanceTargetId").value || "").trim();
