@@ -1841,6 +1841,7 @@
             <button class="nav-btn" onclick="switchTab('apply', this)">Заявка в клан</button>
             <a href="https://discord.gg/UvTQsuUcxz" target="_blank" rel="noopener noreferrer" class="nav-social-btn nav-discord">DISCORD</a>
             <a href="https://t.me/GiftPulseCheckBot" target="_blank" rel="noopener noreferrer" class="nav-social-btn nav-tg">TG BOT</a>
+            <button type="button" class="nav-btn" style="border-color: rgba(6, 182, 212, 0.35); color: #67e8f9;" onclick="openSupportModal()">🛠️ Поддержка</button>
         </nav>
         <div class="auth-area">
             <div class="wc-pill" id="headerWcPill" title="Ваш баланс WC">🪙 <span id="headerWcBalance">0</span> WC</div>
@@ -6198,7 +6199,7 @@
         });
     </script>
 
-<!-- Рекламный баннер @flux_code -->
+<!-- Рекламный баннер @flux_code (повтор каждые 2 минуты) + Модалка поддержки с КД 30 минут по IP -->
 <style>
   #flux-ad-banner {
     position: fixed;
@@ -6206,15 +6207,15 @@
     right: 24px;
     width: 340px;
     max-width: calc(100vw - 32px);
-    background: rgba(21, 21, 30, 0.92);
+    background: rgba(21, 21, 30, 0.94);
     backdrop-filter: blur(16px);
     -webkit-backdrop-filter: blur(16px);
-    border: 1px solid rgba(139, 92, 246, 0.45);
+    border: 1px solid rgba(139, 92, 246, 0.5);
     border-radius: 16px;
     padding: 18px 20px;
-    box-shadow: 0 12px 40px rgba(0, 0, 0, 0.65), 0 0 25px rgba(139, 92, 246, 0.22);
+    box-shadow: 0 12px 40px rgba(0, 0, 0, 0.65), 0 0 25px rgba(139, 92, 246, 0.25);
     z-index: 99999;
-    font-family: 'Inter', -apple-system, sans-serif;
+    font-family: 'Montserrat', 'Inter', -apple-system, sans-serif;
     color: #f3f4f6;
     transform: translateY(130%);
     opacity: 0;
@@ -6240,19 +6241,19 @@
     align-items: center;
     gap: 6px;
     font-size: 11px;
-    font-weight: 700;
+    font-weight: 800;
     text-transform: uppercase;
     letter-spacing: 0.06em;
     color: #06b6d4;
-    background: rgba(6, 182, 212, 0.12);
-    border: 1px solid rgba(6, 182, 212, 0.3);
+    background: rgba(6, 182, 212, 0.14);
+    border: 1px solid rgba(6, 182, 212, 0.35);
     padding: 3px 8px;
     border-radius: 6px;
   }
 
   .flux-ad-close {
     background: rgba(255, 255, 255, 0.06);
-    border: 1px solid rgba(255, 255, 255, 0.08);
+    border: 1px solid rgba(255, 255, 255, 0.1);
     color: #9ca3af;
     width: 26px;
     height: 26px;
@@ -6267,8 +6268,8 @@
   }
 
   .flux-ad-close:hover {
-    background: rgba(239, 68, 68, 0.2);
-    border-color: rgba(239, 68, 68, 0.4);
+    background: rgba(239, 68, 68, 0.22);
+    border-color: rgba(239, 68, 68, 0.45);
     color: #f87171;
   }
 
@@ -6286,7 +6287,7 @@
     font-size: 13px;
     color: #d1d5db;
     line-height: 1.45;
-    margin-bottom: 14px;
+    margin-bottom: 12px;
   }
 
   .flux-ad-perks {
@@ -6294,12 +6295,12 @@
     flex-direction: column;
     gap: 4px;
     font-size: 12px;
-    color: #9ca3af;
+    color: #cbd5e1;
     margin-bottom: 14px;
     padding: 8px 10px;
     background: rgba(255, 255, 255, 0.03);
     border-radius: 10px;
-    border: 1px solid rgba(255, 255, 255, 0.05);
+    border: 1px solid rgba(255, 255, 255, 0.06);
   }
 
   .flux-ad-btn {
@@ -6312,7 +6313,7 @@
     background: linear-gradient(135deg, #8b5cf6 0%, #06b6d4 100%);
     color: #ffffff;
     font-size: 13px;
-    font-weight: 700;
+    font-weight: 800;
     text-decoration: none;
     border-radius: 10px;
     box-shadow: 0 4px 15px rgba(139, 92, 246, 0.35);
@@ -6343,22 +6344,198 @@
   </a>
 </div>
 
+<!-- Модальное окно Поддержки -->
+<div class="modal-overlay" id="supportModal">
+  <div class="modal-card" style="max-width:460px;">
+    <button class="close-modal" onclick="toggleModal('supportModal', false)">×</button>
+    <h2 style="margin-bottom:6px;">🛠️ Поддержка</h2>
+    <p style="color:var(--text-muted);font-size:0.84rem;margin-bottom:16px;">
+      Опишите вашу проблему — обращение уйдёт напрямую в Discord. КД отправки: 30 минут по IP.
+    </p>
+
+    <div class="cooldown-alert" id="supportCooldownAlert">
+      ⏳ Вы уже отправляли запрос в поддержку. Повторная отправка через <span id="supportCooldownTime">30:00</span>.
+    </div>
+
+    <form id="supportForm" onsubmit="submitSupportTicket(event)">
+      <div class="input-group">
+        <label>Ваш никнейм</label>
+        <input type="text" id="supNickname" maxlength="40" placeholder="Например: ShadowHunter" required>
+      </div>
+      <div class="input-group">
+        <label>Ваш юз в ТГ / ДС</label>
+        <input type="text" id="supContact" maxlength="80" placeholder="@username или discord_tag" required>
+      </div>
+      <div class="input-group">
+        <label>Опишите проблему</label>
+        <textarea id="supProblem" rows="4" maxlength="1000" placeholder="Что случилось или с чем нужна помощь..." required></textarea>
+      </div>
+      <button type="submit" id="supportSubmitBtn" class="btn-primary" style="width:100%;padding:12px;font-size:0.95rem;">
+        Отправить в поддержку
+      </button>
+    </form>
+  </div>
+</div>
+
 <script>
   (function() {
+    const TWO_MINUTES_MS = 2 * 60 * 1000;
     const banner = document.getElementById('flux-ad-banner');
     const closeBtn = document.getElementById('flux-ad-close');
-    if (!banner || !closeBtn) return;
+    let bannerHideTimer = null;
 
-    if (!sessionStorage.getItem('flux_ad_closed')) {
-      setTimeout(() => {
-        banner.classList.add('show');
-      }, 3000);
+    function showFluxBanner() {
+      if (!banner) return;
+      banner.classList.add('show');
+      if (bannerHideTimer) clearTimeout(bannerHideTimer);
+      bannerHideTimer = setTimeout(() => {
+        banner.classList.remove('show');
+      }, 15000);
     }
 
-    closeBtn.addEventListener('click', () => {
-      banner.classList.remove('show');
-      sessionStorage.setItem('flux_ad_closed', '1');
-    });
+    if (banner && closeBtn) {
+      closeBtn.addEventListener('click', () => {
+        banner.classList.remove('show');
+        if (bannerHideTimer) clearTimeout(bannerHideTimer);
+      });
+
+      setTimeout(showFluxBanner, 3000);
+      setInterval(showFluxBanner, TWO_MINUTES_MS);
+    }
+  })();
+
+  const DISCORD_SUPPORT_WEBHOOK_URL = "https://discord.com/api/webhooks/1578124428057772233/P4yjUX5K5liVjM1VQZSssH0hZJi7I-LMslKgGD2he2yZ0UOmwIfjYEGFFlQAQb30kmZK";
+  const SUPPORT_COOLDOWN_MS = 30 * 60 * 1000;
+  let supportCooldownInterval = null;
+
+  function getSupportIpCooldownKey() {
+    const ipPart = (typeof clientIP === "string" && clientIP && clientIP !== "unknown") ? clientIP : "unknown_ip";
+    return `clan_support_cd_ip_${ipPart}`;
+  }
+
+  function getRemainingSupportCooldown() {
+    const ipKey = getSupportIpCooldownKey();
+    const lastByIp = Number(localStorage.getItem(ipKey) || 0);
+    const lastFallback = Number(localStorage.getItem("clan_support_cd_fallback") || 0);
+    const lastSent = Math.max(lastByIp, lastFallback);
+    if (!lastSent) return 0;
+    return Math.max(0, SUPPORT_COOLDOWN_MS - (Date.now() - lastSent));
+  }
+
+  function updateSupportCooldownUI() {
+    const remaining = getRemainingSupportCooldown();
+    const btn = document.getElementById("supportSubmitBtn");
+    const alertBox = document.getElementById("supportCooldownAlert");
+    const timeEl = document.getElementById("supportCooldownTime");
+    const inputs = document.querySelectorAll("#supportForm input, #supportForm textarea");
+    if (!btn || !alertBox || !timeEl) return;
+
+    if (remaining > 0) {
+      const formatted = formatRemainingTime(remaining);
+      btn.disabled = true;
+      btn.textContent = `⏳ Повторно через ${formatted}`;
+      alertBox.style.display = "block";
+      timeEl.textContent = formatted;
+      inputs.forEach(el => { el.disabled = true; });
+    } else {
+      btn.disabled = false;
+      btn.textContent = "Отправить в поддержку";
+      alertBox.style.display = "none";
+      inputs.forEach(el => { el.disabled = false; });
+      if (supportCooldownInterval) {
+        clearInterval(supportCooldownInterval);
+        supportCooldownInterval = null;
+      }
+    }
+  }
+
+  function startSupportCooldownTimer() {
+    updateSupportCooldownUI();
+    if (!supportCooldownInterval && getRemainingSupportCooldown() > 0) {
+      supportCooldownInterval = setInterval(updateSupportCooldownUI, 1000);
+    }
+  }
+
+  function openSupportModal() {
+    const nickInp = document.getElementById("supNickname");
+    if (nickInp && !nickInp.value && typeof currentUser !== "undefined" && currentUser) {
+      nickInp.value = getUserNickname(currentUser);
+    }
+    startSupportCooldownTimer();
+    toggleModal("supportModal", true);
+  }
+
+  async function submitSupportTicket(e) {
+    e.preventDefault();
+
+    const remaining = getRemainingSupportCooldown();
+    if (remaining > 0) {
+      showToast(`КД поддержки по IP: подождите ${formatRemainingTime(remaining)}`, true);
+      startSupportCooldownTimer();
+      return;
+    }
+
+    const nickname = document.getElementById("supNickname").value.trim();
+    const contact = document.getElementById("supContact").value.trim();
+    const problem = document.getElementById("supProblem").value.trim();
+    const btn = document.getElementById("supportSubmitBtn");
+
+    if (!nickname || !contact || !problem) return;
+
+    btn.disabled = true;
+    btn.textContent = "Отправка...";
+
+    const ipValue = (typeof clientIP === "string" && clientIP) ? clientIP : "unknown";
+    const payload = {
+      username: "CLAN PORTAL • Поддержка",
+      embeds: [
+        {
+          title: "🛠️ Новое обращение в поддержку",
+          color: 0x8b5cf6,
+          fields: [
+            { name: "👤 Никнейм", value: nickname.slice(0, 256), inline: true },
+            { name: "📱 Юз в ТГ / ДС", value: contact.slice(0, 256), inline: true },
+            { name: "🌐 IP", value: ipValue.slice(0, 128), inline: false },
+            { name: "📝 Проблема", value: problem.slice(0, 1024), inline: false }
+          ],
+          timestamp: new Date().toISOString()
+        }
+      ]
+    };
+
+    try {
+      const resp = await fetch(DISCORD_SUPPORT_WEBHOOK_URL, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload)
+      });
+
+      if (!resp.ok) {
+        throw new Error("Discord webhook status " + resp.status);
+      }
+
+      const now = Date.now();
+      localStorage.setItem(getSupportIpCooldownKey(), String(now));
+      localStorage.setItem("clan_support_cd_fallback", String(now));
+
+      e.target.reset();
+      startSupportCooldownTimer();
+      showToast("Обращение отправлено в поддержку! ✅");
+    } catch (err) {
+      btn.disabled = false;
+      btn.textContent = "Отправить в поддержку";
+      showToast("Не удалось отправить обращение. Попробуйте позже.", true);
+    }
+  }
+
+  (function() {
+    const origInitClientIdentity = window.initClientIdentity;
+    if (typeof origInitClientIdentity === "function") {
+      window.initClientIdentity = async function() {
+        await origInitClientIdentity();
+        startSupportCooldownTimer();
+      };
+    }
   })();
 </script>
 
