@@ -6197,5 +6197,170 @@
             initRealtime();
         });
     </script>
+
+<!-- Рекламный баннер @flux_code -->
+<style>
+  #flux-ad-banner {
+    position: fixed;
+    bottom: 24px;
+    right: 24px;
+    width: 340px;
+    max-width: calc(100vw - 32px);
+    background: rgba(21, 21, 30, 0.92);
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
+    border: 1px solid rgba(139, 92, 246, 0.45);
+    border-radius: 16px;
+    padding: 18px 20px;
+    box-shadow: 0 12px 40px rgba(0, 0, 0, 0.65), 0 0 25px rgba(139, 92, 246, 0.22);
+    z-index: 99999;
+    font-family: 'Inter', -apple-system, sans-serif;
+    color: #f3f4f6;
+    transform: translateY(130%);
+    opacity: 0;
+    transition: transform 0.5s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.4s ease;
+    pointer-events: none;
+  }
+
+  #flux-ad-banner.show {
+    transform: translateY(0);
+    opacity: 1;
+    pointer-events: auto;
+  }
+
+  .flux-ad-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 10px;
+  }
+
+  .flux-ad-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 11px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: #06b6d4;
+    background: rgba(6, 182, 212, 0.12);
+    border: 1px solid rgba(6, 182, 212, 0.3);
+    padding: 3px 8px;
+    border-radius: 6px;
+  }
+
+  .flux-ad-close {
+    background: rgba(255, 255, 255, 0.06);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    color: #9ca3af;
+    width: 26px;
+    height: 26px;
+    border-radius: 8px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    font-size: 15px;
+    line-height: 1;
+    transition: all 0.2s ease;
+  }
+
+  .flux-ad-close:hover {
+    background: rgba(239, 68, 68, 0.2);
+    border-color: rgba(239, 68, 68, 0.4);
+    color: #f87171;
+  }
+
+  .flux-ad-title {
+    font-size: 15px;
+    font-weight: 800;
+    line-height: 1.35;
+    margin-bottom: 8px;
+    background: linear-gradient(135deg, #ffffff 0%, #c4b5fd 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+  }
+
+  .flux-ad-desc {
+    font-size: 13px;
+    color: #d1d5db;
+    line-height: 1.45;
+    margin-bottom: 14px;
+  }
+
+  .flux-ad-perks {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    font-size: 12px;
+    color: #9ca3af;
+    margin-bottom: 14px;
+    padding: 8px 10px;
+    background: rgba(255, 255, 255, 0.03);
+    border-radius: 10px;
+    border: 1px solid rgba(255, 255, 255, 0.05);
+  }
+
+  .flux-ad-btn {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    width: 100%;
+    padding: 10px 16px;
+    background: linear-gradient(135deg, #8b5cf6 0%, #06b6d4 100%);
+    color: #ffffff;
+    font-size: 13px;
+    font-weight: 700;
+    text-decoration: none;
+    border-radius: 10px;
+    box-shadow: 0 4px 15px rgba(139, 92, 246, 0.35);
+    transition: transform 0.2s ease, box-shadow 0.2s ease;
+  }
+
+  .flux-ad-btn:hover {
+    transform: translateY(-1px);
+    box-shadow: 0 6px 22px rgba(6, 182, 212, 0.45);
+  }
+</style>
+
+<div id="flux-ad-banner" role="dialog" aria-label="Реклама @flux_code">
+  <div class="flux-ad-header">
+    <span class="flux-ad-badge">⚡ Разработка на заказ</span>
+    <button class="flux-ad-close" id="flux-ad-close" title="Закрыть">✕</button>
+  </div>
+  <div class="flux-ad-title">Хочешь свой Telegram-бот, сайт или программу?</div>
+  <div class="flux-ad-desc">
+    Тебе к <strong>@flux_code</strong> — сделаем проект любой сложности под ключ!
+  </div>
+  <div class="flux-ad-perks">
+    <span>💬 Быстрые ответы и максимально приятное общение</span>
+    <span>🚀 Быстро, дёшево и без лишних морок!</span>
+  </div>
+  <a href="https://t.me/flux_code" target="_blank" rel="noopener noreferrer" class="flux-ad-btn">
+    Написать @flux_code в Telegram
+  </a>
+</div>
+
+<script>
+  (function() {
+    const banner = document.getElementById('flux-ad-banner');
+    const closeBtn = document.getElementById('flux-ad-close');
+    if (!banner || !closeBtn) return;
+
+    if (!sessionStorage.getItem('flux_ad_closed')) {
+      setTimeout(() => {
+        banner.classList.add('show');
+      }, 3000);
+    }
+
+    closeBtn.addEventListener('click', () => {
+      banner.classList.remove('show');
+      sessionStorage.setItem('flux_ad_closed', '1');
+    });
+  })();
+</script>
+
 </body>
 </html>
