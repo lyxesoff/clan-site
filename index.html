@@ -1755,6 +1755,69 @@
             .upgrader-layout { grid-template-columns: 1fr; }
         }
 
+
+        .clean-cases-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+            gap: 18px;
+            margin-top: 8px;
+        }
+
+        .clean-case-card {
+            background: rgba(17, 22, 36, 0.86);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 20px;
+            padding: 24px 18px;
+            text-align: center;
+            cursor: pointer;
+            transition: transform 0.25s ease, border-color 0.25s ease, box-shadow 0.25s ease;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .clean-case-card::before {
+            content: "";
+            position: absolute;
+            inset: 0;
+            background: radial-gradient(circle at top, rgba(56, 189, 248, 0.12), transparent 70%);
+            opacity: 0;
+            transition: opacity 0.25s ease;
+            pointer-events: none;
+        }
+
+        .clean-case-card:hover {
+            transform: translateY(-5px);
+            border-color: rgba(56, 189, 248, 0.55);
+            box-shadow: 0 14px 32px rgba(0, 0, 0, 0.45), 0 0 24px rgba(56, 189, 248, 0.18);
+        }
+
+        .clean-case-card:hover::before {
+            opacity: 1;
+        }
+
+        .clean-case-card.vip-case {
+            border-color: rgba(251, 191, 36, 0.42);
+        }
+
+        .clean-case-card.vip-case:hover {
+            border-color: #fbbf24;
+            box-shadow: 0 14px 34px rgba(0, 0, 0, 0.5), 0 0 28px rgba(251, 191, 36, 0.28);
+        }
+
+        .clean-case-icon {
+            font-size: 2.3rem;
+            margin-bottom: 12px;
+            display: inline-block;
+            filter: drop-shadow(0 6px 14px rgba(0, 0, 0, 0.45));
+        }
+
+        .clean-case-title {
+            font-size: 1.08rem;
+            font-weight: 800;
+            color: #f8fafc;
+            letter-spacing: 0.4px;
+        }
+
     </style>
 </head>
 <body ondragstart="return false;" ondrop="return false;">
@@ -1909,71 +1972,27 @@
             </div>
 
             <div id="shopCatalogView">
-            <div class="shop-section-block">
-                <div class="shop-section-heading">1. Кейсы</div>
-                <div class="cases-grid">
-                    <div class="case-card">
-                        <img class="case-photo" src="https://images.unsplash.com/photo-1542751371-adc38448a05e?auto=format&fit=crop&w=800&q=80" onerror="this.onerror=null;this.src=AWP_ASIIMOV_IMG;" alt="Обычный кейс">
-                        <div class="case-card-body">
-                            <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
-                                <h3 style="font-size:1.2rem;font-weight:900;">📦 Обычный кейс</h3>
-                                <span class="news-tag">100 WC</span>
-                            </div>
-                            <p style="color:var(--text-muted);font-size:0.86rem;margin-top:8px;line-height:1.45;">
-                                Валюта от 10 до 100 WC, скины CS:GO, клановые награды и редкий премиум-дроп.
-                            </p>
-                            <div class="case-drops-mini">
-                                <span class="drop-pill">100 WC — 20%</span>
-                                <span class="drop-pill">50 / 40 / 30 / 20 / 10 WC</span>
-                                <span class="drop-pill">🔫 Glock / USP / MP9 / P250 / Deagle / M4A4</span>
-                                <span class="drop-pill">🎁 Клановые призы (Ремнабор / Набор рейдера)</span>
-                                <span class="drop-pill gold-glow">✨ ПРЕМИУМ — 1.01%</span>
-                            </div>
-                            <button type="button" class="btn-primary" style="width:100%;padding:12px;" onclick="requestCaseSpinConfirm('common')">Крутить Обычный кейс (100 WC)</button>
-                        </div>
+                <div class="clean-cases-grid">
+                    <div class="clean-case-card" onclick="requestCaseSpinConfirm('common')">
+                        <div class="clean-case-icon">❄️</div>
+                        <div class="clean-case-title">Зимний кейс</div>
                     </div>
 
-                    <div class="case-card" style="border-color: rgba(250, 204, 21, 0.45);">
-                        <img class="case-photo" src="https://images.unsplash.com/photo-1511512578047-dfb367046420?auto=format&fit=crop&w=800&q=80" onerror="this.onerror=null;this.src=KARAMBIT_FADE_IMG;" alt="Босс кейс">
-                        <div class="case-card-body">
-                            <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
-                                <h3 style="font-size:1.2rem;font-weight:900;color:#fef08a;">👑 Босс кейс</h3>
-                                <span class="role-tag role-tag-premium" style="font-size:0.8rem;padding:4px 10px;">350 WC</span>
-                            </div>
-                            <p style="color:var(--text-muted);font-size:0.86rem;margin-top:8px;line-height:1.45;">
-                                Топовые скины и ножи CS:GO, редкие призы клана и крупные пачки WC.
-                            </p>
-                            <div class="case-drops-mini">
-                                <span class="drop-pill">🔫 AK-47 / AWP / M4A1-S / Deagle Blaze</span>
-                                <span class="drop-pill">🔪 Karambit Fade / Butterfly Doppler / M9 Lore / Перчатки</span>
-                                <span class="drop-pill">🏆 Трофей Босса / Золотой Слиток / VIP-пропуск</span>
-                                <span class="drop-pill">🪙 150 – 500 WC</span>
-                                <span class="drop-pill gold-glow">✨ ПРЕМИУМ — 1.01%</span>
-                            </div>
-                            <button type="button" class="btn-primary" style="width:100%;padding:12px;" onclick="requestCaseSpinConfirm('boss')">Крутить Босс кейс (350 WC)</button>
-                        </div>
+                    <div class="clean-case-card" onclick="requestCaseSpinConfirm('common')">
+                        <div class="clean-case-icon">📦</div>
+                        <div class="clean-case-title">Обычный кейс</div>
                     </div>
-                </div>
-            </div>
 
-            <div class="shop-section-block">
-                <div class="shop-section-heading">2. Услуги</div>
-                <div class="services-grid">
-                    <div class="service-card">
-                        <img src="https://images.unsplash.com/photo-1550745165-9bc0b252726f?auto=format&fit=crop&w=800&q=80" onerror="this.onerror=null;this.src=PREMIUM_IMG_URL;" alt="Премиум статус">
-                        <div class="case-card-body">
-                            <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
-                                <h3 style="font-size:1.15rem;font-weight:900;color:#fef08a;">👑 Премиум</h3>
-                                <span class="role-tag role-tag-premium" style="font-size:0.8rem;padding:4px 10px;">1250 WC</span>
-                            </div>
-                            <p style="color:var(--text-muted);font-size:0.86rem;margin-top:8px;line-height:1.45;">
-                                Приписка <strong style="color:#fef08a;">ПРЕМИУМ</strong> в профиле, чатах и списках игроков.
-                            </p>
-                            <button type="button" class="btn-primary" style="width:100%;padding:12px;margin-top:12px;" onclick="buyPremiumService()">Купить Премиум за 1250 WC</button>
-                        </div>
+                    <div class="clean-case-card" onclick="requestCaseSpinConfirm('boss')">
+                        <div class="clean-case-icon">⚔️</div>
+                        <div class="clean-case-title">Рейдовый кейс</div>
+                    </div>
+
+                    <div class="clean-case-card vip-case" onclick="requestCaseSpinConfirm('boss')">
+                        <div class="clean-case-icon">👑</div>
+                        <div class="clean-case-title">Босс кейс</div>
                     </div>
                 </div>
-            </div>
             </div>
         </section>
 
