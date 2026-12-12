@@ -1889,15 +1889,17 @@
         </div>
       </div>
 
-      
-      <!-- 7. ПОДКЛЮЧЕНИЕ SUPABASE (ОНЛАЙН БАЗА, ПОЧТА И КД 1 ЧАС) -->
+      <!-- 7. ПОДКЛЮЧЕНИЕ SUPABASE + СБРОС КД РЕГИСТРАЦИИ -->
       <div class="admin-card" style="margin-bottom: 20px; border-color: rgba(0, 230, 118, 0.45);">
         <div style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px; margin-bottom: 10px;">
-          <h3 style="margin-bottom: 0;">⚡ Подключение Supabase (Общий онлайн, почта и антиспам)</h3>
-          <button type="button" class="action-btn" style="padding: 6px 12px; font-size: 11px;" onclick="testAndSyncSupabase(true)">🔄 Синхронизировать сейчас</button>
+          <h3 style="margin-bottom: 0;">⚡ Подключение Supabase и управление КД регистрации</h3>
+          <div style="display:flex; gap:8px; flex-wrap:wrap;">
+            <button type="button" class="action-btn danger-btn" style="padding: 6px 12px; font-size: 11px;" onclick="adminResetAllRegistrationCooldowns()">🔄 Сбросить КД регистрации всем сейчас</button>
+            <button type="button" class="action-btn" style="padding: 6px 12px; font-size: 11px;" onclick="testAndSyncSupabase(true)">🔄 Синхронизировать сейчас</button>
+          </div>
         </div>
         <p style="font-size: 11.5px; color: var(--text-muted); margin-bottom: 12px; line-height: 1.45;">
-          Вставь полный <strong>Publishable key</strong> (<code>sb_publishable_...</code>) из раздела API Keys в Supabase — он сохранится в браузере и включит общую базу игроков, промокодов, проверку дублей ника/почты и КД 1 час.
+          Вставь полный <strong>Publishable key</strong> (<code>sb_publishable_...</code>) из раздела API Keys в Supabase — он сохранится в браузере и включит общую базу игроков, промокодов, проверку дублей ника/почты и КД 1 час. Кнопка сброса мгновенно обнуляет КД всем игрокам.
         </p>
         <div class="admin-grid" style="grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 10px; margin-bottom: 10px;">
           <div class="form-group" style="margin-bottom:0;">
@@ -1984,9 +1986,26 @@
           <div class="admin-list" id="adminPromoList"></div>
         </div>
 
+        <!-- 5. БАН / РАЗБАН ИГРОКОВ ПО НИКУ НА САЙТЕ -->
+        <div class="admin-card">
+          <h3>🔨 Бан игроков на сайте по нику</h3>
+          <div class="form-group">
+            <label>Ник нарушителя</label>
+            <input type="text" id="banTargetNick" class="form-input" placeholder="Введи ник для бана...">
+          </div>
+          <div class="form-group">
+            <label>Причина бана</label>
+            <input type="text" id="banReason" class="form-input" placeholder="Например: Нарушение правил клана" value="Нарушение правил сервера">
+          </div>
+          <button type="button" class="action-btn danger-btn" style="width: 100%;" onclick="adminBanUser()">Забанить ник на сайте</button>
+
+          <div style="margin-top: 14px; font-size: 11.5px; font-weight: 800; color: var(--text-muted);">Забаненные игроки:</div>
+          <div class="admin-list" id="adminBannedList"></div>
+        </div>
+      </div>
 
       <!-- 6. Текстовый файл промокодов на GitHub (promos.txt) -->
-      <div class="admin-card" style="margin-bottom: 20px; border-color: rgba(0, 176, 255, 0.35);">
+      <div class="admin-card" style="margin-bottom: 0; border-color: rgba(0, 176, 255, 0.35);">
         <div style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px; margin-bottom: 10px;">
           <h3 style="margin-bottom: 0;">📄 Текстовый файл промокодов на GitHub (promos.txt)</h3>
           <div style="display: flex; gap: 8px; flex-wrap: wrap;">
@@ -2037,24 +2056,6 @@
         <div style="display: flex; gap: 8px; flex-wrap: wrap; align-items: center; justify-content: space-between;">
           <button type="button" class="action-btn" style="padding: 8px 14px; font-size: 11px;" onclick="applyPromosTxtFromEditor(true)">✅ Применить текст в промокоды</button>
           <span id="ghSyncStatusText" style="font-size: 11px; color: var(--text-muted);">Статус: локально готово</span>
-        </div>
-      </div>
-
-        <!-- 5. БАН / РАЗБАН ИГРОКОВ ПО НИКУ НА САЙТЕ -->
-        <div class="admin-card">
-          <h3>🔨 Бан игроков на сайте по нику</h3>
-          <div class="form-group">
-            <label>Ник нарушителя</label>
-            <input type="text" id="banTargetNick" class="form-input" placeholder="Введи ник для бана...">
-          </div>
-          <div class="form-group">
-            <label>Причина бана</label>
-            <input type="text" id="banReason" class="form-input" placeholder="Например: Нарушение правил клана" value="Нарушение правил сервера">
-          </div>
-          <button type="button" class="action-btn danger-btn" style="width: 100%;" onclick="adminBanUser()">Забанить ник на сайте</button>
-
-          <div style="margin-top: 14px; font-size: 11.5px; font-weight: 800; color: var(--text-muted);">Забаненные игроки:</div>
-          <div class="admin-list" id="adminBannedList"></div>
         </div>
       </div>
     </div>
@@ -2257,7 +2258,7 @@
     return 50;
   }
 
-  // --- ИНИЦИАЛИЗАЦИЯ БАЗОВЫХ ДАННЫХ (СТАРТОВЫЙ ПРОМОКОД И РЕАЛИСТИЧНЫЕ ИГРОКИ СЕРВЕРА) ---
+  // --- ИНИЦИАЛИЗАЦИЯ БАЗОВЫХ ДАННЫХ ---
   function ensureStarterData() {
     let promos = {};
     try {
@@ -2472,6 +2473,7 @@
 
   function openAuthModal(mode = 'register') {
     switchAuthMode(mode);
+    updateCooldownBannerInModal();
     document.getElementById('authModal').classList.add('open');
   }
 
@@ -2981,6 +2983,7 @@
     const newBal = Math.max(0, oldBal + amount);
     found.users[found.key].balance = newBal;
     saveUsers(found.users);
+    upsertPlayerToSupabase(found.users[found.key]);
 
     updateUI();
     showToast(`💰 Баланс игрока ${found.user.nick}: ${oldBal} → ${newBal} WC (${amount > 0 ? '+' + amount : amount} WC)!`);
@@ -3029,6 +3032,7 @@
         });
       }
       saveUsers(found.users);
+      upsertPlayerToSupabase(targetUser);
       updateUI();
       showToast(`👑 Игроку ${targetUser.nick} успешно выдан статус [PREMIUM]!`);
     } else {
@@ -3036,6 +3040,7 @@
       targetUser.showPremiumPrefix = false;
       targetUser.inventory = normalizeInventoryList(targetUser.inventory).filter(it => !it.isSubscription);
       saveUsers(found.users);
+      upsertPlayerToSupabase(targetUser);
       updateUI();
       showToast(`🗑️ Статус [PREMIUM] снят с игрока ${targetUser.nick}.`);
     }
@@ -4041,13 +4046,62 @@
   }
   animateParticles();
 
-  // --- РЕАЛЬНАЯ ИНТЕГРАЦИЯ SUPABASE (БАЗА ИГРОКОВ, ПРОМОКОДЫ, ПОДТВЕРЖДЕНИЕ ПОЧТЫ, КД 1 ЧАС) ---
+  // --- РЕАЛЬНАЯ ИНТЕГРАЦИЯ SUPABASE (БАЗА ИГРОКОВ, ПРОМОКОДЫ, ПОДТВЕРЖДЕНИЕ ПОЧТЫ, КД 1 ЧАС + СБРОС КД) ---
   const DEFAULT_SB_URL = 'https://snwwwvxdspzjgvdqtmql.supabase.co';
-  const DEFAULT_SB_PUBLISHABLE_KEY = ''; // Вставь полный sb_publishable_... сюда или через Админ панель в браузере
+  const DEFAULT_SB_PUBLISHABLE_KEY = '';
   const REG_COOLDOWN_MS = 60 * 60 * 1000; // 1 час (3 600 000 мс)
+  // Глобальный сброс КД для всех пользователей на текущую версию (2026-12-12 23:09)
+  const GLOBAL_CD_RESET_EPOCH = 1797110000000;
 
   let sbClient = null;
   let sbClientKey = '';
+
+  function getGlobalCooldownResetAt() {
+    const localReset = Number(safeGetItem('mywolfclan_cd_reset_at') || 0);
+    return Math.max(GLOBAL_CD_RESET_EPOCH, localReset);
+  }
+
+  function applyGlobalCooldownResetCheck() {
+    const resetAt = getGlobalCooldownResetAt();
+    const browserLast = Number(safeGetItem('mywolfclan_last_reg_ts') || 0);
+    if (browserLast > 0 && browserLast < resetAt) {
+      safeRemoveItem('mywolfclan_last_reg_ts');
+    }
+    try {
+      const map = JSON.parse(safeGetItem('mywolfclan_reg_cd_map') || '{}');
+      let changed = false;
+      for (const k of Object.keys(map)) {
+        if (Number(map[k]) < resetAt) {
+          delete map[k];
+          changed = true;
+        }
+      }
+      if (changed) {
+        safeSetItem('mywolfclan_reg_cd_map', JSON.stringify(map));
+      }
+    } catch (e) {}
+  }
+
+  async function adminResetAllRegistrationCooldowns() {
+    const now = Date.now();
+    safeSetItem('mywolfclan_cd_reset_at', String(now));
+    safeRemoveItem('mywolfclan_last_reg_ts');
+    safeRemoveItem('mywolfclan_reg_cd_map');
+    updateCooldownBannerInModal();
+
+    const client = getSbClient();
+    if (client) {
+      try {
+        await client
+          .from('players')
+          .update({ last_reg_at: null })
+          .not('last_reg_at', 'is', null);
+      } catch (e) {
+        console.warn('Supabase reset cooldowns error:', e);
+      }
+    }
+    showToast('✅ КД на регистрацию сброшено для всех игроков прямо сейчас!');
+  }
 
   function getSupabaseConfig() {
     try {
@@ -4240,12 +4294,14 @@
   }
 
   function getRegistrationCooldownRemainingMs(emailLower) {
+    applyGlobalCooldownResetCheck();
     const now = Date.now();
+    const resetAt = getGlobalCooldownResetAt();
     let maxRemaining = 0;
 
     try {
       const browserLast = Number(safeGetItem('mywolfclan_last_reg_ts') || 0);
-      if (browserLast > 0 && now - browserLast < REG_COOLDOWN_MS) {
+      if (browserLast >= resetAt && now - browserLast < REG_COOLDOWN_MS) {
         maxRemaining = Math.max(maxRemaining, REG_COOLDOWN_MS - (now - browserLast));
       }
     } catch (e) {}
@@ -4253,9 +4309,9 @@
     try {
       const map = JSON.parse(safeGetItem('mywolfclan_reg_cd_map') || '{}');
       if (emailLower && map[emailLower]) {
-        const diff = now - Number(map[emailLower]);
-        if (diff < REG_COOLDOWN_MS) {
-          maxRemaining = Math.max(maxRemaining, REG_COOLDOWN_MS - diff);
+        const ts = Number(map[emailLower]);
+        if (ts >= resetAt && now - ts < REG_COOLDOWN_MS) {
+          maxRemaining = Math.max(maxRemaining, REG_COOLDOWN_MS - (now - ts));
         }
       }
     } catch (e) {}
@@ -4486,6 +4542,8 @@
     }
   });
 
+  // Сразу сбрасываем старые КД при загрузке обновлённой версии сайта
+  applyGlobalCooldownResetCheck();
   setInterval(updateCooldownBannerInModal, 1000);
   testAndSyncSupabase(false);
 
