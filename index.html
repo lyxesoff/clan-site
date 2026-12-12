@@ -1133,6 +1133,51 @@
     color: #fff;
   }
 
+
+  .inv-card.withdrawn {
+    position: relative;
+    border-left-color: #00e5ff !important;
+    border-color: rgba(0, 229, 255, 0.35);
+    opacity: 0.92;
+  }
+
+  .inv-withdrawn-stamp {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%) rotate(-8deg);
+    background: rgba(10, 14, 22, 0.92);
+    border: 2px solid #00e5ff;
+    color: #00e5ff;
+    font-size: 13px;
+    font-weight: 900;
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+    padding: 6px 14px;
+    border-radius: 8px;
+    box-shadow: 0 0 22px rgba(0, 229, 255, 0.45);
+    z-index: 6;
+    pointer-events: none;
+    white-space: nowrap;
+  }
+
+  .inv-btn-withdraw {
+    background: rgba(0, 176, 255, 0.16);
+    border: 1px solid rgba(0, 176, 255, 0.48);
+    color: #40c4ff;
+    border-radius: 8px;
+    padding: 7px 10px;
+    font-size: 11px;
+    font-weight: 800;
+    cursor: pointer;
+    transition: 0.15s;
+  }
+
+  .inv-btn-withdraw:hover {
+    background: #00b0ff;
+    color: #051018;
+  }
+
   .toggle-prefix-btn {
     background: rgba(255, 215, 64, 0.15);
     border: 1px solid #ffd740;
@@ -2059,6 +2104,17 @@
         </div>
       </div>
 
+      <div class="promo-box" id="profilePromoBox">
+        <div>
+          <div style="font-size: 14px; font-weight: 900; color: var(--accent);">🎟️ Ввести промокод</div>
+          <div style="font-size: 12px; color: var(--text-muted); margin-top: 2px;">Активируй промокод и получи WolfCoins (WC) на свой баланс</div>
+        </div>
+        <div class="promo-input-row">
+          <input type="text" id="promoCodeInput" class="form-input" placeholder="Введите промокод..." autocomplete="off">
+          <button type="button" class="action-btn" onclick="redeemPromoCode()">Активировать</button>
+        </div>
+      </div>
+
       <div class="sub-manage-card" id="premiumManageCard" style="display: none;">
         <div>
           <div style="font-size: 14px; font-weight: 900; color: #ffd740;">👑 ПОДПИСКА [PREMIUM] АКТИВНА</div>
@@ -2218,6 +2274,29 @@
     </div>
   </section>
 </main>
+
+<!-- МОДАЛЬНОЕ ОКНО ПОДТВЕРЖДЕНИЯ ВЫВОДА ПРЕДМЕТА -->
+<div class="modal-overlay" id="withdrawProofModal">
+  <div class="auth-modal" style="max-width: 440px; border: 1px solid rgba(0, 229, 255, 0.5); text-align: center;">
+    <button class="close-modal" onclick="closeWithdrawProofModal()">✕</button>
+    <div style="font-size: 36px; margin-bottom: 8px;">📸</div>
+    <h3 style="font-size: 18px; font-weight: 900; text-transform: uppercase; color: #00e5ff; margin-bottom: 8px;">
+      Предмет отмечен как «Выведено»
+    </h3>
+    <div id="withdrawProofItemName" style="font-size: 13px; font-weight: 800; color: #ffd740; background: rgba(255,255,255,0.04); border: 1px solid var(--border); border-radius: 10px; padding: 8px 12px; margin-bottom: 12px;"></div>
+    <p style="font-size: 13px; color: #e8eaed; line-height: 1.55; margin-bottom: 18px;">
+      Скиньте скриншот с доказательством техподдержке <strong style="color: var(--accent);">@bosrut</strong> тг
+    </p>
+    <div style="display: flex; gap: 10px; justify-content: center; flex-wrap: wrap;">
+      <a href="https://t.me/bosrut" target="_blank" rel="noopener noreferrer" class="action-btn" style="flex: 1; min-width: 170px;">
+        ✈️ Открыть @bosrut в ТГ
+      </a>
+      <button type="button" class="action-btn danger-btn" style="padding: 10px 16px;" onclick="closeWithdrawProofModal()">
+        Закрыть
+      </button>
+    </div>
+  </div>
+</div>
 
 <!-- МОДАЛЬНОЕ ОКНО ОНЛАЙН-ТРЕЙДА (из сайт.txt) -->
 <div class="modal-overlay" id="tradeModal">
@@ -2608,7 +2687,8 @@
           type: entry.type || 'Награда',
           sellPrice: typeof entry.sellPrice === 'number' ? entry.sellPrice : estimateSellPrice(entry.name),
           color: entry.color || '#00e676',
-          isSubscription: Boolean(entry.isSubscription || entry.name.includes('Статус [PREMIUM]') || entry.name.includes('Подписка [PREMIUM]'))
+          isSubscription: Boolean(entry.isSubscription || entry.name.includes('Статус [PREMIUM]') || entry.name.includes('Подписка [PREMIUM]')),
+          withdrawn: Boolean(entry.withdrawn)
         };
       }
       const str = String(entry || '');
@@ -4186,6 +4266,14 @@
     return `${adminTag}${prefix}<span style="color:${color}">${user.nick}</span>`;
   }
 
+  function isItemWithdrawable(item) {
+    if (!item || isCoinEntry(item)) return false;
+    const n = String(item.name || '').toLowerCase();
+    const t = String(item.type || '').toLowerCase();
+    if (t === 'коины' || n.includes('коинов (wc)') || /^💰\s*\d+\s*(wc|коин)/i.test(n.trim())) return false;
+    return true;
+  }
+
   function addInventoryItem(userObj, itemObj) {
     if (isCoinEntry(itemObj)) {
       const addWc = Number(itemObj.coinsAmount) || 0;
@@ -4199,8 +4287,44 @@
       type: itemObj.type || 'Награда',
       sellPrice: typeof itemObj.sellPrice === 'number' ? itemObj.sellPrice : 0,
       color: itemObj.color || '#00e676',
-      isSubscription: Boolean(itemObj.isSubscription)
+      isSubscription: Boolean(itemObj.isSubscription),
+      withdrawn: false
     });
+  }
+
+  function openWithdrawProofModal(itemName) {
+    const label = document.getElementById('withdrawProofItemName');
+    if (label) label.textContent = itemName || 'Предмет';
+    const modal = document.getElementById('withdrawProofModal');
+    if (modal) modal.classList.add('open');
+  }
+
+  function closeWithdrawProofModal() {
+    const modal = document.getElementById('withdrawProofModal');
+    if (modal) modal.classList.remove('open');
+  }
+
+  function withdrawInventoryItem(itemId) {
+    const user = getCurrentUser();
+    if (!user) return;
+    const item = (user.inventory || []).find(it => it.id === itemId);
+    if (!item) return;
+    if (!isItemWithdrawable(item)) {
+      showToast('Коины нельзя вывести этим способом!');
+      return;
+    }
+    if (item.withdrawn) {
+      openWithdrawProofModal(item.name);
+      return;
+    }
+    modifyUserData(u => {
+      const target = (u.inventory || []).find(it => it.id === itemId);
+      if (target) {
+        target.withdrawn = true;
+      }
+    });
+    openWithdrawProofModal(item.name);
+    showToast(`📤 «${item.name}» — Выведено!`);
   }
 
   function sellInventoryItem(itemId) {
@@ -4407,20 +4531,29 @@
 
       if (items.length > 0) {
         invBox.innerHTML = items.map(item => {
-          const canSell = !item.isSubscription && item.sellPrice > 0;
-          const borderCol = item.isSubscription ? '#ffd740' : (item.color || '#00e676');
+          const canSell = !item.withdrawn && !item.isSubscription && item.sellPrice > 0;
+          const canWithdraw = !item.withdrawn && isItemWithdrawable(item);
+          const borderCol = item.withdrawn ? '#00e5ff' : (item.isSubscription ? '#ffd740' : (item.color || '#00e676'));
           return `
-            <div class="inv-card" style="border-left-color: ${borderCol};">
+            <div class="inv-card ${item.withdrawn ? 'withdrawn' : ''}" style="border-left-color: ${borderCol};">
+              ${item.withdrawn ? `<div class="inv-withdrawn-stamp">Выведено</div>` : ''}
               <div class="inv-card-top">
-                <div class="inv-card-title">${item.name}</div>
-                <span class="inv-card-type">${item.isSubscription ? 'Подписка' : item.type}</span>
+                <div class="inv-card-title">${escapeHtml(item.name)}</div>
+                <span class="inv-card-type">${item.withdrawn ? 'Выведено' : (item.isSubscription ? 'Подписка' : escapeHtml(item.type))}</span>
               </div>
               <div class="inv-card-actions">
                 ${canSell
                   ? `<button class="inv-btn-sell" onclick="sellInventoryItem('${item.id}')">💰 Продать +${item.sellPrice} WC</button>`
-                  : `<span style="font-size:10.5px; color:#ffd740; font-weight:700; align-self:center; flex:1;">Только убрать</span>`
+                  : ''
                 }
-                <button class="inv-btn-remove" onclick="removeInventoryItem('${item.id}')">🗑️ Убрать</button>
+                ${canWithdraw
+                  ? `<button class="inv-btn-withdraw" onclick="withdrawInventoryItem('${item.id}')">📤 Вывести</button>`
+                  : ''
+                }
+                ${item.withdrawn
+                  ? `<button class="inv-btn-withdraw" style="flex:1;" onclick="openWithdrawProofModal('${escapeHtml(item.name).replace(/'/g, "\'")}')">📸 Инфо о выводе (@bosrut)</button>`
+                  : `<button class="inv-btn-remove" onclick="removeInventoryItem('${item.id}')">🗑️ Убрать</button>`
+                }
               </div>
             </div>
           `;
