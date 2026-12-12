@@ -379,7 +379,6 @@
     font-size: 15px;
   }
 
-  /* БЛОК ПУБЛИЧНЫХ ПРОМОКОДОВ И ИГРОКОВ НА ГЛАВНОЙ */
   .home-community-wrap {
     margin-top: 24px;
     width: 100%;
@@ -1149,7 +1148,6 @@
     background: rgba(255, 215, 64, 0.25);
   }
 
-  /* АДМИН ПАНЕЛЬ */
   .admin-grid {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(290px, 1fr));
@@ -1275,7 +1273,6 @@
     cursor: pointer;
   }
 
-  /* МОДАЛЬНЫЕ ОКНА */
   .modal-overlay {
     position: fixed;
     inset: 0;
@@ -1647,7 +1644,6 @@
       </div>
     </div>
 
-    <!-- БЛОК ПУБЛИЧНЫХ ПРОМОКОДОВ И ЖИВЫХ ИГРОКОВ НА ГЛАВНОЙ -->
     <div class="home-community-wrap">
       <div class="public-promo-banner" id="publicPromosHomeBanner"></div>
 
@@ -1816,7 +1812,6 @@
         </div>
       </div>
 
-      <!-- УПРАВЛЕНИЕ ПОДПИСКОЙ PREMIUM В ПРОФИЛЕ -->
       <div class="sub-manage-card" id="premiumManageCard" style="display: none;">
         <div>
           <div style="font-size: 14px; font-weight: 900; color: #ffd740;">👑 ПОДПИСКА [PREMIUM] АКТИВНА</div>
@@ -1830,7 +1825,6 @@
         </div>
       </div>
 
-      <!-- БЛОК ВВОДА ПРОМОКОДА В ПРОФИЛЕ -->
       <div class="promo-box">
         <div>
           <div style="font-size: 14px; font-weight: 800; color: var(--accent);">🎟️ ВВЕСТИ ПРОМОКОД</div>
@@ -1843,7 +1837,6 @@
         </div>
       </div>
 
-      <!-- ИНВЕНТАРЬ В ПРОФИЛЕ -->
       <div class="inv-header-bar">
         <div>
           <h3 style="font-size: 16px; font-weight: 800;">🎒 Инвентарь наград и покупок (<span id="invCountSpan">0</span>)</h3>
@@ -1866,7 +1859,6 @@
         <span style="font-size: 12px; color: #ff8a80; font-weight: 700;">Права администратора активны</span>
       </div>
 
-      <!-- 1. ПОЛНЫЙ СПИСОК ВСЕХ ЗАРЕГИСТРИРОВАННЫХ ЛЮДЕЙ НА САЙТЕ -->
       <div class="admin-card" style="margin-bottom: 20px; border-color: rgba(0, 230, 118, 0.3);">
         <div style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px;">
           <h3 style="margin-bottom: 0;">👥 Все зарегистрированные игроки на сайте (<span id="adminTotalUsersCount" style="color: var(--accent);">0</span>)</h3>
@@ -1889,17 +1881,13 @@
         </div>
       </div>
 
-      <!-- 7. ПОДКЛЮЧЕНИЕ SUPABASE + СБРОС КД РЕГИСТРАЦИИ -->
       <div class="admin-card" style="margin-bottom: 20px; border-color: rgba(0, 230, 118, 0.45);">
         <div style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px; margin-bottom: 10px;">
-          <h3 style="margin-bottom: 0;">⚡ Подключение Supabase и управление КД регистрации</h3>
-          <div style="display:flex; gap:8px; flex-wrap:wrap;">
-            <button type="button" class="action-btn danger-btn" style="padding: 6px 12px; font-size: 11px;" onclick="adminResetAllRegistrationCooldowns()">🔄 Сбросить КД регистрации всем сейчас</button>
-            <button type="button" class="action-btn" style="padding: 6px 12px; font-size: 11px;" onclick="testAndSyncSupabase(true)">🔄 Синхронизировать сейчас</button>
-          </div>
+          <h3 style="margin-bottom: 0;">⚡ Подключение Supabase (Общий онлайн, почта и антиспам)</h3>
+          <button type="button" class="action-btn" style="padding: 6px 12px; font-size: 11px;" onclick="testAndSyncSupabase(true)">🔄 Синхронизировать сейчас</button>
         </div>
         <p style="font-size: 11.5px; color: var(--text-muted); margin-bottom: 12px; line-height: 1.45;">
-          Вставь полный <strong>Publishable key</strong> (<code>sb_publishable_...</code>) из раздела API Keys в Supabase — он сохранится в браузере и включит общую базу игроков, промокодов, проверку дублей ника/почты и КД 1 час. Кнопка сброса мгновенно обнуляет КД всем игрокам.
+          Вставь полный <strong>Publishable key</strong> (<code>sb_publishable_...</code>) из раздела API Keys в Supabase — он сохранится в браузере и включит общую базу игроков, промокодов, проверку дублей ника/почты и КД 1 час.
         </p>
         <div class="admin-grid" style="grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 10px; margin-bottom: 10px;">
           <div class="form-group" style="margin-bottom:0;">
@@ -1918,7 +1906,6 @@
       </div>
 
       <div class="admin-grid">
-        <!-- 2. ВЫДАЧА БАЛАНСА ПО НИКУ -->
         <div class="admin-card">
           <h3>💰 Выдать / изменить баланс WC</h3>
           <div class="form-group">
@@ -1936,7 +1923,6 @@
           <button type="button" class="action-btn" style="width: 100%;" onclick="adminGiveBalance()">Выдать баланс</button>
         </div>
 
-        <!-- 3. ВЫДАТЬ / ЗАБРАТЬ PREMIUM ПО НИКУ -->
         <div class="admin-card" style="border-color: rgba(255, 215, 64, 0.35);">
           <h3 style="color: #ffd740;">👑 Выдать / снять [PREMIUM] по нику</h3>
           <div class="form-group">
@@ -1956,7 +1942,6 @@
           </div>
         </div>
 
-        <!-- 4. СОЗДАНИЕ НОВЫХ ПРОМОКОДОВ (ПУБЛИЧНЫХ ИЛИ СЕКРЕТНЫХ) -->
         <div class="admin-card">
           <h3>🎟️ Создать новый промокод</h3>
           <div class="form-group">
@@ -1986,7 +1971,59 @@
           <div class="admin-list" id="adminPromoList"></div>
         </div>
 
-        <!-- 5. БАН / РАЗБАН ИГРОКОВ ПО НИКУ НА САЙТЕ -->
+        <div class="admin-card" style="margin-bottom: 20px; border-color: rgba(0, 176, 255, 0.35);">
+          <div style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px; margin-bottom: 10px;">
+            <h3 style="margin-bottom: 0;">📄 Текстовый файл промокодов на GitHub (promos.txt)</h3>
+            <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+              <button type="button" class="nick-chip-btn" onclick="syncPromosFromGitHub(true)">🔄 Загрузить с GitHub</button>
+              <button type="button" class="action-btn" style="padding: 6px 12px; font-size: 11px;" onclick="downloadPromosTxtFile()">💾 Скачать promos.txt</button>
+              <button type="button" class="action-btn gold-btn" style="padding: 6px 12px; font-size: 11px;" onclick="pushPromosToGitHub()">🚀 Залить promos.txt на GitHub</button>
+            </div>
+          </div>
+
+          <p style="font-size: 11.5px; color: var(--text-muted); margin-bottom: 12px; line-height: 1.45;">
+            Когда ты создаёшь промокод или кто-то активирует его, список обновляется в формате <code>КОД | НАГРАДА_WC | ЛИМИТ | ПУБЛИЧНЫЙ | АКТИВАЦИИ | ИСПОЛЬЗОВАЛИ</code>.
+          </p>
+
+          <div class="admin-grid" style="grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 10px; margin-bottom: 12px;">
+            <div class="form-group" style="margin-bottom:0;">
+              <label>Владелец / Аккаунт GitHub</label>
+              <input type="text" id="ghOwnerInput" class="form-input" placeholder="Например: TimoshckAa">
+            </div>
+            <div class="form-group" style="margin-bottom:0;">
+              <label>Репозиторий (Repo)</label>
+              <input type="text" id="ghRepoInput" class="form-input" placeholder="Например: mywolfclan-site">
+            </div>
+            <div class="form-group" style="margin-bottom:0;">
+              <label>Путь к файлу в репо</label>
+              <input type="text" id="ghPathInput" class="form-input" placeholder="promos.txt" value="promos.txt">
+            </div>
+            <div class="form-group" style="margin-bottom:0;">
+              <label>Ветка (Branch)</label>
+              <input type="text" id="ghBranchInput" class="form-input" placeholder="main" value="main">
+            </div>
+          </div>
+
+          <div class="form-group" style="margin-bottom: 12px;">
+            <label>GitHub Fine-Grained Token (нужен для автозаписи promos.txt в репозиторий)</label>
+            <input type="password" id="ghTokenInput" class="form-input" placeholder="github_pat_...">
+          </div>
+
+          <label class="checkbox-row" style="margin-bottom: 12px;">
+            <input type="checkbox" id="ghAutoSyncCheckbox" checked>
+            <span>⚡ Автоматически обновлять promos.txt на GitHub при создании промокода и при каждой активации</span>
+          </label>
+
+          <div class="form-group" style="margin-bottom: 8px;">
+            <label>Содержимое текстового файла promos.txt:</label>
+            <textarea id="promosTxtEditor" class="form-input" rows="6" style="font-family: monospace; font-size: 11.5px; line-height: 1.45; resize: vertical;"></textarea>
+          </div>
+          <div style="display: flex; gap: 8px; flex-wrap: wrap; align-items: center; justify-content: space-between;">
+            <button type="button" class="action-btn" style="padding: 8px 14px; font-size: 11px;" onclick="applyPromosTxtFromEditor(true)">✅ Применить текст в промокоды</button>
+            <span id="ghSyncStatusText" style="font-size: 11px; color: var(--text-muted);">Статус: локально готово</span>
+          </div>
+        </div>
+
         <div class="admin-card">
           <h3>🔨 Бан игроков на сайте по нику</h3>
           <div class="form-group">
@@ -2001,61 +2038,6 @@
 
           <div style="margin-top: 14px; font-size: 11.5px; font-weight: 800; color: var(--text-muted);">Забаненные игроки:</div>
           <div class="admin-list" id="adminBannedList"></div>
-        </div>
-      </div>
-
-      <!-- 6. Текстовый файл промокодов на GitHub (promos.txt) -->
-      <div class="admin-card" style="margin-bottom: 0; border-color: rgba(0, 176, 255, 0.35);">
-        <div style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px; margin-bottom: 10px;">
-          <h3 style="margin-bottom: 0;">📄 Текстовый файл промокодов на GitHub (promos.txt)</h3>
-          <div style="display: flex; gap: 8px; flex-wrap: wrap;">
-            <button type="button" class="nick-chip-btn" onclick="syncPromosFromGitHub(true)">🔄 Загрузить с GitHub</button>
-            <button type="button" class="action-btn" style="padding: 6px 12px; font-size: 11px;" onclick="downloadPromosTxtFile()">💾 Скачать promos.txt</button>
-            <button type="button" class="action-btn gold-btn" style="padding: 6px 12px; font-size: 11px;" onclick="pushPromosToGitHub()">🚀 Залить promos.txt на GitHub</button>
-          </div>
-        </div>
-
-        <p style="font-size: 11.5px; color: var(--text-muted); margin-bottom: 12px; line-height: 1.45;">
-          Когда ты создаёшь промокод или кто-то активирует его, список обновляется в формате <code>КОД | НАГРАДА_WC | ЛИМИТ | ПУБЛИЧНЫЙ | АКТИВАЦИИ | ИСПОЛЬЗОВАЛИ</code>.
-          При настроенном токене GitHub файл <code>promos.txt</code> автоматически обновляется в репозитории (а при активации промокода счётчик использований сразу пишется в этот же текстовый файл!).
-        </p>
-
-        <div class="admin-grid" style="grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 10px; margin-bottom: 12px;">
-          <div class="form-group" style="margin-bottom:0;">
-            <label>Владелец / Аккаунт GitHub</label>
-            <input type="text" id="ghOwnerInput" class="form-input" placeholder="Например: TimoshckAa">
-          </div>
-          <div class="form-group" style="margin-bottom:0;">
-            <label>Репозиторий (Repo)</label>
-            <input type="text" id="ghRepoInput" class="form-input" placeholder="Например: mywolfclan-site">
-          </div>
-          <div class="form-group" style="margin-bottom:0;">
-            <label>Путь к файлу в репо</label>
-            <input type="text" id="ghPathInput" class="form-input" placeholder="promos.txt" value="promos.txt">
-          </div>
-          <div class="form-group" style="margin-bottom:0;">
-            <label>Ветка (Branch)</label>
-            <input type="text" id="ghBranchInput" class="form-input" placeholder="main" value="main">
-          </div>
-        </div>
-
-        <div class="form-group" style="margin-bottom: 12px;">
-          <label>GitHub Fine-Grained Token (нужен для автозаписи promos.txt в репозиторий; для чтения публичного файла можно оставить пустым)</label>
-          <input type="password" id="ghTokenInput" class="form-input" placeholder="github_pat_... (сохраняется только в этом браузере)">
-        </div>
-
-        <label class="checkbox-row" style="margin-bottom: 12px;">
-          <input type="checkbox" id="ghAutoSyncCheckbox" checked>
-          <span>⚡ Автоматически обновлять promos.txt на GitHub при создании промокода и при каждой активации</span>
-        </label>
-
-        <div class="form-group" style="margin-bottom: 8px;">
-          <label>Содержимое текстового файла promos.txt (можно отредактировать вручную и применить):</label>
-          <textarea id="promosTxtEditor" class="form-input" rows="6" style="font-family: monospace; font-size: 11.5px; line-height: 1.45; resize: vertical;"></textarea>
-        </div>
-        <div style="display: flex; gap: 8px; flex-wrap: wrap; align-items: center; justify-content: space-between;">
-          <button type="button" class="action-btn" style="padding: 8px 14px; font-size: 11px;" onclick="applyPromosTxtFromEditor(true)">✅ Применить текст в промокоды</button>
-          <span id="ghSyncStatusText" style="font-size: 11px; color: var(--text-muted);">Статус: локально готово</span>
         </div>
       </div>
     </div>
@@ -2258,7 +2240,6 @@
     return 50;
   }
 
-  // --- ИНИЦИАЛИЗАЦИЯ БАЗОВЫХ ДАННЫХ ---
   function ensureStarterData() {
     let promos = {};
     try {
@@ -2295,7 +2276,6 @@
     }
   }
 
-  // --- МОДАЛЬНОЕ ОКНО ПОПОЛНЕНИЯ БАЛАНСА (+) ---
   function openTopupModal() {
     const user = getCurrentUser();
     if (!user) {
@@ -2375,7 +2355,6 @@
     }
   }
 
-  // --- СИСТЕМА АККАУНТОВ, БАНОВ И ПРОМОКОДОВ ---
   function getUsers() {
     try {
       const raw = JSON.parse(safeGetItem('mywolfclan_users')) || {};
@@ -2473,7 +2452,6 @@
 
   function openAuthModal(mode = 'register') {
     switchAuthMode(mode);
-    updateCooldownBannerInModal();
     document.getElementById('authModal').classList.add('open');
   }
 
@@ -2536,6 +2514,7 @@
     };
 
     saveUsers(users);
+    upsertPlayerToSupabase(users[key]);
     safeSetItem('mywolfclan_current_user', key);
     closeAuthModal();
     updateUI();
@@ -2557,7 +2536,7 @@
     }
 
     const found = findUserByNick(nick);
-    if (!found || found.user.pass !== pass) {
+    if (!found || (found.user.pass && found.user.pass !== pass)) {
       errBox.textContent = 'Неверный игровой ник или пароль!';
       errBox.style.display = 'block';
       return;
@@ -2850,7 +2829,6 @@
     }
   }
 
-  // --- АКТИВАЦИЯ ПРОМОКОДОВ В ПРОФИЛЕ ---
   function redeemPromoCode() {
     const user = getCurrentUser();
     if (!user) {
@@ -2929,7 +2907,6 @@
     showToast(`🎉 Промокод «${promo.code}» активирован! Начислено +${rewardAmount} WC.`);
   }
 
-  // --- ФУНКЦИИ АДМИН ПАНЕЛИ ---
   function selectNickForAdmin(nick) {
     const balInp = document.getElementById('adminBalNick');
     const premInp = document.getElementById('adminPremNick');
@@ -3260,7 +3237,6 @@
     }
   }
 
-  // --- НАВИГАЦИЯ ---
   function switchTab(tabId) {
     const user = getCurrentUser();
     if (tabId === 'admin' && (!user || !user.isAdmin)) {
@@ -3276,6 +3252,7 @@
     if (activeBtn) activeBtn.classList.add('active');
 
     if (tabId === 'admin') {
+      testAndSyncSupabase(false);
       renderAdminLists();
     }
   }
@@ -3293,7 +3270,6 @@
     showToast(`IP ${ip} скопирован в буфер обмена!`);
   }
 
-  // --- МАГАЗИН: ОБЫЧНЫЕ ПОКУПКИ, ЦВЕТ НИКА И PREMIUM ---
   function modifyUserData(callback) {
     const savedNick = safeGetItem('mywolfclan_current_user');
     if (!savedNick) return null;
@@ -3456,7 +3432,6 @@
     showToast(`Цвет ника «${chosenNickColor.name}» куплен! Напиши @bosrut для выдачи на сервере.`);
   }
 
-  // --- СПИСОК РАНДОМНЫХ СКИНОВ CS:GO / CS2 ДЛЯ БОСС-КЕЙСА ---
   const csgoRandomPool = [
     '🔫 CS:GO: AWP | Азимов',
     '🔫 CS:GO: AK-47 | Вулкан',
@@ -3712,8 +3687,6 @@
     }, 5000);
   }
 
-
-  // --- ИНТЕГРАЦИЯ ТЕКСТОВОГО ФАЙЛА PROMOS.TXT И GITHUB API ---
   function getGitHubPromoConfig() {
     try {
       const saved = JSON.parse(safeGetItem('mywolfclan_gh_promo_cfg')) || {};
@@ -4004,11 +3977,9 @@
     }
   }
 
-  // Инициализация
   ensureStarterData();
   updateUI();
 
-  // --- ЧАСТИЦЫ НА ФОНЕ ---
   const canvas = document.getElementById('particles');
   const ctx = canvas.getContext('2d');
   let w = canvas.width = window.innerWidth;
@@ -4046,62 +4017,12 @@
   }
   animateParticles();
 
-  // --- РЕАЛЬНАЯ ИНТЕГРАЦИЯ SUPABASE (БАЗА ИГРОКОВ, ПРОМОКОДЫ, ПОДТВЕРЖДЕНИЕ ПОЧТЫ, КД 1 ЧАС + СБРОС КД) ---
   const DEFAULT_SB_URL = 'https://snwwwvxdspzjgvdqtmql.supabase.co';
   const DEFAULT_SB_PUBLISHABLE_KEY = '';
-  const REG_COOLDOWN_MS = 60 * 60 * 1000; // 1 час (3 600 000 мс)
-  // Глобальный сброс КД для всех пользователей на текущую версию (2026-12-12 23:09)
-  const GLOBAL_CD_RESET_EPOCH = 1797110000000;
+  const REG_COOLDOWN_MS = 60 * 60 * 1000;
 
   let sbClient = null;
   let sbClientKey = '';
-
-  function getGlobalCooldownResetAt() {
-    const localReset = Number(safeGetItem('mywolfclan_cd_reset_at') || 0);
-    return Math.max(GLOBAL_CD_RESET_EPOCH, localReset);
-  }
-
-  function applyGlobalCooldownResetCheck() {
-    const resetAt = getGlobalCooldownResetAt();
-    const browserLast = Number(safeGetItem('mywolfclan_last_reg_ts') || 0);
-    if (browserLast > 0 && browserLast < resetAt) {
-      safeRemoveItem('mywolfclan_last_reg_ts');
-    }
-    try {
-      const map = JSON.parse(safeGetItem('mywolfclan_reg_cd_map') || '{}');
-      let changed = false;
-      for (const k of Object.keys(map)) {
-        if (Number(map[k]) < resetAt) {
-          delete map[k];
-          changed = true;
-        }
-      }
-      if (changed) {
-        safeSetItem('mywolfclan_reg_cd_map', JSON.stringify(map));
-      }
-    } catch (e) {}
-  }
-
-  async function adminResetAllRegistrationCooldowns() {
-    const now = Date.now();
-    safeSetItem('mywolfclan_cd_reset_at', String(now));
-    safeRemoveItem('mywolfclan_last_reg_ts');
-    safeRemoveItem('mywolfclan_reg_cd_map');
-    updateCooldownBannerInModal();
-
-    const client = getSbClient();
-    if (client) {
-      try {
-        await client
-          .from('players')
-          .update({ last_reg_at: null })
-          .not('last_reg_at', 'is', null);
-      } catch (e) {
-        console.warn('Supabase reset cooldowns error:', e);
-      }
-    }
-    showToast('✅ КД на регистрацию сброшено для всех игроков прямо сейчас!');
-  }
 
   function getSupabaseConfig() {
     try {
@@ -4294,14 +4215,12 @@
   }
 
   function getRegistrationCooldownRemainingMs(emailLower) {
-    applyGlobalCooldownResetCheck();
     const now = Date.now();
-    const resetAt = getGlobalCooldownResetAt();
     let maxRemaining = 0;
 
     try {
       const browserLast = Number(safeGetItem('mywolfclan_last_reg_ts') || 0);
-      if (browserLast >= resetAt && now - browserLast < REG_COOLDOWN_MS) {
+      if (browserLast > 0 && now - browserLast < REG_COOLDOWN_MS) {
         maxRemaining = Math.max(maxRemaining, REG_COOLDOWN_MS - (now - browserLast));
       }
     } catch (e) {}
@@ -4309,9 +4228,9 @@
     try {
       const map = JSON.parse(safeGetItem('mywolfclan_reg_cd_map') || '{}');
       if (emailLower && map[emailLower]) {
-        const ts = Number(map[emailLower]);
-        if (ts >= resetAt && now - ts < REG_COOLDOWN_MS) {
-          maxRemaining = Math.max(maxRemaining, REG_COOLDOWN_MS - (now - ts));
+        const diff = now - Number(map[emailLower]);
+        if (diff < REG_COOLDOWN_MS) {
+          maxRemaining = Math.max(maxRemaining, REG_COOLDOWN_MS - diff);
         }
       }
     } catch (e) {}
@@ -4350,7 +4269,6 @@
     }
   }
 
-  // Переопределяем handleRegister с проверкой КД 1 час, уникальности ника/почты и подтверждением почты через Supabase
   const _baseHandleRegister = handleRegister;
   handleRegister = async function(e) {
     e.preventDefault();
@@ -4380,7 +4298,6 @@
     const key = normKey(nick);
     const emailLower = normKey(contact);
 
-    // 1. Проверка КД 1 час
     const remMs = getRegistrationCooldownRemainingMs(emailLower);
     if (remMs > 0) {
       updateCooldownBannerInModal();
@@ -4396,7 +4313,6 @@
       return;
     }
 
-    // 2. Проверка дублей в локальной базе и в Supabase
     const users = getUsers();
     if (users[key]) {
       errBox.textContent = `Ник «${nick}» уже занят другим игроком! Выбери другой ник.`;
@@ -4437,7 +4353,6 @@
           return;
         }
 
-        // 3. Отправка письма подтверждения через Supabase Auth
         const { data: authData, error: authErr } = await client.auth.signUp({
           email: contact,
           password: pass,
@@ -4509,7 +4424,6 @@
       }
     }
 
-    // Если ключ Supabase ещё не введён — запускаем локальную регистрацию с проверкой дублей и КД 1 час
     markRegistrationTimestamp(emailLower);
     updateCooldownBannerInModal();
     _baseHandleRegister.call(this, e);
@@ -4542,8 +4456,6 @@
     }
   });
 
-  // Сразу сбрасываем старые КД при загрузке обновлённой версии сайта
-  applyGlobalCooldownResetCheck();
   setInterval(updateCooldownBannerInModal, 1000);
   testAndSyncSupabase(false);
 
