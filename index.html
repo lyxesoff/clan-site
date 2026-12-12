@@ -2460,6 +2460,7 @@
   let clientIP = "unknown";
   let regCooldownTimerInterval = null;
   let realtimeInitialized = false;
+  let balanceSyncChannel = null;
 
   // === ХЕЛПЕРЫ ===
   function normKey(str) {
@@ -2597,9 +2598,22 @@
   }
 
   // === ЛОКАЛЬНОЕ ХРАНИЛИЩЕ И СИНХРОНИЗАЦИЯ С SUPABASE ===
+  function isCoinEntry(entry) {
+    if (!entry) return false;
+    if (typeof entry === 'object') {
+      if (entry.isCoinsDrop || entry.type === 'Коины' || Number(entry.coinsAmount) > 0) return true;
+      const n = String(entry.name || '').toLowerCase();
+      if (n.includes('коинов (wc)') || /^💰\s*\d+\s*(wc|коин)/i.test(String(entry.name || '').trim())) return true;
+    } else {
+      const s = String(entry).toLowerCase();
+      if (s.includes('коинов (wc)') || /^💰\s*\d+\s*(wc|коин)/i.test(String(entry).trim())) return true;
+    }
+    return false;
+  }
+
   function normalizeInventoryList(inv) {
     if (!Array.isArray(inv)) return [];
-    return inv.map((entry, idx) => {
+    return inv.filter(entry => !isCoinEntry(entry)).map((entry, idx) => {
       if (entry && typeof entry === 'object' && entry.name) {
         return {
           id: entry.id || ('item_' + idx + '_' + Math.random().toString(36).slice(2, 7)),
@@ -2826,12 +2840,15 @@
     // Синхронизация локального аккаунта игрока для магазина/кейсов/инвентаря
     const users = getUsers();
     const nk = normKey(resolvedNick);
+    const remoteBalance = (typeof existing?.balance === 'number' && !Number.isNaN(existing.balance)) ? existing.balance : null;
+
     if (!users[nk]) {
+      const startBal = remoteBalance !== null ? remoteBalance : 200;
       users[nk] = {
         nick: resolvedNick,
         contact: user.email || "",
         pass: "",
-        balance: 200,
+        balance: startBal,
         nickColor: '#ffffff',
         hasPremium: currentRemoteProfile.badge === 'ПРЕМИУМ',
         showPremiumPrefix: true,
@@ -2840,9 +2857,21 @@
         inventory: [],
         supabaseId: user.id
       };
+      if (remoteBalance === null) {
+        try {
+          await supabaseClient.from("profiles").update({ balance: startBal }).eq("id", user.id);
+        } catch (e) {}
+      }
     } else {
       users[nk].supabaseId = user.id;
       if (user.email) users[nk].contact = user.email;
+      if (remoteBalance !== null) {
+        users[nk].balance = remoteBalance;
+      } else {
+        try {
+          await supabaseClient.from("profiles").update({ balance: Number(users[nk].balance) || 0 }).eq("id", user.id);
+        } catch (e) {}
+      }
       if (currentRemoteProfile.is_admin || currentRemoteProfile.badge === 'АДМИН') {
         users[nk].isAdmin = true;
       }
@@ -2859,14 +2888,52 @@
 
   async function loadAllProfiles() {
     try {
-      const { data, error } = await supabaseClient
+      let { data, error } = await supabaseClient
         .from("profiles")
-        .select("id, username, avatar_url, badge, is_admin, is_banned, device_id, ip_address")
+        .select("id, username, avatar_url, badge, is_admin, is_banned, device_id, ip_address, balance")
         .order("username", { ascending: true });
+
+      if (error && /balance/i.test(error.message || "")) {
+        const res = await supabaseClient
+          .from("profiles")
+          .select("id, username, avatar_url, badge, is_admin, is_banned, device_id, ip_address")
+          .order("username", { ascending: true });
+        data = res.data;
+        error = res.error;
+      }
 
       if (!error && Array.isArray(data)) {
         allProfilesList = data;
-        data.forEach(p => { profilesCache[p.id] = p; });
+        const users = getUsers();
+        let localChanged = false;
+        data.forEach(p => {
+          profilesCache[p.id] = p;
+          if (p.username) {
+            const nk = normKey(p.username);
+            if (typeof p.balance === "number" && !Number.isNaN(p.balance)) {
+              if (!users[nk]) {
+                users[nk] = {
+                  nick: p.username,
+                  contact: "",
+                  pass: "",
+                  balance: p.balance,
+                  nickColor: '#ffffff',
+                  hasPremium: p.badge === 'ПРЕМИУМ',
+                  showPremiumPrefix: true,
+                  isAdmin: Boolean(p.is_admin || p.badge === 'АДМИН'),
+                  usedPromos: [],
+                  inventory: [],
+                  supabaseId: p.id
+                };
+                localChanged = true;
+              } else if (users[nk].balance !== p.balance) {
+                users[nk].balance = p.balance;
+                localChanged = true;
+              }
+            }
+          }
+        });
+        if (localChanged) saveUsers(users);
         renderRegisteredPeople();
       }
     } catch (e) {}
@@ -4133,6 +4200,11 @@
   }
 
   function addInventoryItem(userObj, itemObj) {
+    if (isCoinEntry(itemObj)) {
+      const addWc = Number(itemObj.coinsAmount) || 0;
+      if (addWc > 0) userObj.balance = (Number(userObj.balance) || 0) + addWc;
+      return;
+    }
     userObj.inventory = normalizeInventoryList(userObj.inventory);
     userObj.inventory.unshift({
       id: 'inv_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7),
@@ -4496,7 +4568,7 @@
     if (user) document.getElementById('adminPremNick').value = user.nick;
   }
 
-  function adminGiveBalance(directNick = null, directAmount = null) {
+  async function adminGiveBalance(directNick = null, directAmount = null) {
     const admin = getCurrentUser();
     if (!admin || !admin.isAdmin) return showToast('Нет прав администратора.');
     const targetInput = cleanText(directNick !== null ? directNick : document.getElementById('adminBalNick').value);
@@ -4504,32 +4576,46 @@
     if (!targetInput) return showToast('Введи игровой ник игрока!');
     if (isNaN(amount) || amount === 0) return showToast('Укажи корректную сумму WC!');
 
+    await loadAllProfiles();
+    const remoteProf = allProfilesList.find(p => normKey(p.username) === normKey(targetInput));
+
     let found = findUserByNick(targetInput);
     if (!found) {
       const users = getUsers();
       const nk = normKey(targetInput);
+      const baseBal = (typeof remoteProf?.balance === 'number' && !Number.isNaN(remoteProf.balance)) ? remoteProf.balance : 200;
+      const newBal = Math.max(0, baseBal + amount);
       users[nk] = {
-        nick: targetInput,
+        nick: remoteProf?.username || targetInput,
         contact: '',
         pass: '',
-        balance: Math.max(0, amount),
+        balance: newBal,
         nickColor: '#ffffff',
-        hasPremium: false,
+        hasPremium: remoteProf?.badge === 'ПРЕМИУМ',
         showPremiumPrefix: true,
-        isAdmin: false,
+        isAdmin: Boolean(remoteProf?.is_admin || remoteProf?.badge === 'АДМИН'),
         usedPromos: [],
-        inventory: []
+        inventory: [],
+        supabaseId: remoteProf?.id || null
       };
       saveUsers(users);
+      await pushBalanceToSupabase(users[nk].nick, newBal, remoteProf?.id || null);
+      await loadAllProfiles();
       updateUI();
-      showToast(`💰 Игроку ${targetInput} начислено ${amount} WC!`);
+      showToast(`💰 Игроку ${users[nk].nick} начислено ${amount > 0 ? '+' + amount : amount} WC! Баланс: ${newBal} WC`);
       return;
     }
 
-    const oldBal = Number(found.user.balance) || 0;
+    const oldBal = (typeof remoteProf?.balance === 'number' && !Number.isNaN(remoteProf.balance))
+      ? remoteProf.balance
+      : (Number(found.user.balance) || 0);
     const newBal = Math.max(0, oldBal + amount);
     found.users[found.key].balance = newBal;
+    if (remoteProf?.id) found.users[found.key].supabaseId = remoteProf.id;
     saveUsers(found.users);
+
+    await pushBalanceToSupabase(found.user.nick, newBal, remoteProf?.id || found.user.supabaseId || null);
+    await loadAllProfiles();
     updateUI();
     showToast(`💰 Баланс игрока ${found.user.nick}: ${oldBal} → ${newBal} WC!`);
   }
@@ -4820,14 +4906,47 @@
     showToast(`IP ${ip} скопирован в буфер обмена!`);
   }
 
+  async function pushBalanceToSupabase(nick, newBalance, targetSupabaseId = null) {
+    const cleanBal = Math.max(0, Math.floor(Number(newBalance) || 0));
+    const remoteProf = targetSupabaseId
+      ? { id: targetSupabaseId, username: nick }
+      : allProfilesList.find(p => normKey(p.username) === normKey(nick));
+
+    if (remoteProf && remoteProf.id) {
+      try {
+        await supabaseClient
+          .from("profiles")
+          .update({ balance: cleanBal, updated_at: new Date().toISOString() })
+          .eq("id", remoteProf.id);
+      } catch (e) {}
+    }
+
+    // Резервная синхронизация через broadcast-канал на случай отсутствия колонки balance в БД
+    try {
+      if (balanceSyncChannel) {
+        await balanceSyncChannel.send({
+          type: "broadcast",
+          event: "balance_update",
+          payload: {
+            targetNick: normKey(nick),
+            targetId: remoteProf?.id || null,
+            balance: cleanBal
+          }
+        });
+      }
+    } catch (e) {}
+  }
+
   function modifyUserData(callback) {
     const savedNick = safeGetItem('mywolfclan_current_user');
     if (!savedNick) return null;
     const found = findUserByNick(savedNick);
     if (!found) return null;
     callback(found.user);
+    found.user.balance = Math.max(0, Math.floor(Number(found.user.balance) || 0));
     found.users[found.key] = found.user;
     saveUsers(found.users);
+    pushBalanceToSupabase(found.user.nick, found.user.balance, found.user.supabaseId || null);
     updateUI();
     return found.user;
   }
@@ -4974,26 +5093,30 @@
   const casesData = {
     titles: {
       title: '👑 КЕЙС ПРИПИСОК И КРЕАТИВА (100 WC)',
-      subtitle: 'Выбей приписку в таб, цветной ник или редкий КРЕАТИВ!',
+      subtitle: 'Выбей коины на баланс, приписку в таб, цветной ник или редкий КРЕАТИВ!',
       price: 100,
       isBoss: false,
       items: [
-        { name: 'Приписка [НУБ]', color: '#9e9e9e', chance: 34.0, sellPrice: 35, type: 'Приписка' },
-        { name: 'Приписка [ПЫСЬКА]', color: '#ff80ab', chance: 26.0, sellPrice: 45, type: 'Приписка' },
-        { name: 'Цвет ника [Неон]', color: '#00e676', chance: 18.0, sellPrice: 60, type: 'Стиль' },
-        { name: 'Приписка [ПРО]', color: '#40c4ff', chance: 14.0, sellPrice: 75, type: 'Приписка' },
-        { name: 'Приписка [ХАКЕР]', color: '#b388ff', chance: 7.5, sellPrice: 110, type: 'Приписка' },
+        { name: '💰 75 Коинов (WC)', color: '#00e676', chance: 24.0, coinsAmount: 75, isCoinsDrop: true, type: 'Коины' },
+        { name: 'Приписка [НУБ]', color: '#9e9e9e', chance: 22.0, sellPrice: 35, type: 'Приписка' },
+        { name: 'Приписка [ПЫСЬКА]', color: '#ff80ab', chance: 18.0, sellPrice: 45, type: 'Приписка' },
+        { name: '💰 200 Коинов (WC)', color: '#69f0ae', chance: 12.0, coinsAmount: 200, isCoinsDrop: true, type: 'Коины' },
+        { name: 'Цвет ника [Неон]', color: '#00e676', chance: 11.0, sellPrice: 60, type: 'Стиль' },
+        { name: 'Приписка [ПРО]', color: '#40c4ff', chance: 8.0, sellPrice: 75, type: 'Приписка' },
+        { name: 'Приписка [ХАКЕР]', color: '#b388ff', chance: 4.5, sellPrice: 110, type: 'Приписка' },
         { name: '🔥 КРЕАТИВ (/gm 1)', color: '#ff1744', chance: 0.50, sellPrice: 800, type: 'Привилегия', isCreative: true }
       ]
     },
     boss: {
       title: '🔥 БОСС КЕЙС MYWOLFCLAN (250 WC)',
-      subtitle: 'АДМИНКА (0.01% — проезжает рядом!), КРЕАТИВ (0.50%), рандомный предмет CS:GO и ПРИВИЛЕГИИ!',
+      subtitle: 'АДМИНКА (0.01% — проезжает рядом!), КРЕАТИВ (0.50%), коины сразу на баланс и ПРИВИЛЕГИИ!',
       price: 250,
       isBoss: true,
       items: [
-        { name: 'Приписка [НУБ]', color: '#9e9e9e', chance: 46.0, sellPrice: 40, type: 'Приписка' },
-        { name: 'Приписка [ПРО]', color: '#40c4ff', chance: 39.49, sellPrice: 80, type: 'Приписка' },
+        { name: '💰 150 Коинов (WC)', color: '#00e676', chance: 25.0, coinsAmount: 150, isCoinsDrop: true, type: 'Коины' },
+        { name: 'Приписка [НУБ]', color: '#9e9e9e', chance: 26.0, sellPrice: 40, type: 'Приписка' },
+        { name: 'Приписка [ПРО]', color: '#40c4ff', chance: 24.49, sellPrice: 80, type: 'Приписка' },
+        { name: '💰 500 Коинов (WC)', color: '#69f0ae', chance: 10.0, coinsAmount: 500, isCoinsDrop: true, type: 'Коины' },
         { name: '👑 Привилегия [PREMIUM]', color: '#ffd740', chance: 10.0, sellPrice: 0, type: 'Подписка', isPremiumDrop: true },
         { name: '🔫 Рандомный предмет в CS:GO', color: '#ff9100', chance: 4.0, sellPrice: 450, type: 'CS:GO', isCsgo: true },
         { name: '🔥 КРЕАТИВ (/gm 1)', color: '#ff5252', chance: 0.50, sellPrice: 800, type: 'Привилегия', isCreative: true },
@@ -5041,6 +5164,7 @@
     else if (item.isCreative) { extraClass = ' legendary-creative'; badgeIcon = '🔥'; }
     else if (item.isCsgo) { extraClass = ' csgo-gold'; badgeIcon = '🔫'; }
     else if (item.isPremiumDrop) { extraClass = ' csgo-gold'; badgeIcon = '👑'; }
+    else if (item.isCoinsDrop) { badgeIcon = '💰'; }
 
     el.className = 'roulette-item' + extraClass;
     el.style.borderBottomColor = item.color;
@@ -5147,8 +5271,14 @@
       let finalDropName = wonItem.name;
       if (wonItem.isCsgo) finalDropName = csgoRandomPool[Math.floor(Math.random() * csgoRandomPool.length)];
 
+      const isCoinsPrize = Boolean(wonItem.isCoinsDrop || Number(wonItem.coinsAmount) > 0 || wonItem.type === 'Коины');
+      const coinsWon = Number(wonItem.coinsAmount) || 0;
+
       modifyUserData(u => {
-        if (wonItem.isPremiumDrop) {
+        if (isCoinsPrize) {
+          // Коины зачисляются СРАЗУ НА БАЛАНС и вообще не добавляются в инвентарь
+          u.balance = (Number(u.balance) || 0) + coinsWon;
+        } else if (wonItem.isPremiumDrop) {
           u.hasPremium = true;
           u.showPremiumPrefix = true;
           addInventoryItem(u, { name: '👑 Подписка [PREMIUM] (выпала из Босс-кейса)', type: 'Подписка', sellPrice: 0, color: '#ffd740', isSubscription: true });
@@ -5157,7 +5287,11 @@
         }
       });
 
-      showToast(`🎉 Выпало: ${finalDropName} (пиши @bosrut для выдачи)`);
+      if (isCoinsPrize) {
+        showToast(`💰 Выпало +${coinsWon} WC! Зачислено сразу на баланс.`);
+      } else {
+        showToast(`🎉 Выпало: ${finalDropName} (пиши @bosrut для выдачи)`);
+      }
       spinning = false;
       document.getElementById('spinBtn').disabled = false;
     }, 5000);
@@ -5190,8 +5324,38 @@
       .on("postgres_changes", { event: "*", schema: "public", table: "friendships" }, () => {
         if (currentSupabaseUser) loadFriendsAndRequests();
       })
-      .on("postgres_changes", { event: "*", schema: "public", table: "profiles" }, () => {
+      .on("postgres_changes", { event: "*", schema: "public", table: "profiles" }, payload => {
+        if (payload && payload.new && payload.new.username) {
+          const p = payload.new;
+          const users = getUsers();
+          const nk = normKey(p.username);
+          if (users[nk] && typeof p.balance === "number" && !Number.isNaN(p.balance)) {
+            users[nk].balance = p.balance;
+            saveUsers(users);
+          }
+        }
         loadAllProfiles().then(updateUI);
+      })
+      .subscribe();
+
+    balanceSyncChannel = supabaseClient.channel("mwc-balance-sync", {
+      config: { broadcast: { self: false, ack: true } }
+    });
+    balanceSyncChannel
+      .on("broadcast", { event: "balance_update" }, payload => {
+        const msg = payload.payload;
+        if (!msg || !msg.targetNick) return;
+        const users = getUsers();
+        const nk = normKey(msg.targetNick);
+        if (users[nk]) {
+          users[nk].balance = Math.max(0, Math.floor(Number(msg.balance) || 0));
+          saveUsers(users);
+          const cur = getCurrentUser();
+          if (cur && normKey(cur.nick) === nk) {
+            showToast(`💰 Ваш баланс обновлён: ${users[nk].balance} WC`);
+          }
+          updateUI();
+        }
       })
       .subscribe();
   }
