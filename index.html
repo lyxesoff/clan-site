@@ -3982,7 +3982,7 @@
   function getSelectedTradeInventoryItems() {
     const user = getCurrentUser();
     if (!user) return [];
-    return (user.inventory || []).filter(it => myTradeSelectedIds.has(it.id) && !it.isSubscription && !it.withdrawn);
+    return (user.inventory || []).filter(it => myTradeSelectedIds.has(it.id) && !it.isSubscription && !it.withdrawn && !isItemLockedAsWithdrawn(user.nick, it));
   }
 
   function toggleTradeItemSelection(itemId) {
@@ -4304,27 +4304,68 @@
     if (modal) modal.classList.remove('open');
   }
 
+  const WITHDRAWN_LOCK_KEY = 'mywolfclan_withdrawn_items_v1';
+
+  function getWithdrawnLockMap() {
+    try {
+      return JSON.parse(safeGetItem(WITHDRAWN_LOCK_KEY)) || {};
+    } catch (e) {
+      return {};
+    }
+  }
+
+  function saveWithdrawnLockMap(map) {
+    safeSetItem(WITHDRAWN_LOCK_KEY, JSON.stringify(map || {}));
+  }
+
+  function markItemAsWithdrawnPermanent(userKey, item) {
+    if (!item) return;
+    const map = getWithdrawnLockMap();
+    const uk = normKey(userKey || '');
+    if (!map[uk]) map[uk] = { ids: [], names: [] };
+    if (item.id && !map[uk].ids.includes(String(item.id))) {
+      map[uk].ids.push(String(item.id));
+    }
+    if (item.name && !map[uk].names.includes(String(item.name))) {
+      map[uk].names.push(String(item.name));
+    }
+    saveWithdrawnLockMap(map);
+  }
+
+  function isItemLockedAsWithdrawn(userKey, item) {
+    if (!item) return false;
+    if (item.withdrawn === true) return true;
+    const map = getWithdrawnLockMap();
+    const uk = normKey(userKey || '');
+    const entry = map[uk];
+    if (!entry) return false;
+    if (item.id && Array.isArray(entry.ids) && entry.ids.includes(String(item.id))) return true;
+    if (item.name && Array.isArray(entry.names) && entry.names.includes(String(item.name))) return true;
+    return false;
+  }
+
   function withdrawInventoryItem(itemId) {
     const user = getCurrentUser();
     if (!user) return;
-    const item = (user.inventory || []).find(it => it.id === itemId);
+    const found = findUserByNick(user.nick);
+    if (!found) return;
+
+    const item = (found.user.inventory || []).find(it => String(it.id) === String(itemId));
     if (!item) return;
     if (!isItemWithdrawable(item)) {
       showToast('Коины нельзя вывести этим способом!');
       return;
     }
-    if (item.withdrawn) {
-      openWithdrawProofModal(item.name);
-      return;
-    }
-    modifyUserData(u => {
-      const target = (u.inventory || []).find(it => it.id === itemId);
-      if (target) {
-        target.withdrawn = true;
-      }
-    });
+
+    // Мгновенно помечаем предмет как выведенный навсегда во всех хранилищах
+    item.withdrawn = true;
+    markItemAsWithdrawnPermanent(found.key, item);
+    found.users[found.key] = found.user;
+    saveUsers(found.users);
+
+    updateUI();
     openWithdrawProofModal(item.name);
-    showToast(`📤 «${item.name}» — Выведено!`);
+    showToast(`📤 «${item.name}» — Выведено навсегда!`);
   }
 
   function sellInventoryItem(itemId) {
@@ -4333,8 +4374,8 @@
     const idx = user.inventory.findIndex(it => it.id === itemId);
     if (idx === -1) return;
     const item = user.inventory[idx];
-    if (item.withdrawn) {
-      showToast('Этот предмет уже выведен — продать нельзя!');
+    if (item.withdrawn || isItemLockedAsWithdrawn(user.nick, item)) {
+      showToast('Этот предмет уже выведен навсегда — продать нельзя!');
       return;
     }
     if (item.isSubscription || item.sellPrice <= 0) {
@@ -4354,8 +4395,8 @@
     const idx = user.inventory.findIndex(it => it.id === itemId);
     if (idx === -1) return;
     const item = user.inventory[idx];
-    if (item.withdrawn) {
-      showToast('Этот предмет уже выведен — убрать нельзя!');
+    if (item.withdrawn || isItemLockedAsWithdrawn(user.nick, item)) {
+      showToast('Этот предмет уже выведен навсегда — убрать нельзя!');
       return;
     }
     modifyUserData(u => {
@@ -4376,7 +4417,7 @@
     modifyUserData(u => {
       const kept = [];
       for (const it of u.inventory) {
-        if (!it.withdrawn && !it.isSubscription && it.sellPrice > 0) {
+        if (!it.withdrawn && !isItemLockedAsWithdrawn(u.nick, it) && !it.isSubscription && it.sellPrice > 0) {
           totalGain += it.sellPrice;
           soldCount++;
         } else {
@@ -4526,10 +4567,15 @@
       const invBox = document.getElementById('inventoryList');
       const invCountSpan = document.getElementById('invCountSpan');
       const sellAllBtn = document.getElementById('sellAllTrashBtn');
-      const items = user.inventory || [];
+      const items = (user.inventory || []).map(it => {
+        if (isItemLockedAsWithdrawn(user.nick, it)) {
+          return { ...it, withdrawn: true };
+        }
+        return it;
+      });
       invCountSpan.textContent = items.length;
 
-      const totalSellable = items.reduce((acc, it) => (!it.isSubscription && it.sellPrice > 0) ? acc + it.sellPrice : acc, 0);
+      const totalSellable = items.reduce((acc, it) => (!it.withdrawn && !it.isSubscription && it.sellPrice > 0) ? acc + it.sellPrice : acc, 0);
       if (totalSellable > 0) {
         sellAllBtn.style.display = 'inline-flex';
         sellAllBtn.textContent = `💰 Продать всё ненужное (+${totalSellable} WC)`;
@@ -4539,10 +4585,11 @@
 
       if (items.length > 0) {
         invBox.innerHTML = items.map(item => {
-          const canSell = !item.withdrawn && !item.isSubscription && item.sellPrice > 0;
-          const canWithdraw = !item.withdrawn && isItemWithdrawable(item);
-          const borderCol = item.withdrawn ? '#00e5ff' : (item.isSubscription ? '#ffd740' : (item.color || '#00e676'));
-          if (item.withdrawn) {
+          const isWithdrawnFinal = Boolean(item.withdrawn || isItemLockedAsWithdrawn(user.nick, item));
+          const canSell = !isWithdrawnFinal && !item.isSubscription && item.sellPrice > 0;
+          const canWithdraw = !isWithdrawnFinal && isItemWithdrawable(item);
+          const borderCol = isWithdrawnFinal ? '#00e5ff' : (item.isSubscription ? '#ffd740' : (item.color || '#00e676'));
+          if (isWithdrawnFinal) {
             return `
               <div class="inv-card withdrawn" style="border-left-color: #00e5ff;">
                 <div class="inv-withdrawn-stamp">Выведено</div>
