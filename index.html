@@ -1947,6 +1947,62 @@
           <div class="admin-list" id="adminPromoList"></div>
         </div>
 
+
+      <!-- 6. Текстовый файл промокодов на GitHub (promos.txt) -->
+      <div class="admin-card" style="margin-bottom: 20px; border-color: rgba(0, 176, 255, 0.35);">
+        <div style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px; margin-bottom: 10px;">
+          <h3 style="margin-bottom: 0;">📄 Текстовый файл промокодов на GitHub (promos.txt)</h3>
+          <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+            <button type="button" class="nick-chip-btn" onclick="syncPromosFromGitHub(true)">🔄 Загрузить с GitHub</button>
+            <button type="button" class="action-btn" style="padding: 6px 12px; font-size: 11px;" onclick="downloadPromosTxtFile()">💾 Скачать promos.txt</button>
+            <button type="button" class="action-btn gold-btn" style="padding: 6px 12px; font-size: 11px;" onclick="pushPromosToGitHub()">🚀 Залить promos.txt на GitHub</button>
+          </div>
+        </div>
+
+        <p style="font-size: 11.5px; color: var(--text-muted); margin-bottom: 12px; line-height: 1.45;">
+          Когда ты создаёшь промокод или кто-то активирует его, список обновляется в формате <code>КОД | НАГРАДА_WC | ЛИМИТ | ПУБЛИЧНЫЙ | АКТИВАЦИИ | ИСПОЛЬЗОВАЛИ</code>.
+          При настроенном токене GitHub файл <code>promos.txt</code> автоматически обновляется в репозитории (а при активации промокода счётчик использований сразу пишется в этот же текстовый файл!).
+        </p>
+
+        <div class="admin-grid" style="grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 10px; margin-bottom: 12px;">
+          <div class="form-group" style="margin-bottom:0;">
+            <label>Владелец / Аккаунт GitHub</label>
+            <input type="text" id="ghOwnerInput" class="form-input" placeholder="Например: TimoshckAa">
+          </div>
+          <div class="form-group" style="margin-bottom:0;">
+            <label>Репозиторий (Repo)</label>
+            <input type="text" id="ghRepoInput" class="form-input" placeholder="Например: mywolfclan-site">
+          </div>
+          <div class="form-group" style="margin-bottom:0;">
+            <label>Путь к файлу в репо</label>
+            <input type="text" id="ghPathInput" class="form-input" placeholder="promos.txt" value="promos.txt">
+          </div>
+          <div class="form-group" style="margin-bottom:0;">
+            <label>Ветка (Branch)</label>
+            <input type="text" id="ghBranchInput" class="form-input" placeholder="main" value="main">
+          </div>
+        </div>
+
+        <div class="form-group" style="margin-bottom: 12px;">
+          <label>GitHub Fine-Grained Token (нужен для автозаписи promos.txt в репозиторий; для чтения публичного файла можно оставить пустым)</label>
+          <input type="password" id="ghTokenInput" class="form-input" placeholder="github_pat_... (сохраняется только в этом браузере)">
+        </div>
+
+        <label class="checkbox-row" style="margin-bottom: 12px;">
+          <input type="checkbox" id="ghAutoSyncCheckbox" checked>
+          <span>⚡ Автоматически обновлять promos.txt на GitHub при создании промокода и при каждой активации</span>
+        </label>
+
+        <div class="form-group" style="margin-bottom: 8px;">
+          <label>Содержимое текстового файла promos.txt (можно отредактировать вручную и применить):</label>
+          <textarea id="promosTxtEditor" class="form-input" rows="6" style="font-family: monospace; font-size: 11.5px; line-height: 1.45; resize: vertical;"></textarea>
+        </div>
+        <div style="display: flex; gap: 8px; flex-wrap: wrap; align-items: center; justify-content: space-between;">
+          <button type="button" class="action-btn" style="padding: 8px 14px; font-size: 11px;" onclick="applyPromosTxtFromEditor(true)">✅ Применить текст в промокоды</button>
+          <span id="ghSyncStatusText" style="font-size: 11px; color: var(--text-muted);">Статус: локально готово</span>
+        </div>
+      </div>
+
         <!-- 5. БАН / РАЗБАН ИГРОКОВ ПО НИКУ НА САЙТЕ -->
         <div class="admin-card">
           <h3>🔨 Бан игроков на сайте по нику</h3>
@@ -2815,6 +2871,7 @@
     promo.usedBy = usedBy;
     promos[promoKey] = promo;
     savePromos(promos);
+    syncPromosAfterChange(`активация ${promo.code}`);
 
     const rewardAmount = Number(promo.reward) || 0;
     modifyUserData(u => {
@@ -2974,6 +3031,7 @@
       usedBy: []
     };
     savePromos(promos);
+    syncPromosAfterChange(`создан ${code}`);
 
     document.getElementById('newPromoCode').value = '';
     updateUI();
@@ -2987,6 +3045,7 @@
     if (!promos[promoKey]) return;
     promos[promoKey].isPublic = !(promos[promoKey].isPublic !== false);
     savePromos(promos);
+    syncPromosAfterChange('смена видимости');
     updateUI();
     showToast(promos[promoKey].isPublic ? '📢 Промокод теперь виден всем на сайте!' : '🔒 Промокод скрыт с главной страницы.');
   }
@@ -2995,6 +3054,7 @@
     const promos = getPromos();
     delete promos[promoKey];
     savePromos(promos);
+    syncPromosAfterChange('удаление промокода');
     updateUI();
     showToast('Промокод удалён.');
   }
@@ -3134,6 +3194,9 @@
     const banned = getBannedUsers();
     const bannedListEl = document.getElementById('adminBannedList');
     const bannedKeys = Object.keys(banned);
+
+    populateGitHubPromoInputs();
+    refreshPromosTxtEditor();
 
     if (bannedKeys.length === 0) {
       bannedListEl.innerHTML = `<div style="font-size:11.5px; color:var(--text-muted);">Забаненных игроков нет</div>`;
@@ -3603,6 +3666,298 @@
       spinning = false;
       document.getElementById('spinBtn').disabled = false;
     }, 5000);
+  }
+
+
+  // --- ИНТЕГРАЦИЯ ТЕКСТОВОГО ФАЙЛА PROMOS.TXT И GITHUB API ---
+  function getGitHubPromoConfig() {
+    try {
+      const saved = JSON.parse(safeGetItem('mywolfclan_gh_promo_cfg')) || {};
+      return {
+        owner: cleanText(saved.owner || ''),
+        repo: cleanText(saved.repo || ''),
+        path: cleanText(saved.path || 'promos.txt') || 'promos.txt',
+        branch: cleanText(saved.branch || 'main') || 'main',
+        token: cleanText(saved.token || ''),
+        autoSync: saved.autoSync !== false
+      };
+    } catch (e) {
+      return { owner: '', repo: '', path: 'promos.txt', branch: 'main', token: '', autoSync: true };
+    }
+  }
+
+  function saveGitHubPromoConfigFromInputs() {
+    const ownerEl = document.getElementById('ghOwnerInput');
+    const repoEl = document.getElementById('ghRepoInput');
+    const pathEl = document.getElementById('ghPathInput');
+    const branchEl = document.getElementById('ghBranchInput');
+    const tokenEl = document.getElementById('ghTokenInput');
+    const autoEl = document.getElementById('ghAutoSyncCheckbox');
+
+    const prev = getGitHubPromoConfig();
+    const cfg = {
+      owner: ownerEl ? cleanText(ownerEl.value) : prev.owner,
+      repo: repoEl ? cleanText(repoEl.value) : prev.repo,
+      path: pathEl ? (cleanText(pathEl.value) || 'promos.txt') : prev.path,
+      branch: branchEl ? (cleanText(branchEl.value) || 'main') : prev.branch,
+      token: tokenEl ? cleanText(tokenEl.value) : prev.token,
+      autoSync: autoEl ? Boolean(autoEl.checked) : prev.autoSync
+    };
+    safeSetItem('mywolfclan_gh_promo_cfg', JSON.stringify(cfg));
+    return cfg;
+  }
+
+  function populateGitHubPromoInputs() {
+    const cfg = getGitHubPromoConfig();
+    const ownerEl = document.getElementById('ghOwnerInput');
+    const repoEl = document.getElementById('ghRepoInput');
+    const pathEl = document.getElementById('ghPathInput');
+    const branchEl = document.getElementById('ghBranchInput');
+    const tokenEl = document.getElementById('ghTokenInput');
+    const autoEl = document.getElementById('ghAutoSyncCheckbox');
+    if (ownerEl && !ownerEl.value) ownerEl.value = cfg.owner;
+    if (repoEl && !repoEl.value) repoEl.value = cfg.repo;
+    if (pathEl && !pathEl.value) pathEl.value = cfg.path;
+    if (branchEl && !branchEl.value) branchEl.value = cfg.branch;
+    if (tokenEl && !tokenEl.value) tokenEl.value = cfg.token;
+    if (autoEl) autoEl.checked = cfg.autoSync;
+  }
+
+  function serializePromosToTxt(promosObj) {
+    const promos = promosObj || getPromos();
+    const lines = [
+      '# MYWOLFCLAN PROMOCODES FILE (promos.txt)',
+      '# Format: CODE | REWARD_WC | MAX_USES (0=unlimited) | IS_PUBLIC (1/0) | USED_COUNT | USED_BY_NICKS',
+      ''
+    ];
+    for (const k of Object.keys(promos)) {
+      const p = promos[k];
+      if (!p || !p.code) continue;
+      const usedList = Array.isArray(p.usedBy) ? p.usedBy : [];
+      const isPub = p.isPublic !== false ? 1 : 0;
+      const maxU = Number(p.maxUses) || 0;
+      const rew = Number(p.reward) || 0;
+      lines.push(`${p.code} | ${rew} | ${maxU} | ${isPub} | ${usedList.length} | ${usedList.join(',')}`);
+    }
+    return lines.join('\n') + '\n';
+  }
+
+  function parsePromosFromTxt(txtContent) {
+    const existing = getPromos();
+    const parsed = {};
+    const rawLines = String(txtContent || '').split(/\r?\n/);
+
+    for (const rawLine of rawLines) {
+      const line = rawLine.trim();
+      if (!line || line.startsWith('#')) continue;
+
+      const parts = line.split('|').map(s => s.trim());
+      if (parts.length < 2) continue;
+
+      const code = cleanText(parts[0]);
+      if (!code) continue;
+      const pk = normKey(code);
+
+      const reward = Math.max(1, parseInt(parts[1], 10) || 100);
+      const maxUses = parts.length >= 3 ? Math.max(0, parseInt(parts[2], 10) || 0) : 0;
+      const isPublic = parts.length >= 4 ? (parts[3] === '1' || parts[3].toLowerCase() === 'true') : true;
+
+      let usedBy = [];
+      if (parts.length >= 6 && parts[5]) {
+        usedBy = parts[5].split(',').map(n => normKey(n)).filter(Boolean);
+      } else if (existing[pk] && Array.isArray(existing[pk].usedBy)) {
+        usedBy = existing[pk].usedBy.slice();
+      }
+
+      parsed[pk] = {
+        code: code,
+        reward: reward,
+        maxUses: maxUses,
+        isPublic: isPublic,
+        usedBy: usedBy
+      };
+    }
+
+    return parsed;
+  }
+
+  function refreshPromosTxtEditor() {
+    const editor = document.getElementById('promosTxtEditor');
+    if (editor) {
+      editor.value = serializePromosToTxt(getPromos());
+    }
+  }
+
+  function applyPromosTxtFromEditor(showNotification = true) {
+    const editor = document.getElementById('promosTxtEditor');
+    if (!editor) return;
+    const parsed = parsePromosFromTxt(editor.value);
+    savePromos(parsed);
+    updateUI();
+    refreshPromosTxtEditor();
+    if (showNotification) {
+      showToast(`📄 Применено промокодов из текста: ${Object.keys(parsed).length} шт.`);
+    }
+  }
+
+  function downloadPromosTxtFile() {
+    const txtContent = serializePromosToTxt(getPromos());
+    const blob = new Blob([txtContent], { type: 'text/plain;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'promos.txt';
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+    showToast('💾 Файл promos.txt скачан — можешь загрузить его в свой репозиторий на GitHub!');
+  }
+
+  function setGhSyncStatus(msg, isError = false) {
+    const el = document.getElementById('ghSyncStatusText');
+    if (el) {
+      el.textContent = msg;
+      el.style.color = isError ? '#ff8a80' : 'var(--accent)';
+    }
+  }
+
+  function encodeBase64Utf8(str) {
+    const bytes = new TextEncoder().encode(str);
+    let bin = '';
+    for (let i = 0; i < bytes.length; i++) {
+      bin += String.fromCharCode(bytes[i]);
+    }
+    return btoa(bin);
+  }
+
+  function decodeBase64Utf8(b64) {
+    const cleanB64 = String(b64 || '').replace(/\s+/g, '');
+    const bin = atob(cleanB64);
+    const bytes = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) {
+      bytes[i] = bin.charCodeAt(i);
+    }
+    return new TextDecoder().decode(bytes);
+  }
+
+  async function syncPromosFromGitHub(notifyUser = false) {
+    const cfg = saveGitHubPromoConfigFromInputs();
+    if (!cfg.owner || !cfg.repo) {
+      if (notifyUser) showToast('Укажи Owner и Repo GitHub для загрузки promos.txt!');
+      return false;
+    }
+
+    const encodedPath = cfg.path.split('/').map(encodeURIComponent).join('/');
+    const apiUrl = `https://api.github.com/repos/${encodeURIComponent(cfg.owner)}/${encodeURIComponent(cfg.repo)}/contents/${encodedPath}?ref=${encodeURIComponent(cfg.branch)}`;
+
+    try {
+      const headers = { 'Accept': 'application/vnd.github+json' };
+      if (cfg.token) headers['Authorization'] = `Bearer ${cfg.token}`;
+
+      const res = await fetch(apiUrl, { headers });
+      if (!res.ok) {
+        if (res.status === 404) {
+          setGhSyncStatus(`Файл ${cfg.path} пока не создан в репо (создастся при заливке)`, false);
+          if (notifyUser) showToast(`Файл ${cfg.path} не найден на GitHub — нажми «Залить promos.txt на GitHub».`);
+          return false;
+        }
+        throw new Error(`HTTP ${res.status}`);
+      }
+
+      const data = await res.json();
+      if (data && data.content) {
+        const decoded = decodeBase64Utf8(data.content);
+        const remotePromos = parsePromosFromTxt(decoded);
+        const localPromos = getPromos();
+        const merged = { ...localPromos };
+        for (const k of Object.keys(remotePromos)) {
+          const rP = remotePromos[k];
+          const lP = localPromos[k];
+          const combinedUsed = Array.from(new Set([...(rP.usedBy || []), ...((lP && lP.usedBy) || [])]));
+          merged[k] = { ...rP, usedBy: combinedUsed };
+        }
+        savePromos(merged);
+        updateUI();
+        refreshPromosTxtEditor();
+        setGhSyncStatus(`✅ Загружено с GitHub (${cfg.path}) • ${new Date().toLocaleTimeString('ru-RU')}`, false);
+        if (notifyUser) showToast(`🔄 Промокоды загружены с GitHub (${cfg.path})!`);
+        return true;
+      }
+    } catch (err) {
+      setGhSyncStatus(`⚠️ Ошибка чтения GitHub: ${err.message}`, true);
+      if (notifyUser) showToast(`⚠️ Не удалось прочитать ${cfg.path} с GitHub: ${err.message}`);
+    }
+    return false;
+  }
+
+  async function pushPromosToGitHub(silent = false) {
+    const cfg = saveGitHubPromoConfigFromInputs();
+    refreshPromosTxtEditor();
+    const txtContent = serializePromosToTxt(getPromos());
+
+    if (!cfg.owner || !cfg.repo || !cfg.token) {
+      if (!silent) {
+        downloadPromosTxtFile();
+        showToast('Для автозаписи в GitHub заполни Owner, Repo и Token — пока скачан файл promos.txt.');
+      } else {
+        setGhSyncStatus('💾 Локально обновлено (укажи GitHub Token для автозаписи в репо)', false);
+      }
+      return false;
+    }
+
+    const encodedPath = cfg.path.split('/').map(encodeURIComponent).join('/');
+    const apiUrl = `https://api.github.com/repos/${encodeURIComponent(cfg.owner)}/${encodeURIComponent(cfg.repo)}/contents/${encodedPath}`;
+    const headers = {
+      'Accept': 'application/vnd.github+json',
+      'Authorization': `Bearer ${cfg.token}`,
+      'Content-Type': 'application/json'
+    };
+
+    try {
+      let existingSha = null;
+      const getRes = await fetch(`${apiUrl}?ref=${encodeURIComponent(cfg.branch)}`, { headers });
+      if (getRes.ok) {
+        const existingJson = await getRes.json();
+        existingSha = existingJson.sha || null;
+      }
+
+      const bodyPayload = {
+        message: `Update ${cfg.path} via MYWOLFCLAN Admin Panel`,
+        content: encodeBase64Utf8(txtContent),
+        branch: cfg.branch
+      };
+      if (existingSha) bodyPayload.sha = existingSha;
+
+      const putRes = await fetch(apiUrl, {
+        method: 'PUT',
+        headers,
+        body: JSON.stringify(bodyPayload)
+      });
+
+      if (!putRes.ok) {
+        const errBody = await putRes.text();
+        throw new Error(`HTTP ${putRes.status}: ${errBody.slice(0, 120)}`);
+      }
+
+      setGhSyncStatus(`🚀 Файл ${cfg.path} обновлён на GitHub • ${new Date().toLocaleTimeString('ru-RU')}`, false);
+      if (!silent) showToast(`🚀 Файл ${cfg.path} успешно сохранён в репозитории GitHub!`);
+      return true;
+    } catch (err) {
+      setGhSyncStatus(`❌ Ошибка записи на GitHub: ${err.message}`, true);
+      if (!silent) showToast(`❌ Ошибка GitHub: ${err.message}`);
+      return false;
+    }
+  }
+
+  function syncPromosAfterChange(reasonMsg = '') {
+    refreshPromosTxtEditor();
+    const cfg = getGitHubPromoConfig();
+    if (cfg.autoSync && cfg.owner && cfg.repo && cfg.token) {
+      pushPromosToGitHub(true);
+    } else if (reasonMsg) {
+      setGhSyncStatus(`📄 Обновлено в promos.txt (${reasonMsg})`, false);
+    }
   }
 
   // Инициализация
