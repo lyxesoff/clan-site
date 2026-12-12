@@ -534,7 +534,7 @@
 
   .case-tab-btn {
     flex: 1;
-    min-width: 180px;
+    min-width: 210px;
     background: rgba(255, 255, 255, 0.04);
     border: 1px solid var(--border);
     border-radius: 12px;
@@ -555,6 +555,12 @@
     box-shadow: 0 0 18px rgba(0, 230, 118, 0.15);
   }
 
+  .case-tab-btn.boss-tab.active {
+    background: linear-gradient(135deg, rgba(255, 23, 68, 0.2), rgba(255, 215, 64, 0.14));
+    border-color: #ff1744;
+    box-shadow: 0 0 22px rgba(255, 23, 68, 0.28);
+  }
+
   .case-box {
     background: rgba(0, 0, 0, 0.42);
     border: 1px solid rgba(0, 230, 118, 0.28);
@@ -564,10 +570,15 @@
     text-align: center;
   }
 
+  .case-box.boss-mode {
+    border-color: rgba(255, 23, 68, 0.45);
+    box-shadow: inset 0 0 40px rgba(255, 23, 68, 0.08);
+  }
+
   .roulette-window {
     position: relative;
     width: 100%;
-    height: 108px;
+    height: 112px;
     background: #0a0b0f;
     border-radius: 12px;
     overflow: hidden;
@@ -618,7 +629,7 @@
   .roulette-item {
     min-width: 140px;
     width: 140px;
-    height: 84px;
+    height: 88px;
     margin: 0 5px;
     background: linear-gradient(180deg, rgba(255,255,255,0.05) 0%, rgba(255,255,255,0.02) 100%);
     border-radius: 10px;
@@ -628,7 +639,7 @@
     flex-direction: column;
     align-items: center;
     justify-content: center;
-    font-size: 12px;
+    font-size: 11.5px;
     font-weight: 800;
     padding: 6px;
     text-align: center;
@@ -641,10 +652,22 @@
     box-shadow: inset 0 0 16px rgba(255, 23, 68, 0.35);
   }
 
+  .roulette-item.mythic-admin {
+    background: linear-gradient(180deg, rgba(213, 0, 0, 0.42) 0%, rgba(255, 23, 68, 0.22) 100%);
+    border-color: #ff1744;
+    box-shadow: inset 0 0 22px rgba(255, 23, 68, 0.55), 0 0 12px rgba(255, 23, 68, 0.3);
+  }
+
+  .roulette-item.csgo-gold {
+    background: linear-gradient(180deg, rgba(255, 145, 0, 0.28) 0%, rgba(255, 215, 64, 0.16) 100%);
+    border-color: rgba(255, 171, 0, 0.6);
+    box-shadow: inset 0 0 18px rgba(255, 145, 0, 0.35);
+  }
+
   .item-chance-tag {
     font-size: 9.5px;
     font-weight: 700;
-    opacity: 0.75;
+    opacity: 0.85;
     margin-top: 4px;
   }
 
@@ -841,6 +864,15 @@
     box-shadow: 0 0 18px rgba(255, 215, 64, 0.55);
   }
 
+  .action-btn.boss-btn {
+    background: linear-gradient(135deg, #ff5252 0%, #ff1744 100%);
+    color: #fff;
+  }
+
+  .action-btn.boss-btn:hover {
+    box-shadow: 0 0 20px rgba(255, 23, 68, 0.65);
+  }
+
   .action-btn.danger-btn {
     background: rgba(255, 82, 82, 0.2);
     color: #ff5252;
@@ -858,7 +890,7 @@
     cursor: not-allowed;
   }
 
-  /* ПРОФИЛЬ, ПРОМОКОД И ИНВЕНТАРЬ */
+  /* ПРОФИЛЬ, ПОДПИСКА, ПРОМОКОД И ИНВЕНТАРЬ */
   .profile-box {
     display: flex;
     align-items: center;
@@ -879,11 +911,30 @@
   }
 
   .profile-skin {
-    width: 60px;
-    height: 60px;
-    border-radius: 10px;
+    width: 64px;
+    height: 64px;
+    border-radius: 12px;
     border: 2px solid var(--accent);
     background: #14171f;
+  }
+
+  .sub-manage-card {
+    background: linear-gradient(135deg, rgba(255, 215, 64, 0.1), rgba(255, 145, 0, 0.06));
+    border: 1px solid rgba(255, 215, 64, 0.4);
+    border-radius: 14px;
+    padding: 16px 20px;
+    margin-bottom: 18px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+    flex-wrap: wrap;
+  }
+
+  .sub-actions {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
   }
 
   .promo-box {
@@ -891,7 +942,7 @@
     border: 1px solid rgba(0, 230, 118, 0.25);
     border-radius: 14px;
     padding: 18px 20px;
-    margin-bottom: 20px;
+    margin-bottom: 22px;
     display: flex;
     align-items: center;
     justify-content: space-between;
@@ -907,33 +958,115 @@
     max-width: 480px;
   }
 
-  .inv-list {
+  /* НОВЫЙ НОРМ ИНВЕНТАРЬ В ПРОФИЛЕ */
+  .inv-header-bar {
     display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
     flex-wrap: wrap;
-    gap: 10px;
-    margin-top: 10px;
+    margin-bottom: 14px;
   }
 
-  .inv-badge {
-    background: rgba(0, 230, 118, 0.12);
-    border: 1px solid rgba(0, 230, 118, 0.3);
+  .inv-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+    gap: 12px;
+  }
+
+  .inv-card {
+    background: rgba(255, 255, 255, 0.035);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    border-left: 4px solid var(--accent);
+    border-radius: 12px;
+    padding: 14px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 12px;
+    transition: 0.2s;
+  }
+
+  .inv-card:hover {
+    background: rgba(255, 255, 255, 0.055);
+    transform: translateY(-2px);
+  }
+
+  .inv-card-top {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 8px;
+  }
+
+  .inv-card-title {
+    font-size: 13px;
+    font-weight: 800;
     color: #fff;
-    padding: 8px 14px;
+    line-height: 1.35;
+  }
+
+  .inv-card-type {
+    font-size: 10px;
+    font-weight: 800;
+    text-transform: uppercase;
+    padding: 3px 7px;
+    border-radius: 6px;
+    background: rgba(255, 255, 255, 0.07);
+    color: var(--text-muted);
+    white-space: nowrap;
+  }
+
+  .inv-card-actions {
+    display: flex;
+    gap: 7px;
+    flex-wrap: wrap;
+  }
+
+  .inv-btn-sell {
+    flex: 1;
+    background: rgba(0, 230, 118, 0.14);
+    border: 1px solid rgba(0, 230, 118, 0.4);
+    color: var(--accent);
     border-radius: 8px;
-    font-size: 12px;
-    font-weight: 600;
+    padding: 7px 10px;
+    font-size: 11px;
+    font-weight: 800;
+    cursor: pointer;
+    transition: 0.15s;
+  }
+
+  .inv-btn-sell:hover {
+    background: var(--accent);
+    color: #06140c;
+  }
+
+  .inv-btn-remove {
+    background: rgba(255, 82, 82, 0.14);
+    border: 1px solid rgba(255, 82, 82, 0.35);
+    color: #ff8a80;
+    border-radius: 8px;
+    padding: 7px 10px;
+    font-size: 11px;
+    font-weight: 800;
+    cursor: pointer;
+    transition: 0.15s;
+  }
+
+  .inv-btn-remove:hover {
+    background: #ff5252;
+    color: #fff;
   }
 
   .toggle-prefix-btn {
     background: rgba(255, 215, 64, 0.15);
     border: 1px solid #ffd740;
     color: #ffd740;
-    padding: 6px 12px;
+    padding: 7px 12px;
     border-radius: 8px;
     font-size: 11.5px;
     font-weight: 700;
     cursor: pointer;
-    margin-top: 8px;
     transition: 0.2s;
   }
 
@@ -1309,7 +1442,7 @@
     opacity: 0;
     transition: all 0.3s ease;
     z-index: 100;
-    max-width: 420px;
+    max-width: 430px;
   }
 
   .toast.show {
@@ -1442,15 +1575,15 @@
           <div style="font-size: 11px; color: var(--accent); font-weight: 800;">КЕЙС #1 • ТИТУЛЫ И ПРИПИСКИ</div>
           <div style="font-size: 14px; font-weight: 800; margin-top: 2px;">👑 Кейс Приписок и Креатива (100 WC)</div>
         </button>
-        <button class="case-tab-btn" id="caseBtn_loot" onclick="selectCase('loot')">
-          <div style="font-size: 11px; color: #4fc3f7; font-weight: 800;">КЕЙС #2 • РЕСУРСЫ И СНАРЯГА</div>
-          <div style="font-size: 14px; font-weight: 800; margin-top: 2px;">⚔️ Шахтёрский и Рейдерский Кейс (80 WC)</div>
+        <button class="case-tab-btn boss-tab" id="caseBtn_boss" onclick="selectCase('boss')">
+          <div style="font-size: 11px; color: #ff5252; font-weight: 800;">КЕЙС #2 • БОСС-КЕЙС (АДМИНКА + CS:GO)</div>
+          <div style="font-size: 14px; font-weight: 800; margin-top: 2px;">🔥 БОСС КЕЙС MYWOLFCLAN (250 WC)</div>
         </button>
       </div>
 
-      <div class="case-box">
+      <div class="case-box" id="caseBoxWrap">
         <div style="font-weight: 800; font-size: 15px;" id="activeCaseTitle">👑 КЕЙС ПРИПИСОК И КРЕАТИВА (100 WC)</div>
-        <div style="font-size: 11.5px; color: var(--text-muted); margin-top: 4px;" id="activeCaseSubtitle">Выбей редкую приписку в таб, цветной ник или легендарный КРЕАТИВ (шанс 0.10%)!</div>
+        <div style="font-size: 11.5px; color: var(--text-muted); margin-top: 4px;" id="activeCaseSubtitle">Выбей редкую приписку в таб, цветной ник или легендарный КРЕАТИВ!</div>
 
         <div class="roulette-window">
           <div class="roulette-pointer"></div>
@@ -1481,7 +1614,7 @@
             </div>
             <p>Алмазная кирка (Эфф. IV, Удача III, Прочность III), 2 стака факелов и зелья ночного зрения для быстрого фарма.</p>
           </div>
-          <button class="action-btn" onclick="buyItem('Набор Алмазный шахтёр', 180)">Купить • 180 WC</button>
+          <button class="action-btn" onclick="buyItem('Набор Алмазный шахтёр', 180, 90)">Купить • 180 WC</button>
         </div>
 
         <div class="shop-card premium-card">
@@ -1496,12 +1629,12 @@
                     <li>🏷️ <strong>Жёлтая приписка [PREMIUM]</strong> к нику (можно включить или убрать в любой момент по желанию!)</li>
                     <li>🎁 <strong>Жирный FREE-подарок:</strong> полный сет <strong>Алмазной</strong> и <strong>Незеритовой</strong> брони, кирка, топор, меч + целый <strong>ящик прочих плюшек</strong>!</li>
                     <li>🍀 <strong>Повышенный шанс</strong> на победу в серверных розыгрышах и ивентах!</li>
-                    <li>⚡ Команды <code>/workbench</code>, <code>/enderchest</code>, <code>/hat</code> и 5 точек <code>/sethome</code>.</li>
+                    <li>⚡ 5 точек дома, быстрый верстак и доступ к эндер-сундуку в любом месте.</li>
                   </ul>
                 </div>
               </div>
             </div>
-            <p>Максимальный статус клана MYWOLFCLAN: жёлтый тег в чате, топ-набор незерита и алмазов, повышенный шанс в розыгрышах и VIP-команды.</p>
+            <p>Максимальный статус клана MYWOLFCLAN: жёлтый тег в чате, топ-набор незерита и алмазов, повышенный шанс в розыгрышах и VIP-привилегии.</p>
           </div>
           <button class="action-btn gold-btn" onclick="buyPremium()">Купить PREMIUM • 1299 WC</button>
         </div>
@@ -1524,17 +1657,28 @@
             <div style="font-size: 18px; font-weight: 800;" id="profileNick">Steve</div>
             <div style="font-size: 12px; color: var(--text-muted); margin-top: 2px;" id="profileEmail">player@mywolfclan.net</div>
             <div style="font-size: 11px; color: var(--accent); font-weight: 700; margin-top: 4px;" id="profileRoleTag">✔ Аккаунт привязан к MYWOLFCLAN</div>
-            <div id="premiumPrefixControl" style="display: none;">
-              <button class="toggle-prefix-btn" id="togglePrefixBtn" onclick="togglePremiumPrefix()">🏷️ Приписка [PREMIUM]: ВКЛ (нажми, чтобы убрать)</button>
-            </div>
           </div>
         </div>
         <div style="text-align: right;">
           <div style="font-size: 11px; color: var(--text-muted); text-transform: uppercase;">Баланс WolfCoins</div>
           <div style="display: inline-flex; align-items: center; gap: 8px; margin-top: 4px;">
-            <span style="font-size: 22px; font-weight: 900; color: var(--accent);" id="profileBalance">1500 WC</span>
+            <span style="font-size: 22px; font-weight: 900; color: var(--accent);" id="profileBalance">200 WC</span>
             <button class="topup-plus-btn" onclick="openTopupModal()" title="Пополнить баланс WC">+</button>
           </div>
+        </div>
+      </div>
+
+      <!-- УПРАВЛЕНИЕ ПОДПИСКОЙ PREMIUM В ПРОФИЛЕ -->
+      <div class="sub-manage-card" id="premiumManageCard" style="display: none;">
+        <div>
+          <div style="font-size: 14px; font-weight: 900; color: #ffd740;">👑 ПОДПИСКА [PREMIUM] АКТИВНА</div>
+          <div style="font-size: 12px; color: #d6dde5; margin-top: 3px;">
+            Можешь скрывать или возвращать жёлтую приписку у ника либо полностью убрать подписку PREMIUM.
+          </div>
+        </div>
+        <div class="sub-actions">
+          <button class="toggle-prefix-btn" id="togglePrefixBtn" onclick="togglePremiumPrefix()">🏷️ Приписка: ВКЛ</button>
+          <button class="action-btn danger-btn" style="padding: 7px 12px; font-size: 11px;" onclick="removePremiumSubscription()">🗑️ Убрать подписку PREMIUM</button>
         </div>
       </div>
 
@@ -1550,10 +1694,18 @@
         </div>
       </div>
 
-      <h3 style="font-size: 15px; margin-bottom: 8px;">🎒 Твой инвентарь наград, приписок и покупок:</h3>
-      <div class="inv-list" id="inventoryList">
-        <div style="font-size: 13px; color: var(--text-muted);">Пока пусто — открой кейс или купи набор в магазине!</div>
+      <!-- НОРМ ИНВЕНТАРЬ В ПРОФИЛЕ (ПРОДАТЬ / УБРАТЬ) -->
+      <div class="inv-header-bar">
+        <div>
+          <h3 style="font-size: 16px; font-weight: 800;">🎒 Инвентарь наград и покупок (<span id="invCountSpan">0</span>)</h3>
+          <div style="font-size: 11.5px; color: var(--text-muted); margin-top: 2px;">Ненужные предметы можно продать за WC или просто убрать из инвентаря</div>
+        </div>
+        <button class="action-btn" id="sellAllTrashBtn" style="padding: 8px 13px; font-size: 11px; display: none;" onclick="sellAllSellableItems()">
+          💰 Продать всё доступное
+        </button>
       </div>
+
+      <div class="inv-grid" id="inventoryList"></div>
     </div>
   </section>
 
@@ -1722,7 +1874,7 @@
       <div class="error-text" id="regError"></div>
 
       <button type="submit" class="action-btn" style="width: 100%; padding: 12px; margin-top: 4px;">
-        Зарегистрироваться (+1500 WC)
+        Зарегистрироваться (+200 WC)
       </button>
     </form>
 
@@ -1751,7 +1903,6 @@
 <script>
   const ADMIN_SECRET_PROMO = 'adminprcomode1742820130105213g#2#1%79';
 
-  // Нормализация ника и ключей (убирает пробелы, невидимые символы и приводит к нижнему регистру)
   function normKey(str) {
     return String(str || '')
       .replace(/[\u200B-\u200D\uFEFF]/g, '')
@@ -1765,7 +1916,6 @@
       .trim();
   }
 
-  // --- НАДЁЖНОЕ ХРАНИЛИЩЕ (localStorage + резервный fallback в памяти/window.name) ---
   const memoryStore = {};
   function safeGetItem(key) {
     try {
@@ -1787,6 +1937,48 @@
     try {
       localStorage.removeItem(key);
     } catch (e) {}
+  }
+
+  // Нормализация старых строковых элементов инвентаря в объекты { id, name, type, sellPrice, color, isSubscription }
+  function normalizeInventoryList(inv) {
+    if (!Array.isArray(inv)) return [];
+    return inv.map((entry, idx) => {
+      if (entry && typeof entry === 'object' && entry.name) {
+        return {
+          id: entry.id || ('item_' + idx + '_' + Math.random().toString(36).slice(2, 7)),
+          name: entry.name,
+          type: entry.type || 'Награда',
+          sellPrice: typeof entry.sellPrice === 'number' ? entry.sellPrice : estimateSellPrice(entry.name),
+          color: entry.color || '#00e676',
+          isSubscription: Boolean(entry.isSubscription || entry.name.includes('Статус [PREMIUM]'))
+        };
+      }
+      const str = String(entry || '');
+      const isPremSub = str.includes('Статус [PREMIUM]');
+      return {
+        id: 'legacy_' + idx + '_' + Math.random().toString(36).slice(2, 7),
+        name: str,
+        type: isPremSub ? 'Подписка' : 'Предмет',
+        sellPrice: isPremSub ? 0 : estimateSellPrice(str),
+        color: isPremSub ? '#ffd740' : '#00e676',
+        isSubscription: isPremSub
+      };
+    });
+  }
+
+  function estimateSellPrice(name) {
+    const n = String(name || '').toLowerCase();
+    if (n.includes('статус [premium]') || n.includes('админ') || n.includes('промокод')) return 0;
+    if (n.includes('креатив')) return 800;
+    if (n.includes('cs:go') || n.includes('кс:го') || n.includes('нож') || n.includes('awp') || n.includes('ak-47')) return 450;
+    if (n.includes('премиум') || n.includes('premium')) return 220;
+    if (n.includes('хакер')) return 110;
+    if (n.includes('про')) return 75;
+    if (n.includes('цвет ника')) return 60;
+    if (n.includes('пыська')) return 45;
+    if (n.includes('нуб')) return 35;
+    if (n.includes('шахтёр')) return 90;
+    return 50;
   }
 
   // --- МОДАЛЬНОЕ ОКНО ПОПОЛНЕНИЯ БАЛАНСА (+) ---
@@ -1873,13 +2065,13 @@
   function getUsers() {
     try {
       const raw = JSON.parse(safeGetItem('mywolfclan_users')) || {};
-      // Автоматическая миграция ключей в нижний регистр, чтобы старые/любые записи находились безошибочно
       const normalized = {};
       let changed = false;
       for (const k of Object.keys(raw)) {
         const u = raw[k];
         if (!u || !u.nick) continue;
         const nk = normKey(u.nick);
+        u.inventory = normalizeInventoryList(u.inventory);
         normalized[nk] = u;
         if (nk !== k) changed = true;
       }
@@ -1939,7 +2131,6 @@
     if (!key) return null;
     if (users[key]) return { key, user: users[key], users };
 
-    // Запасной поиск по всем полям nick на случай расхождения ключей
     for (const k of Object.keys(users)) {
       if (normKey(users[k].nick) === key) {
         return { key: k, user: users[k], users };
@@ -2015,7 +2206,7 @@
       nick: nick,
       contact: contact,
       pass: pass,
-      balance: 1500,
+      balance: 200,
       nickColor: '#ffffff',
       hasPremium: false,
       showPremiumPrefix: true,
@@ -2028,7 +2219,7 @@
     safeSetItem('mywolfclan_current_user', key);
     closeAuthModal();
     updateUI();
-    showToast(`Добро пожаловать в MYWOLFCLAN, ${nick}! Начислено 1500 WC.`);
+    showToast(`Добро пожаловать в MYWOLFCLAN, ${nick}! Начислено 200 WC.`);
   }
 
   function handleLogin(e) {
@@ -2076,6 +2267,93 @@
     return `${adminTag}${prefix}<span style="color:${color}">${user.nick}</span>`;
   }
 
+  function addInventoryItem(userObj, itemObj) {
+    userObj.inventory = normalizeInventoryList(userObj.inventory);
+    userObj.inventory.unshift({
+      id: 'inv_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7),
+      name: itemObj.name,
+      type: itemObj.type || 'Награда',
+      sellPrice: typeof itemObj.sellPrice === 'number' ? itemObj.sellPrice : 0,
+      color: itemObj.color || '#00e676',
+      isSubscription: Boolean(itemObj.isSubscription)
+    });
+  }
+
+  function sellInventoryItem(itemId) {
+    const user = getCurrentUser();
+    if (!user) return;
+    const idx = user.inventory.findIndex(it => it.id === itemId);
+    if (idx === -1) return;
+
+    const item = user.inventory[idx];
+    if (item.isSubscription || item.sellPrice <= 0) {
+      showToast('Этот предмет нельзя продать — его можно только убрать!');
+      return;
+    }
+
+    modifyUserData(u => {
+      u.inventory.splice(idx, 1);
+      u.balance = (Number(u.balance) || 0) + item.sellPrice;
+    });
+    showToast(`💰 Продано «${item.name}» за +${item.sellPrice} WC!`);
+  }
+
+  function removeInventoryItem(itemId) {
+    const user = getCurrentUser();
+    if (!user) return;
+    const idx = user.inventory.findIndex(it => it.id === itemId);
+    if (idx === -1) return;
+
+    const item = user.inventory[idx];
+    modifyUserData(u => {
+      u.inventory.splice(idx, 1);
+      if (item.isSubscription) {
+        u.hasPremium = false;
+        u.showPremiumPrefix = false;
+      }
+    });
+    showToast(item.isSubscription
+      ? '🗑️ Подписка [PREMIUM] убрана с профиля!'
+      : `🗑️ Предмет «${item.name}» убран из инвентаря.`);
+  }
+
+  function sellAllSellableItems() {
+    const user = getCurrentUser();
+    if (!user) return;
+    let totalGain = 0;
+    let soldCount = 0;
+
+    modifyUserData(u => {
+      const kept = [];
+      for (const it of u.inventory) {
+        if (!it.isSubscription && it.sellPrice > 0) {
+          totalGain += it.sellPrice;
+          soldCount++;
+        } else {
+          kept.push(it);
+        }
+      }
+      u.inventory = kept;
+      u.balance = (Number(u.balance) || 0) + totalGain;
+    });
+
+    if (soldCount > 0) {
+      showToast(`💰 Продано предметов: ${soldCount} шт. на сумму +${totalGain} WC!`);
+    }
+  }
+
+  function removePremiumSubscription() {
+    const user = getCurrentUser();
+    if (!user || !user.hasPremium) return;
+
+    modifyUserData(u => {
+      u.hasPremium = false;
+      u.showPremiumPrefix = false;
+      u.inventory = u.inventory.filter(it => !it.isSubscription && !it.name.includes('Статус [PREMIUM]'));
+    });
+    showToast('🗑️ Подписка [PREMIUM] полностью убрана с твоего аккаунта!');
+  }
+
   function updateUI() {
     const user = getCurrentUser();
     const userArea = document.getElementById('userArea');
@@ -2111,23 +2389,52 @@
         roleTag.style.color = 'var(--accent)';
       }
 
-      const prefixCtrl = document.getElementById('premiumPrefixControl');
+      const premCard = document.getElementById('premiumManageCard');
       const toggleBtn = document.getElementById('togglePrefixBtn');
       if (user.hasPremium) {
-        prefixCtrl.style.display = 'block';
+        premCard.style.display = 'flex';
         const isOn = user.showPremiumPrefix !== false;
-        toggleBtn.textContent = isOn
-          ? '🏷️ Приписка [PREMIUM]: ВКЛ (нажми, чтобы убрать)'
-          : '🏷️ Приписка [PREMIUM]: ВЫКЛ (нажми, чтобы вернуть)';
+        toggleBtn.textContent = isOn ? '🏷️ Приписка: ВКЛ' : '🏷️ Приписка: ВЫКЛ';
       } else {
-        prefixCtrl.style.display = 'none';
+        premCard.style.display = 'none';
       }
 
       const invBox = document.getElementById('inventoryList');
-      if (user.inventory.length > 0) {
-        invBox.innerHTML = user.inventory.map(item => `<div class="inv-badge">✔ ${item}</div>`).join('');
+      const invCountSpan = document.getElementById('invCountSpan');
+      const sellAllBtn = document.getElementById('sellAllTrashBtn');
+      const items = user.inventory || [];
+      invCountSpan.textContent = items.length;
+
+      const totalSellable = items.reduce((acc, it) => (!it.isSubscription && it.sellPrice > 0) ? acc + it.sellPrice : acc, 0);
+      if (totalSellable > 0) {
+        sellAllBtn.style.display = 'inline-flex';
+        sellAllBtn.textContent = `💰 Продать всё ненужное (+${totalSellable} WC)`;
       } else {
-        invBox.innerHTML = `<div style="font-size: 13px; color: var(--text-muted);">Пока пусто — открой кейс или купи набор в магазине!</div>`;
+        sellAllBtn.style.display = 'none';
+      }
+
+      if (items.length > 0) {
+        invBox.innerHTML = items.map(item => {
+          const canSell = !item.isSubscription && item.sellPrice > 0;
+          const borderCol = item.isSubscription ? '#ffd740' : (item.color || '#00e676');
+          return `
+            <div class="inv-card" style="border-left-color: ${borderCol};">
+              <div class="inv-card-top">
+                <div class="inv-card-title">${item.name}</div>
+                <span class="inv-card-type">${item.isSubscription ? 'Подписка' : item.type}</span>
+              </div>
+              <div class="inv-card-actions">
+                ${canSell
+                  ? `<button class="inv-btn-sell" onclick="sellInventoryItem('${item.id}')">💰 Продать +${item.sellPrice} WC</button>`
+                  : `<span style="font-size:10.5px; color:#ffd740; font-weight:700; align-self:center; flex:1;">Только убрать</span>`
+                }
+                <button class="inv-btn-remove" onclick="removeInventoryItem('${item.id}')">🗑️ Убрать</button>
+              </div>
+            </div>
+          `;
+        }).join('');
+      } else {
+        invBox.innerHTML = `<div style="font-size: 13px; color: var(--text-muted); grid-column: 1 / -1;">Инвентарь пуст — открой кейс или купи что-нибудь в магазине!</div>`;
       }
 
       if (user.isAdmin) {
@@ -2143,7 +2450,7 @@
     }
   }
 
-  // --- АКТИВАЦИЯ ПРОМОКОДОВ В ПРОФИЛЕ (РАБОТАЕТ ДЛЯ КАЖДОГО ЮЗЕРА) ---
+  // --- АКТИВАЦИЯ ПРОМОКОДОВ В ПРОФИЛЕ ---
   function redeemPromoCode() {
     const user = getCurrentUser();
     if (!user) {
@@ -2158,7 +2465,6 @@
       return;
     }
 
-    // Проверка секретного админ-промокода (без учёта регистра или точный)
     if (rawCode === ADMIN_SECRET_PROMO || normKey(rawCode) === normKey(ADMIN_SECRET_PROMO)) {
       if (user.isAdmin) {
         showToast('У тебя уже активированы права администратора!');
@@ -2167,14 +2473,18 @@
       }
       modifyUserData(u => {
         u.isAdmin = true;
-        u.inventory.push('🛡️ Права Администратора (Админ панель)');
+        addInventoryItem(u, {
+          name: '🛡️ Права Администратора (Админ панель)',
+          type: 'Доступ',
+          sellPrice: 0,
+          color: '#ff5252'
+        });
       });
       inputEl.value = '';
       showToast('🛡️ Админ-промокод активирован! В меню сверху появилась «Админ панель».');
       return;
     }
 
-    // Поиск созданного админом промокода
     const promos = getPromos();
     const promoKey = normKey(rawCode);
     const promo = promos[promoKey];
@@ -2187,20 +2497,17 @@
     const userKey = normKey(user.nick);
     const usedBy = Array.isArray(promo.usedBy) ? promo.usedBy.map(normKey) : [];
 
-    // Каждый пользователь может активировать конкретный промокод 1 раз
     if (usedBy.includes(userKey)) {
       showToast('⚠️ Ты уже активировал этот промокод!');
       return;
     }
 
-    // Если в админке выбран лимит людей (например 1, 5 или 10) — проверяем
     const maxUses = Number(promo.maxUses) || 0;
     if (maxUses > 0 && usedBy.length >= maxUses) {
       showToast('⏳ Этот промокод уже закончился (лимит активаций исчерпан)!');
       return;
     }
 
-    // Сохраняем активацию для этого пользователя
     usedBy.push(userKey);
     promo.usedBy = usedBy;
     promos[promoKey] = promo;
@@ -2209,7 +2516,12 @@
     const rewardAmount = Number(promo.reward) || 0;
     modifyUserData(u => {
       u.balance = (Number(u.balance) || 0) + rewardAmount;
-      u.inventory.push(`🎟️ Промокод ${promo.code} (+${rewardAmount} WC)`);
+      addInventoryItem(u, {
+        name: `🎟️ Промокод ${promo.code} (+${rewardAmount} WC)`,
+        type: 'Бонус',
+        sellPrice: 0,
+        color: '#00e676'
+      });
     });
 
     inputEl.value = '';
@@ -2347,7 +2659,6 @@
   }
 
   function renderAdminLists() {
-    // 1. Список зарегистрированных игроков + быстрые кнопки выбора ника
     const users = getUsers();
     const userKeys = Object.keys(users);
     const chipsEl = document.getElementById('adminRegisteredChips');
@@ -2376,7 +2687,6 @@
       }).join('');
     }
 
-    // 2. Список созданных промокодов
     const promos = getPromos();
     const promoListEl = document.getElementById('adminPromoList');
     const promoKeys = Object.keys(promos);
@@ -2400,7 +2710,6 @@
       }).join('');
     }
 
-    // 3. Список забаненных
     const banned = getBannedUsers();
     const bannedListEl = document.getElementById('adminBannedList');
     const bannedKeys = Object.keys(banned);
@@ -2469,7 +2778,7 @@
     return found.user;
   }
 
-  function buyItem(name, price) {
+  function buyItem(name, price, sellPrice = 70) {
     const user = getCurrentUser();
     if (!user) {
       showToast('Сначала зарегистрируйся и укажи свой игровой ник!');
@@ -2482,7 +2791,12 @@
     }
     modifyUserData(u => {
       u.balance -= price;
-      u.inventory.push(name);
+      addInventoryItem(u, {
+        name: name,
+        type: 'Набор',
+        sellPrice: sellPrice,
+        color: '#00e676'
+      });
     });
     showToast(`Куплено: ${name}! Напиши в техподдержку @bosrut для выдачи на ник ${user.nick}.`);
   }
@@ -2502,9 +2816,19 @@
       u.balance -= 1299;
       u.hasPremium = true;
       u.showPremiumPrefix = true;
-      u.inventory.push('👑 Статус [PREMIUM] (жёлтая приписка по желанию)');
-      u.inventory.push('🎁 FREE-подарок: Полный Алмазный + Незеритовый сет (броня, кирка, топор, меч) + ящик плюшек');
-      u.inventory.push('🍀 Повышенный шанс в розыгрышах');
+      addInventoryItem(u, {
+        name: '👑 Подписка [PREMIUM] (жёлтая приписка к нику)',
+        type: 'Подписка',
+        sellPrice: 0,
+        color: '#ffd740',
+        isSubscription: true
+      });
+      addInventoryItem(u, {
+        name: '🎁 FREE-подарок: Полный Алмазный + Незеритовый сет + ящик плюшек',
+        type: 'Набор',
+        sellPrice: 300,
+        color: '#ffd740'
+      });
     });
     showToast(`👑 Поздравляем, ${user.nick}! Напиши @bosrut для выдачи PREMIUM и сетов в игре!`);
   }
@@ -2593,41 +2917,57 @@
     modifyUserData(u => {
       u.balance -= 120;
       u.nickColor = chosenNickColor.hex;
-      u.inventory.push(`🎨 Цвет ника: ${chosenNickColor.name}`);
+      addInventoryItem(u, {
+        name: `🎨 Цвет ника: ${chosenNickColor.name}`,
+        type: 'Стиль',
+        sellPrice: 60,
+        color: chosenNickColor.hex
+      });
     });
     closeColorPickerModal();
     showToast(`Цвет ника «${chosenNickColor.name}» куплен! Напиши @bosrut для выдачи на сервере.`);
   }
 
-  // --- КОНФИГ КЕЙСОВ ---
+  // --- СПИСОК РАНДОМНЫХ СКИНОВ CS:GO / CS2 ДЛЯ БОСС-КЕЙСА ---
+  const csgoRandomPool = [
+    '🔫 CS:GO: AWP | Азимов',
+    '🔫 CS:GO: AK-47 | Вулкан',
+    '🔫 CS:GO: M4A1-S | Поток информации',
+    '🔪 CS:GO: Керамбит | Градиент',
+    '🔪 CS:GO: Штык-нож M9 | Волны',
+    '🔫 CS:GO: Desert Eagle | Пламя',
+    '🧤 CS:GO: Перчатки | Кровавое кимоно',
+    '🔫 CS:GO: USP-S | Убийство подтверждено'
+  ];
+
+  // --- КОНФИГ КЕЙСОВ (БЕЗ ШАХТЁРСКОГО, С БОСС-КЕЙСОМ) ---
   const casesData = {
     titles: {
       title: '👑 КЕЙС ПРИПИСОК И КРЕАТИВА (100 WC)',
-      subtitle: 'Выбей приписку в таб, цветной ник или легендарный КРЕАТИВ (шанс 0.10%)!',
+      subtitle: 'Выбей приписку в таб, цветной ник или редкий КРЕАТИВ!',
       price: 100,
-      hasBait: true,
+      isBoss: false,
       items: [
-        { name: 'Приписка [НУБ]', color: '#9e9e9e', chance: 28.0 },
-        { name: 'Приписка [ПЫСЬКА]', color: '#ff80ab', chance: 24.0 },
-        { name: 'Цвет ника [Неон]', color: '#00e676', chance: 18.0 },
-        { name: 'Приписка [ПРО]', color: '#40c4ff', chance: 14.0 },
-        { name: 'Приписка [ХАКЕР]', color: '#b388ff', chance: 10.0 },
-        { name: 'Приписка [ПРЕМИУМ]', color: '#ffd740', chance: 5.9 },
-        { name: '🔥 КРЕАТИВ (/gm 1)', color: '#ff1744', chance: 0.10, isCreative: true }
+        { name: 'Приписка [НУБ]', color: '#9e9e9e', chance: 34.0, sellPrice: 35, type: 'Приписка' },
+        { name: 'Приписка [ПЫСЬКА]', color: '#ff80ab', chance: 26.0, sellPrice: 45, type: 'Приписка' },
+        { name: 'Цвет ника [Неон]', color: '#00e676', chance: 18.0, sellPrice: 60, type: 'Стиль' },
+        { name: 'Приписка [ПРО]', color: '#40c4ff', chance: 14.0, sellPrice: 75, type: 'Приписка' },
+        { name: 'Приписка [ХАКЕР]', color: '#b388ff', chance: 7.5, sellPrice: 110, type: 'Приписка' },
+        { name: '🔥 КРЕАТИВ (/gm 1)', color: '#ff1744', chance: 0.50, sellPrice: 800, type: 'Привилегия', isCreative: true }
       ]
     },
-    loot: {
-      title: '⚔️ ШАХТЁРСКИЙ И РЕЙДЕРСКИЙ КЕЙС (80 WC)',
-      subtitle: 'Топовые ресурсы для выживания в Minecraft: незерит, алмазы, тотемы и элитры!',
-      price: 80,
-      hasBait: false,
+    boss: {
+      title: '🔥 БОСС КЕЙС MYWOLFCLAN (250 WC)',
+      subtitle: 'АДМИНКА (0.01% — проезжает рядом!), КРЕАТИВ (0.50%), рандомный предмет CS:GO и ПРИВИЛЕГИИ!',
+      price: 250,
+      isBoss: true,
       items: [
-        { name: '32x Золотых яблока', color: '#ffd740', chance: 30.0 },
-        { name: 'Стак алмазов (64x)', color: '#40c4ff', chance: 25.0 },
-        { name: '50 WC на баланс', color: '#00e676', chance: 20.0 },
-        { name: 'Тотем бессмертия x2', color: '#aeea00', chance: 13.0 },
-        { name: '8x Незеритовых слитков', color: '#ff6e40', chance: 8.0 },
-        { name: 'Элитры + Фейерверки', color: '#e040fb', chance: 4.0 }
+        { name: 'Приписка [НУБ]', color: '#9e9e9e', chance: 46.0, sellPrice: 40, type: 'Приписка' },
+        { name: 'Приписка [ПРО]', color: '#40c4ff', chance: 39.49, sellPrice: 80, type: 'Приписка' },
+        { name: '👑 Привилегия [PREMIUM]', color: '#ffd740', chance: 10.0, sellPrice: 0, type: 'Подписка', isPremiumDrop: true },
+        { name: '🔫 Рандомный предмет в CS:GO', color: '#ff9100', chance: 4.0, sellPrice: 450, type: 'CS:GO', isCsgo: true },
+        { name: '🔥 КРЕАТИВ (/gm 1)', color: '#ff5252', chance: 0.50, sellPrice: 800, type: 'Привилегия', isCreative: true },
+        { name: '🛡️ АДМИНКА НА СЕРВЕРЕ', color: '#ff1744', chance: 0.01, sellPrice: 0, type: 'Легенда', isAdminDrop: true, neverWin: true }
       ]
     }
   };
@@ -2635,14 +2975,24 @@
   let currentCaseKey = 'titles';
   const track = document.getElementById('rouletteTrack');
 
+  // Взвешенный рандом: для Босс-кейса АДМИНКА (neverWin: true) прокручивается рядом, но никогда не выпадает;
+  // КРЕАТИВ (0.50%) и CS:GO (4%) редкие, PREMIUM (10% в таблице, падает редко), ПРО и НУБ падают чаще всего
   function rollWeightedItem(items) {
-    const total = items.reduce((sum, it) => sum + it.chance, 0);
+    const winnable = items.filter(it => !it.neverWin).map(it => {
+      let realWeight = it.chance;
+      if (it.isCreative) realWeight = 0.25;      // очень-очень-очень редко
+      if (it.isCsgo) realWeight = 2.0;           // редко
+      if (it.isPremiumDrop) realWeight = 4.5;    // 10% отображается, но падает редко
+      return { item: it, weight: realWeight };
+    });
+
+    const total = winnable.reduce((sum, entry) => sum + entry.weight, 0);
     let rand = Math.random() * total;
-    for (const it of items) {
-      if (rand < it.chance) return it;
-      rand -= it.chance;
+    for (const entry of winnable) {
+      if (rand < entry.weight) return entry.item;
+      rand -= entry.weight;
     }
-    return items[0];
+    return winnable[0].item;
   }
 
   function renderDropsPreview() {
@@ -2651,17 +3001,33 @@
     box.innerHTML = c.items.map(it => `
       <div class="drop-pill" style="border-color: ${it.color}55; color: ${it.color};">
         <span>● ${it.name}</span>
-        <span style="color: #fff; opacity: 0.7;">(${it.chance}%)</span>
+        <span style="color: #fff; opacity: 0.75;">(${it.chance}%)</span>
       </div>
     `).join('');
   }
 
   function createCardElement(item) {
     const el = document.createElement('div');
-    el.className = 'roulette-item' + (item.isCreative ? ' legendary-creative' : '');
+    let extraClass = '';
+    let badgeIcon = '★';
+    if (item.isAdminDrop) {
+      extraClass = ' mythic-admin';
+      badgeIcon = '🛡️';
+    } else if (item.isCreative) {
+      extraClass = ' legendary-creative';
+      badgeIcon = '🔥';
+    } else if (item.isCsgo) {
+      extraClass = ' csgo-gold';
+      badgeIcon = '🔫';
+    } else if (item.isPremiumDrop) {
+      extraClass = ' csgo-gold';
+      badgeIcon = '👑';
+    }
+
+    el.className = 'roulette-item' + extraClass;
     el.style.borderBottomColor = item.color;
     el.innerHTML = `
-      <span style="color:${item.color}; font-size: 13px;">${item.isCreative ? '👑' : '★'}</span>
+      <span style="color:${item.color}; font-size: 13px;">${badgeIcon}</span>
       <span style="color:#fff; margin-top: 2px;">${item.name}</span>
       <span class="item-chance-tag" style="color:${item.color}">${item.chance}%</span>
     `;
@@ -2682,10 +3048,16 @@
     currentCaseKey = key;
     const c = casesData[key];
     document.getElementById('caseBtn_titles').classList.toggle('active', key === 'titles');
-    document.getElementById('caseBtn_loot').classList.toggle('active', key === 'loot');
+    document.getElementById('caseBtn_boss').classList.toggle('active', key === 'boss');
+
+    const boxWrap = document.getElementById('caseBoxWrap');
+    const spinBtn = document.getElementById('spinBtn');
+    boxWrap.classList.toggle('boss-mode', Boolean(c.isBoss));
+    spinBtn.classList.toggle('boss-btn', Boolean(c.isBoss));
+
     document.getElementById('activeCaseTitle').textContent = c.title;
     document.getElementById('activeCaseSubtitle').textContent = c.subtitle;
-    document.getElementById('spinBtn').textContent = `Крутить кейс за ${c.price} WC`;
+    spinBtn.textContent = `Крутить кейс за ${c.price} WC`;
 
     track.style.transition = 'none';
     track.style.transform = 'translateX(0px)';
@@ -2714,8 +3086,9 @@
     document.getElementById('spinBtn').disabled = true;
 
     const wonItem = rollWeightedItem(c.items);
+    const adminItem = c.items.find(it => it.isAdminDrop);
     const creativeItem = c.items.find(it => it.isCreative);
-    const regularPool = c.items.filter(it => !it.isCreative);
+    const commonPool = c.items.filter(it => !it.isAdminDrop && !it.isCreative);
 
     const winIndex = 34;
     const totalCards = 45;
@@ -2724,22 +3097,32 @@
     track.style.transform = 'translateX(0px)';
     track.innerHTML = '';
 
+    // В БОСС-КЕЙСЕ АДМИНКА (0.01%) ВСЕГДА прокручивается прямо рядом с линией остановки, но никогда не выпадает!
     let baitIndex = -1;
-    if (c.hasBait && !wonItem.isCreative && Math.random() < 0.85) {
+    let baitCardItem = null;
+
+    if (c.isBoss && adminItem) {
       baitIndex = Math.random() < 0.5 ? winIndex - 1 : winIndex + 1;
+      baitCardItem = adminItem;
+    } else if (!c.isBoss && !wonItem.isCreative && creativeItem && Math.random() < 0.85) {
+      baitIndex = Math.random() < 0.5 ? winIndex - 1 : winIndex + 1;
+      baitCardItem = creativeItem;
     }
 
     for (let i = 0; i < totalCards; i++) {
       let cardItem;
       if (i === winIndex) {
         cardItem = wonItem;
-      } else if (i === baitIndex && creativeItem) {
-        cardItem = creativeItem;
+      } else if (i === baitIndex && baitCardItem) {
+        cardItem = baitCardItem;
       } else {
-        if (c.hasBait && Math.random() < 0.08 && Math.abs(i - winIndex) > 2) {
+        // Добавляем редкие карточки по ходу ленты для зрелищности
+        if (c.isBoss && adminItem && Math.abs(i - winIndex) > 3 && Math.random() < 0.08) {
+          cardItem = adminItem;
+        } else if (creativeItem && Math.abs(i - winIndex) > 3 && Math.random() < 0.09) {
           cardItem = creativeItem;
         } else {
-          cardItem = regularPool[Math.floor(Math.random() * regularPool.length)];
+          cardItem = commonPool[Math.floor(Math.random() * commonPool.length)];
         }
       }
       track.appendChild(createCardElement(cardItem));
@@ -2750,38 +3133,61 @@
     const cardFullWidth = 150;
     const containerCenter = document.querySelector('.roulette-window').offsetWidth / 2;
 
-    let intraCardOffset = (Math.random() - 0.5) * 90;
+    // Смещаем указатель прямо к краю карточки АДМИНКИ, чтобы она останавливалась в миллиметре от победы!
+    let intraCardOffset = (Math.random() - 0.5) * 80;
     if (baitIndex === winIndex - 1) {
-      intraCardOffset = -56 + Math.random() * 14;
+      intraCardOffset = -60 + Math.random() * 10;
     } else if (baitIndex === winIndex + 1) {
-      intraCardOffset = 42 + Math.random() * 14;
+      intraCardOffset = 50 + Math.random() * 10;
     }
 
     const finalTranslate = (winIndex * cardFullWidth) + (cardFullWidth / 2) + intraCardOffset - containerCenter;
 
-    track.style.transition = 'transform 5.2s cubic-bezier(0.08, 0.88, 0.14, 1)';
+    track.style.transition = 'transform 5.0s cubic-bezier(0.08, 0.88, 0.14, 1)';
     track.style.transform = `translateX(-${finalTranslate}px)`;
 
     setTimeout(() => {
+      let finalDropName = wonItem.name;
+      if (wonItem.isCsgo) {
+        finalDropName = csgoRandomPool[Math.floor(Math.random() * csgoRandomPool.length)];
+      }
+
       modifyUserData(u => {
-        if (wonItem.name.includes('50 WC')) {
-          u.balance += 50;
+        if (wonItem.isPremiumDrop) {
+          u.hasPremium = true;
+          u.showPremiumPrefix = true;
+          addInventoryItem(u, {
+            name: '👑 Подписка [PREMIUM] (выпала из Босс-кейса)',
+            type: 'Подписка',
+            sellPrice: 0,
+            color: '#ffd740',
+            isSubscription: true
+          });
         } else {
-          u.inventory.push(wonItem.name);
+          addInventoryItem(u, {
+            name: finalDropName,
+            type: wonItem.type || 'Награда',
+            sellPrice: wonItem.sellPrice || 50,
+            color: wonItem.color || '#00e676'
+          });
         }
       });
 
       if (wonItem.isCreative) {
-        showToast(`🤯 НЕВЕРОЯТНО! ${user.nick} ВЫБИЛ КРЕАТИВ (0.10%)! Пиши @bosrut!`);
-      } else if (baitIndex !== -1) {
-        showToast(`😱 Почти Креатив! Выпало: ${wonItem.name} (пиши @bosrut для выдачи)`);
+        showToast(`🤯 НЕВЕРОЯТНО! ${user.nick} ВЫБИЛ КРЕАТИВ (0.50%)! Пиши @bosrut!`);
+      } else if (wonItem.isCsgo) {
+        showToast(`🔫 ОГО! Выпал редкий скин ${finalDropName}! Пиши @bosrut для выдачи!`);
+      } else if (wonItem.isPremiumDrop) {
+        showToast(`👑 ДЖЕКПОТ! Выпала привилегия [PREMIUM]! Пиши @bosrut!`);
+      } else if (c.isBoss) {
+        showToast(`😱 АДМИНКА ПРОЕХАЛА В МИЛЛИМЕТРЕ! Выпало: ${finalDropName} (пиши @bosrut)`);
       } else {
-        showToast(`🎉 Выпало: ${wonItem.name} (пиши @bosrut для выдачи)`);
+        showToast(`🎉 Выпало: ${finalDropName} (пиши @bosrut для выдачи)`);
       }
 
       spinning = false;
       document.getElementById('spinBtn').disabled = false;
-    }, 5350);
+    }, 5000);
   }
 
   // Инициализация
