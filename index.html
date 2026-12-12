@@ -1812,7 +1812,6 @@
     </div>
 
     <div class="home-community-wrap">
-      <div class="public-promo-banner" id="publicPromosHomeBanner"></div>
 
       <div class="recent-players-card">
         <div style="display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;">
@@ -2070,18 +2069,6 @@
         <div class="sub-actions">
           <button class="toggle-prefix-btn" id="togglePrefixBtn" onclick="togglePremiumPrefix()">🏷️ Приписка: ВКЛ</button>
           <button class="action-btn danger-btn" style="padding: 7px 12px; font-size: 11px;" onclick="removePremiumSubscription()">🗑️ Убрать подписку PREMIUM</button>
-        </div>
-      </div>
-
-      <div class="promo-box">
-        <div>
-          <div style="font-size: 14px; font-weight: 800; color: var(--accent);">🎟️ ВВЕСТИ ПРОМОКОД</div>
-          <div style="font-size: 12px; color: var(--text-muted); margin-top: 2px;">Активируй промокод для получения бонусных WC или доступа</div>
-          <div id="profilePublicPromosHint" style="margin-top: 8px; display: flex; flex-wrap: wrap; gap: 6px;"></div>
-        </div>
-        <div class="promo-input-row">
-          <input type="text" id="promoCodeInput" class="form-input" placeholder="Введи промокод...">
-          <button class="action-btn" onclick="redeemPromoCode()">Активировать</button>
         </div>
       </div>
 
@@ -2805,17 +2792,10 @@
     const metaNick = (user.user_metadata && user.user_metadata.username) || (user.email || "Player").split("@")[0];
     const resolvedNick = existing?.username || metaNick;
 
-    const existingRemoteBal = extractBalanceFromProfile(existing);
-    const localPreUser = getUsers()[normKey(resolvedNick)];
-    const initialSyncedBal = existingRemoteBal !== null
-      ? existingRemoteBal
-      : (localPreUser ? Number(localPreUser.balance) || 200 : 200);
-    const baseAvatarClean = (existing?.avatar_url || `https://mc-heads.net/avatar/${resolvedNick}/64`).split("?")[0];
-
     const payload = {
       id: user.id,
       username: resolvedNick,
-      avatar_url: `${baseAvatarClean}?wc=${initialSyncedBal}`,
+      avatar_url: existing?.avatar_url || `https://mc-heads.net/avatar/${resolvedNick}/64`,
       email: user.email || "",
       device_id: fp,
       ip_address: clientIP,
@@ -2847,7 +2827,7 @@
     // Синхронизация локального аккаунта игрока для магазина/кейсов/инвентаря
     const users = getUsers();
     const nk = normKey(resolvedNick);
-    const remoteBalance = extractBalanceFromProfile(existing);
+    const remoteBalance = (typeof existing?.balance === 'number' && !Number.isNaN(existing.balance)) ? existing.balance : null;
 
     if (!users[nk]) {
       const startBal = remoteBalance !== null ? remoteBalance : 200;
@@ -2879,7 +2859,7 @@
           await supabaseClient.from("profiles").update({ balance: Number(users[nk].balance) || 0 }).eq("id", user.id);
         } catch (e) {}
       }
-      if (currentRemoteProfile.is_admin || currentRemoteProfile.badge === 'АДМИН') {
+      if (currentRemoteProfile.is_admin || currentRemoteProfile.badge === 'АДМИН' || users[nk].isAdmin) {
         users[nk].isAdmin = true;
       }
       if (currentRemoteProfile.badge === 'ПРЕМИУМ') {
@@ -2917,14 +2897,13 @@
           profilesCache[p.id] = p;
           if (p.username) {
             const nk = normKey(p.username);
-            const parsedBal = extractBalanceFromProfile(p);
-            if (parsedBal !== null) {
+            if (typeof p.balance === "number" && !Number.isNaN(p.balance)) {
               if (!users[nk]) {
                 users[nk] = {
                   nick: p.username,
                   contact: "",
                   pass: "",
-                  balance: parsedBal,
+                  balance: p.balance,
                   nickColor: '#ffffff',
                   hasPremium: p.badge === 'ПРЕМИУМ',
                   showPremiumPrefix: true,
@@ -2934,25 +2913,10 @@
                   supabaseId: p.id
                 };
                 localChanged = true;
-              } else if (users[nk].balance !== parsedBal) {
-                users[nk].balance = parsedBal;
+              } else if (!users[nk]._pendingBalanceSync && users[nk].balance !== p.balance) {
+                users[nk].balance = p.balance;
                 localChanged = true;
               }
-            } else if (!users[nk]) {
-              users[nk] = {
-                nick: p.username,
-                contact: "",
-                pass: "",
-                balance: 200,
-                nickColor: '#ffffff',
-                hasPremium: p.badge === 'ПРЕМИУМ',
-                showPremiumPrefix: true,
-                isAdmin: Boolean(p.is_admin || p.badge === 'АДМИН'),
-                usedPromos: [],
-                inventory: [],
-                supabaseId: p.id
-              };
-              localChanged = true;
             }
           }
         });
@@ -4319,42 +4283,8 @@
   }
 
   function renderPublicHomeData() {
-    const promos = getPromos();
-    const publicPromos = Object.values(promos).filter(p => {
-      const maxU = Number(p.maxUses) || 0;
-      const usedCount = (p.usedBy || []).length;
-      return p.isPublic !== false && (maxU === 0 || usedCount < maxU);
-    });
-
     const homeBanner = document.getElementById('publicPromosHomeBanner');
-    const profileHint = document.getElementById('profilePublicPromosHint');
-
-    if (publicPromos.length > 0) {
-      const pillsHTML = publicPromos.map(p => {
-        const maxU = Number(p.maxUses) || 0;
-        const leftStr = maxU === 0 ? 'для всех' : `осталось ${maxU - (p.usedBy || []).length} шт.`;
-        return `<button type="button" class="promo-pill-copy" onclick="copyAndApplyPromo('${p.code}')"><span>🎟️ ${p.code}</span><span style="color:#fff; font-size:11px;">(+${p.reward} WC • ${leftStr})</span></button>`;
-      }).join('');
-
-      if (homeBanner) {
-        homeBanner.style.display = 'flex';
-        homeBanner.innerHTML = `
-          <div>
-            <div style="font-size: 13px; font-weight: 900; color: #fff;">🎁 ДОСТУПНЫЕ ПРОМОКОДЫ ДЛЯ ИГРОКОВ</div>
-            <div style="font-size: 11.5px; color: #d6dde5; margin-top: 2px;">Нажми на промокод, чтобы скопировать и активировать в профиле:</div>
-          </div>
-          <div style="display: flex; flex-wrap: wrap; gap: 8px;">${pillsHTML}</div>
-        `;
-      }
-      if (profileHint) {
-        profileHint.innerHTML = `<span style="font-size:11px; color:var(--text-muted); align-self:center;">Доступные коды:</span>` + publicPromos.map(p =>
-          `<button type="button" class="nick-chip-btn" onclick="document.getElementById('promoCodeInput').value='${p.code}'">${p.code} (+${p.reward} WC)</button>`
-        ).join('');
-      }
-    } else {
-      if (homeBanner) homeBanner.style.display = 'none';
-      if (profileHint) profileHint.innerHTML = '';
-    }
+    if (homeBanner) homeBanner.style.display = 'none';
 
     // Список игроков из Supabase + локальных
     const localUsers = Object.values(getUsers());
@@ -4606,13 +4536,14 @@
     if (!found) {
       const users = getUsers();
       const nk = normKey(targetInput);
-      const parsedRemoteNew = extractBalanceFromProfile(remoteProf); const baseBal = parsedRemoteNew !== null ? parsedRemoteNew : 200;
+      const baseBal = (typeof remoteProf?.balance === 'number' && !Number.isNaN(remoteProf.balance)) ? remoteProf.balance : 200;
       const newBal = Math.max(0, baseBal + amount);
       users[nk] = {
         nick: remoteProf?.username || targetInput,
         contact: '',
         pass: '',
         balance: newBal,
+        _pendingBalanceSync: true,
         nickColor: '#ffffff',
         hasPremium: remoteProf?.badge === 'ПРЕМИУМ',
         showPremiumPrefix: true,
@@ -4623,22 +4554,28 @@
       };
       saveUsers(users);
       await pushBalanceToSupabase(users[nk].nick, newBal, remoteProf?.id || null);
-      await loadAllProfiles();
+      const freshUsers2 = getUsers();
+      if (freshUsers2[nk]) { delete freshUsers2[nk]._pendingBalanceSync; saveUsers(freshUsers2); }
       updateUI();
+      renderAdminLists();
       showToast(`💰 Игроку ${users[nk].nick} начислено ${amount > 0 ? '+' + amount : amount} WC! Баланс: ${newBal} WC`);
       return;
     }
 
-    const parsedRemote = extractBalanceFromProfile(remoteProf);
-    const oldBal = parsedRemote !== null ? parsedRemote : (Number(found.user.balance) || 0);
+    const localBal = Number(found.user.balance) || 0;
+    const remoteBal = (typeof remoteProf?.balance === 'number' && !Number.isNaN(remoteProf.balance)) ? remoteProf.balance : localBal;
+    const oldBal = Math.max(localBal, remoteBal);
     const newBal = Math.max(0, oldBal + amount);
     found.users[found.key].balance = newBal;
+    found.users[found.key]._pendingBalanceSync = true;
     if (remoteProf?.id) found.users[found.key].supabaseId = remoteProf.id;
     saveUsers(found.users);
 
     await pushBalanceToSupabase(found.user.nick, newBal, remoteProf?.id || found.user.supabaseId || null);
-    await loadAllProfiles();
+    const freshUsers = getUsers();
+    if (freshUsers[found.key]) { delete freshUsers[found.key]._pendingBalanceSync; saveUsers(freshUsers); }
     updateUI();
+    renderAdminLists();
     showToast(`💰 Баланс игрока ${found.user.nick}: ${oldBal} → ${newBal} WC!`);
   }
 
@@ -4928,61 +4865,22 @@
     showToast(`IP ${ip} скопирован в буфер обмена!`);
   }
 
-  function extractBalanceFromProfile(prof) {
-    if (!prof) return null;
-    if (typeof prof.balance === "number" && !Number.isNaN(prof.balance)) {
-      return Math.max(0, Math.floor(prof.balance));
-    }
-    if (prof.avatar_url && String(prof.avatar_url).includes("wc=")) {
-      const m = String(prof.avatar_url).match(/[?&]wc=(\d+)/);
-      if (m) return Math.max(0, Math.floor(Number(m[1])));
-    }
-    return null;
-  }
-
   async function pushBalanceToSupabase(nick, newBalance, targetSupabaseId = null) {
     const cleanBal = Math.max(0, Math.floor(Number(newBalance) || 0));
-    let remoteProf = targetSupabaseId
-      ? allProfilesList.find(p => p.id === targetSupabaseId) || { id: targetSupabaseId, username: nick }
+    const remoteProf = targetSupabaseId
+      ? { id: targetSupabaseId, username: nick }
       : allProfilesList.find(p => normKey(p.username) === normKey(nick));
 
-    if (!remoteProf || !remoteProf.id) {
+    if (remoteProf && remoteProf.id) {
       try {
-        const { data: foundRow } = await supabaseClient
+        await supabaseClient
           .from("profiles")
-          .select("id, username, avatar_url")
-          .ilike("username", nick)
-          .limit(1)
-          .maybeSingle();
-        if (foundRow) remoteProf = foundRow;
+          .update({ balance: cleanBal, updated_at: new Date().toISOString() })
+          .eq("id", remoteProf.id);
       } catch (e) {}
     }
 
-    if (remoteProf && remoteProf.id) {
-      const baseAvatar = (remoteProf.avatar_url || `https://mc-heads.net/avatar/${nick}/64`).split("?")[0];
-      const avatarWithWc = `${baseAvatar}?wc=${cleanBal}`;
-
-      try {
-        const { error } = await supabaseClient
-          .from("profiles")
-          .update({ balance: cleanBal, avatar_url: avatarWithWc, updated_at: new Date().toISOString() })
-          .eq("id", remoteProf.id);
-        if (error) {
-          await supabaseClient
-            .from("profiles")
-            .update({ avatar_url: avatarWithWc, updated_at: new Date().toISOString() })
-            .eq("id", remoteProf.id);
-        }
-      } catch (e) {
-        try {
-          await supabaseClient
-            .from("profiles")
-            .update({ avatar_url: avatarWithWc })
-            .eq("id", remoteProf.id);
-        } catch (e2) {}
-      }
-    }
-
+    // Резервная синхронизация через broadcast-канал на случай отсутствия колонки balance в БД
     try {
       if (balanceSyncChannel) {
         await balanceSyncChannel.send({
@@ -5390,9 +5288,8 @@
           const p = payload.new;
           const users = getUsers();
           const nk = normKey(p.username);
-          const parsedBal = extractBalanceFromProfile(p);
-          if (users[nk] && parsedBal !== null) {
-            users[nk].balance = parsedBal;
+          if (users[nk] && typeof p.balance === "number" && !Number.isNaN(p.balance)) {
+            users[nk].balance = p.balance;
             saveUsers(users);
           }
         }
