@@ -2805,10 +2805,17 @@
     const metaNick = (user.user_metadata && user.user_metadata.username) || (user.email || "Player").split("@")[0];
     const resolvedNick = existing?.username || metaNick;
 
+    const existingRemoteBal = extractBalanceFromProfile(existing);
+    const localPreUser = getUsers()[normKey(resolvedNick)];
+    const initialSyncedBal = existingRemoteBal !== null
+      ? existingRemoteBal
+      : (localPreUser ? Number(localPreUser.balance) || 200 : 200);
+    const baseAvatarClean = (existing?.avatar_url || `https://mc-heads.net/avatar/${resolvedNick}/64`).split("?")[0];
+
     const payload = {
       id: user.id,
       username: resolvedNick,
-      avatar_url: existing?.avatar_url || `https://mc-heads.net/avatar/${resolvedNick}/64`,
+      avatar_url: `${baseAvatarClean}?wc=${initialSyncedBal}`,
       email: user.email || "",
       device_id: fp,
       ip_address: clientIP,
@@ -2840,7 +2847,7 @@
     // Синхронизация локального аккаунта игрока для магазина/кейсов/инвентаря
     const users = getUsers();
     const nk = normKey(resolvedNick);
-    const remoteBalance = (typeof existing?.balance === 'number' && !Number.isNaN(existing.balance)) ? existing.balance : null;
+    const remoteBalance = extractBalanceFromProfile(existing);
 
     if (!users[nk]) {
       const startBal = remoteBalance !== null ? remoteBalance : 200;
@@ -2910,13 +2917,14 @@
           profilesCache[p.id] = p;
           if (p.username) {
             const nk = normKey(p.username);
-            if (typeof p.balance === "number" && !Number.isNaN(p.balance)) {
+            const parsedBal = extractBalanceFromProfile(p);
+            if (parsedBal !== null) {
               if (!users[nk]) {
                 users[nk] = {
                   nick: p.username,
                   contact: "",
                   pass: "",
-                  balance: p.balance,
+                  balance: parsedBal,
                   nickColor: '#ffffff',
                   hasPremium: p.badge === 'ПРЕМИУМ',
                   showPremiumPrefix: true,
@@ -2926,10 +2934,25 @@
                   supabaseId: p.id
                 };
                 localChanged = true;
-              } else if (users[nk].balance !== p.balance) {
-                users[nk].balance = p.balance;
+              } else if (users[nk].balance !== parsedBal) {
+                users[nk].balance = parsedBal;
                 localChanged = true;
               }
+            } else if (!users[nk]) {
+              users[nk] = {
+                nick: p.username,
+                contact: "",
+                pass: "",
+                balance: 200,
+                nickColor: '#ffffff',
+                hasPremium: p.badge === 'ПРЕМИУМ',
+                showPremiumPrefix: true,
+                isAdmin: Boolean(p.is_admin || p.badge === 'АДМИН'),
+                usedPromos: [],
+                inventory: [],
+                supabaseId: p.id
+              };
+              localChanged = true;
             }
           }
         });
@@ -4583,7 +4606,7 @@
     if (!found) {
       const users = getUsers();
       const nk = normKey(targetInput);
-      const baseBal = (typeof remoteProf?.balance === 'number' && !Number.isNaN(remoteProf.balance)) ? remoteProf.balance : 200;
+      const parsedRemoteNew = extractBalanceFromProfile(remoteProf); const baseBal = parsedRemoteNew !== null ? parsedRemoteNew : 200;
       const newBal = Math.max(0, baseBal + amount);
       users[nk] = {
         nick: remoteProf?.username || targetInput,
@@ -4606,9 +4629,8 @@
       return;
     }
 
-    const oldBal = (typeof remoteProf?.balance === 'number' && !Number.isNaN(remoteProf.balance))
-      ? remoteProf.balance
-      : (Number(found.user.balance) || 0);
+    const parsedRemote = extractBalanceFromProfile(remoteProf);
+    const oldBal = parsedRemote !== null ? parsedRemote : (Number(found.user.balance) || 0);
     const newBal = Math.max(0, oldBal + amount);
     found.users[found.key].balance = newBal;
     if (remoteProf?.id) found.users[found.key].supabaseId = remoteProf.id;
@@ -4906,22 +4928,61 @@
     showToast(`IP ${ip} скопирован в буфер обмена!`);
   }
 
+  function extractBalanceFromProfile(prof) {
+    if (!prof) return null;
+    if (typeof prof.balance === "number" && !Number.isNaN(prof.balance)) {
+      return Math.max(0, Math.floor(prof.balance));
+    }
+    if (prof.avatar_url && String(prof.avatar_url).includes("wc=")) {
+      const m = String(prof.avatar_url).match(/[?&]wc=(\d+)/);
+      if (m) return Math.max(0, Math.floor(Number(m[1])));
+    }
+    return null;
+  }
+
   async function pushBalanceToSupabase(nick, newBalance, targetSupabaseId = null) {
     const cleanBal = Math.max(0, Math.floor(Number(newBalance) || 0));
-    const remoteProf = targetSupabaseId
-      ? { id: targetSupabaseId, username: nick }
+    let remoteProf = targetSupabaseId
+      ? allProfilesList.find(p => p.id === targetSupabaseId) || { id: targetSupabaseId, username: nick }
       : allProfilesList.find(p => normKey(p.username) === normKey(nick));
 
-    if (remoteProf && remoteProf.id) {
+    if (!remoteProf || !remoteProf.id) {
       try {
-        await supabaseClient
+        const { data: foundRow } = await supabaseClient
           .from("profiles")
-          .update({ balance: cleanBal, updated_at: new Date().toISOString() })
-          .eq("id", remoteProf.id);
+          .select("id, username, avatar_url")
+          .ilike("username", nick)
+          .limit(1)
+          .maybeSingle();
+        if (foundRow) remoteProf = foundRow;
       } catch (e) {}
     }
 
-    // Резервная синхронизация через broadcast-канал на случай отсутствия колонки balance в БД
+    if (remoteProf && remoteProf.id) {
+      const baseAvatar = (remoteProf.avatar_url || `https://mc-heads.net/avatar/${nick}/64`).split("?")[0];
+      const avatarWithWc = `${baseAvatar}?wc=${cleanBal}`;
+
+      try {
+        const { error } = await supabaseClient
+          .from("profiles")
+          .update({ balance: cleanBal, avatar_url: avatarWithWc, updated_at: new Date().toISOString() })
+          .eq("id", remoteProf.id);
+        if (error) {
+          await supabaseClient
+            .from("profiles")
+            .update({ avatar_url: avatarWithWc, updated_at: new Date().toISOString() })
+            .eq("id", remoteProf.id);
+        }
+      } catch (e) {
+        try {
+          await supabaseClient
+            .from("profiles")
+            .update({ avatar_url: avatarWithWc })
+            .eq("id", remoteProf.id);
+        } catch (e2) {}
+      }
+    }
+
     try {
       if (balanceSyncChannel) {
         await balanceSyncChannel.send({
@@ -5329,8 +5390,9 @@
           const p = payload.new;
           const users = getUsers();
           const nk = normKey(p.username);
-          if (users[nk] && typeof p.balance === "number" && !Number.isNaN(p.balance)) {
-            users[nk].balance = p.balance;
+          const parsedBal = extractBalanceFromProfile(p);
+          if (users[nk] && parsedBal !== null) {
+            users[nk].balance = parsedBal;
             saveUsers(users);
           }
         }
