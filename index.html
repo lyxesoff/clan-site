@@ -2769,7 +2769,7 @@
   }
 
   function ensureStarterData() {
-    const promos = getPromos();
+    const promos = getMergedPromos();
     if (!promos['wolfstart']) {
       promos['wolfstart'] = {
         code: 'WOLFSTART',
@@ -3982,7 +3982,7 @@
   function getSelectedTradeInventoryItems() {
     const user = getCurrentUser();
     if (!user) return [];
-    return (user.inventory || []).filter(it => myTradeSelectedIds.has(it.id) && !it.isSubscription);
+    return (user.inventory || []).filter(it => myTradeSelectedIds.has(it.id) && !it.isSubscription && !it.withdrawn);
   }
 
   function toggleTradeItemSelection(itemId) {
@@ -4333,6 +4333,10 @@
     const idx = user.inventory.findIndex(it => it.id === itemId);
     if (idx === -1) return;
     const item = user.inventory[idx];
+    if (item.withdrawn) {
+      showToast('Этот предмет уже выведен — продать нельзя!');
+      return;
+    }
     if (item.isSubscription || item.sellPrice <= 0) {
       showToast('Этот предмет нельзя продать — его можно только убрать!');
       return;
@@ -4350,6 +4354,10 @@
     const idx = user.inventory.findIndex(it => it.id === itemId);
     if (idx === -1) return;
     const item = user.inventory[idx];
+    if (item.withdrawn) {
+      showToast('Этот предмет уже выведен — убрать нельзя!');
+      return;
+    }
     modifyUserData(u => {
       u.inventory.splice(idx, 1);
       if (item.isSubscription) {
@@ -4368,7 +4376,7 @@
     modifyUserData(u => {
       const kept = [];
       for (const it of u.inventory) {
-        if (!it.isSubscription && it.sellPrice > 0) {
+        if (!it.withdrawn && !it.isSubscription && it.sellPrice > 0) {
           totalGain += it.sellPrice;
           soldCount++;
         } else {
@@ -4534,12 +4542,25 @@
           const canSell = !item.withdrawn && !item.isSubscription && item.sellPrice > 0;
           const canWithdraw = !item.withdrawn && isItemWithdrawable(item);
           const borderCol = item.withdrawn ? '#00e5ff' : (item.isSubscription ? '#ffd740' : (item.color || '#00e676'));
+          if (item.withdrawn) {
+            return `
+              <div class="inv-card withdrawn" style="border-left-color: #00e5ff;">
+                <div class="inv-withdrawn-stamp">Выведено</div>
+                <div class="inv-card-top">
+                  <div class="inv-card-title">${escapeHtml(item.name)}</div>
+                  <span class="inv-card-type" style="color:#00e5ff; border:1px solid rgba(0,229,255,0.4);">Выведено</span>
+                </div>
+                <div style="font-size:11px; color:#80d8ff; font-weight:700; padding-top:4px;">
+                  🔒 Предмет выведен — действия недоступны
+                </div>
+              </div>
+            `;
+          }
           return `
-            <div class="inv-card ${item.withdrawn ? 'withdrawn' : ''}" style="border-left-color: ${borderCol};">
-              ${item.withdrawn ? `<div class="inv-withdrawn-stamp">Выведено</div>` : ''}
+            <div class="inv-card" style="border-left-color: ${borderCol};">
               <div class="inv-card-top">
                 <div class="inv-card-title">${escapeHtml(item.name)}</div>
-                <span class="inv-card-type">${item.withdrawn ? 'Выведено' : (item.isSubscription ? 'Подписка' : escapeHtml(item.type))}</span>
+                <span class="inv-card-type">${item.isSubscription ? 'Подписка' : escapeHtml(item.type)}</span>
               </div>
               <div class="inv-card-actions">
                 ${canSell
@@ -4550,10 +4571,7 @@
                   ? `<button class="inv-btn-withdraw" onclick="withdrawInventoryItem('${item.id}')">📤 Вывести</button>`
                   : ''
                 }
-                ${item.withdrawn
-                  ? `<button class="inv-btn-withdraw" style="flex:1;" onclick="openWithdrawProofModal('${escapeHtml(item.name).replace(/'/g, "\'")}')">📸 Инфо о выводе (@bosrut)</button>`
-                  : `<button class="inv-btn-remove" onclick="removeInventoryItem('${item.id}')">🗑️ Убрать</button>`
-                }
+                <button class="inv-btn-remove" onclick="removeInventoryItem('${item.id}')">🗑️ Убрать</button>
               </div>
             </div>
           `;
@@ -4581,6 +4599,42 @@
   }
 
   // === ПРОМОКОДЫ ===
+  let promoSyncChannel = null;
+  let sharedRemotePromos = {};
+
+  function getMergedPromos() {
+    const localPromos = getPromos();
+    const merged = { ...localPromos };
+    for (const k of Object.keys(sharedRemotePromos)) {
+      const rem = sharedRemotePromos[k];
+      if (!rem || !rem.code) continue;
+      if (!merged[k]) {
+        merged[k] = { ...rem, usedBy: Array.isArray(rem.usedBy) ? [...rem.usedBy] : [] };
+      } else {
+        const u1 = Array.isArray(merged[k].usedBy) ? merged[k].usedBy : [];
+        const u2 = Array.isArray(rem.usedBy) ? rem.usedBy : [];
+        merged[k] = {
+          ...merged[k],
+          ...rem,
+          usedBy: Array.from(new Set([...u1.map(normKey), ...u2.map(normKey)]))
+        };
+      }
+    }
+    return merged;
+  }
+
+  async function broadcastPromoEvent(action, promoObj) {
+    try {
+      if (promoSyncChannel) {
+        await promoSyncChannel.send({
+          type: "broadcast",
+          event: "promo_sync",
+          payload: { action, promo: promoObj }
+        });
+      }
+    } catch (e) {}
+  }
+
   async function redeemPromoCode() {
     const user = getCurrentUser();
     if (!user) return showToast('Сначала войди в аккаунт!');
@@ -4606,7 +4660,7 @@
       return;
     }
 
-    const promos = getPromos();
+    const promos = getMergedPromos();
     const promoKey = normKey(rawCode);
     const promo = promos[promoKey];
     if (!promo) return showToast('❌ Неверный или несуществующий промокод!');
@@ -4620,8 +4674,12 @@
 
     usedBy.push(userKey);
     promo.usedBy = usedBy;
-    promos[promoKey] = promo;
-    savePromos(promos);
+
+    const localPromos = getPromos();
+    localPromos[promoKey] = promo;
+    savePromos(localPromos);
+    sharedRemotePromos[promoKey] = { ...promo };
+    await broadcastPromoEvent("redeem", promo);
 
     const rewardAmount = Number(promo.reward) || 0;
     modifyUserData(u => {
@@ -4758,7 +4816,7 @@
     showToast(giveState ? `👑 Игроку ${targetUser.nick} выдан [PREMIUM]!` : `🗑️ Статус [PREMIUM] снят с ${targetUser.nick}.`);
   }
 
-  function adminCreatePromo() {
+  async function adminCreatePromo() {
     const admin = getCurrentUser();
     if (!admin || !admin.isAdmin) return;
     const code = cleanText(document.getElementById('newPromoCode').value);
@@ -4767,32 +4825,44 @@
     const isPublic = document.getElementById('newPromoIsPublic').checked;
     if (!code || isNaN(reward) || reward <= 0) return showToast('Укажи код и награду WC!');
 
-    const promos = getPromos();
-    promos[normKey(code)] = {
+    const promoObj = {
       code,
       reward,
       maxUses: isNaN(maxUses) ? 0 : maxUses,
       isPublic: Boolean(isPublic),
       usedBy: []
     };
+    const key = normKey(code);
+    const promos = getPromos();
+    promos[key] = promoObj;
     savePromos(promos);
+    sharedRemotePromos[key] = { ...promoObj };
+    await broadcastPromoEvent("create", promoObj);
+
     document.getElementById('newPromoCode').value = '';
     updateUI();
-    showToast(`🎟️ Промокод «${code}» (+${reward} WC) создан!`);
+    showToast(`🎟️ Промокод «${code}» (+${reward} WC) создан и доступен всем игрокам!`);
   }
 
-  function adminTogglePromoPublic(promoKey) {
-    const promos = getPromos();
+  async function adminTogglePromoPublic(promoKey) {
+    const promos = getMergedPromos();
     if (!promos[promoKey]) return;
     promos[promoKey].isPublic = !(promos[promoKey].isPublic !== false);
-    savePromos(promos);
+    const localPromos = getPromos();
+    localPromos[promoKey] = promos[promoKey];
+    savePromos(localPromos);
+    sharedRemotePromos[promoKey] = { ...promos[promoKey] };
+    await broadcastPromoEvent("update", promos[promoKey]);
     updateUI();
   }
 
-  function adminDeletePromo(promoKey) {
+  async function adminDeletePromo(promoKey) {
     const promos = getPromos();
+    const removed = promos[promoKey] || sharedRemotePromos[promoKey];
     delete promos[promoKey];
+    delete sharedRemotePromos[promoKey];
     savePromos(promos);
+    await broadcastPromoEvent("delete", removed || { code: promoKey });
     updateUI();
   }
 
@@ -5433,6 +5503,46 @@
     balanceSyncChannel = supabaseClient.channel("mwc-balance-sync", {
       config: { broadcast: { self: false, ack: true } }
     });
+    promoSyncChannel = supabaseClient.channel("mwc-promos-sync", {
+      config: { broadcast: { self: false, ack: true } }
+    });
+    promoSyncChannel
+      .on("broadcast", { event: "promo_sync" }, payload => {
+        const msg = payload.payload;
+        if (!msg || !msg.promo || !msg.promo.code) return;
+        const k = normKey(msg.promo.code);
+        if (msg.action === "delete") {
+          delete sharedRemotePromos[k];
+          const lp = getPromos();
+          if (lp[k]) { delete lp[k]; savePromos(lp); }
+        } else {
+          sharedRemotePromos[k] = {
+            ...msg.promo,
+            usedBy: Array.isArray(msg.promo.usedBy) ? msg.promo.usedBy : []
+          };
+          const lp = getPromos();
+          lp[k] = { ...sharedRemotePromos[k] };
+          savePromos(lp);
+        }
+        const curUser = getCurrentUser();
+        if (curUser && curUser.isAdmin) renderAdminLists();
+      })
+      .on("broadcast", { event: "request_promos_snapshot" }, () => {
+        const allP = getMergedPromos();
+        Object.values(allP).forEach(p => {
+          if (p && p.code) broadcastPromoEvent("sync_snapshot", p);
+        });
+      })
+      .subscribe(status => {
+        if (status === "SUBSCRIBED" && promoSyncChannel) {
+          promoSyncChannel.send({
+            type: "broadcast",
+            event: "request_promos_snapshot",
+            payload: {}
+          }).catch(() => {});
+        }
+      });
+
     balanceSyncChannel
       .on("broadcast", { event: "balance_update" }, payload => {
         const msg = payload.payload;
