@@ -1579,6 +1579,7 @@
     .topup-methods-grid { grid-template-columns: 1fr; }
   }
 </style>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 </head>
 <body>
 
@@ -1878,6 +1879,32 @@
         </div>
       </div>
 
+      
+      <!-- 7. ПОДКЛЮЧЕНИЕ SUPABASE (ОНЛАЙН БАЗА, ПОЧТА И КД 1 ЧАС) -->
+      <div class="admin-card" style="margin-bottom: 20px; border-color: rgba(0, 230, 118, 0.45);">
+        <div style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px; margin-bottom: 10px;">
+          <h3 style="margin-bottom: 0;">⚡ Подключение Supabase (Общий онлайн, почта и антиспам)</h3>
+          <button type="button" class="action-btn" style="padding: 6px 12px; font-size: 11px;" onclick="testAndSyncSupabase(true)">🔄 Синхронизировать сейчас</button>
+        </div>
+        <p style="font-size: 11.5px; color: var(--text-muted); margin-bottom: 12px; line-height: 1.45;">
+          Вставь полный <strong>Publishable key</strong> (<code>sb_publishable_...</code>) из раздела API Keys в Supabase — он сохранится в браузере и включит общую базу игроков, промокодов, проверку дублей ника/почты и КД 1 час.
+        </p>
+        <div class="admin-grid" style="grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 10px; margin-bottom: 10px;">
+          <div class="form-group" style="margin-bottom:0;">
+            <label>Supabase Project URL</label>
+            <input type="text" id="sbUrlInput" class="form-input" value="https://snwwwvxdspzjgvdqtmql.supabase.co">
+          </div>
+          <div class="form-group" style="margin-bottom:0;">
+            <label>Supabase Publishable key (полный)</label>
+            <input type="password" id="sbPublishableKeyInput" class="form-input" placeholder="sb_publishable_...">
+          </div>
+        </div>
+        <div style="display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:10px;">
+          <button type="button" class="action-btn gold-btn" style="padding: 8px 14px; font-size: 11px;" onclick="saveSupabaseConfigFromInputs(true)">💾 Сохранить ключи Supabase</button>
+          <span id="sbStatusLabel" style="font-size: 11px; color: var(--text-muted);">Статус: проверка...</span>
+        </div>
+      </div>
+
       <div class="admin-grid">
         <!-- 2. ВЫДАЧА БАЛАНСА ПО НИКУ -->
         <div class="admin-card">
@@ -2100,9 +2127,11 @@
       </div>
 
       <div class="form-group">
-        <label>Telegram или почта для связи <span class="req">*</span></label>
-        <input type="text" id="regContact" class="form-input" placeholder="@username или example@mail.com" required>
+        <label>Почта для подтверждения аккаунта <span class="req">*</span></label>
+        <input type="email" id="regContact" class="form-input" placeholder="example@gmail.com" required>
       </div>
+      <div id="regCooldownNotice" style="display:none; background:rgba(255,171,0,0.14); border:1px solid rgba(255,171,0,0.45); color:#ffd740; border-radius:10px; padding:10px 12px; font-size:11.5px; font-weight:700; margin-bottom:10px;"></div>
+      <div id="regVerifyBox" style="display:none; background:rgba(0,176,255,0.12); border:1px solid rgba(0,176,255,0.45); color:#e3f2fd; border-radius:10px; padding:12px; font-size:11.5px; line-height:1.45; margin-bottom:12px;"></div>
 
       <div class="form-group">
         <label>Пароль <span class="req">*</span></label>
@@ -4002,6 +4031,455 @@
     requestAnimationFrame(animateParticles);
   }
   animateParticles();
+
+  // --- РЕАЛЬНАЯ ИНТЕГРАЦИЯ SUPABASE (БАЗА ИГРОКОВ, ПРОМОКОДЫ, ПОДТВЕРЖДЕНИЕ ПОЧТЫ, КД 1 ЧАС) ---
+  const DEFAULT_SB_URL = 'https://snwwwvxdspzjgvdqtmql.supabase.co';
+  const DEFAULT_SB_PUBLISHABLE_KEY = ''; // Вставь полный sb_publishable_... сюда или через Админ панель в браузере
+  const REG_COOLDOWN_MS = 60 * 60 * 1000; // 1 час (3 600 000 мс)
+
+  let sbClient = null;
+  let sbClientKey = '';
+
+  function getSupabaseConfig() {
+    try {
+      const saved = JSON.parse(safeGetItem('mywolfclan_sb_cfg')) || {};
+      const url = cleanText(saved.url || DEFAULT_SB_URL) || DEFAULT_SB_URL;
+      const key = cleanText(saved.publishableKey || DEFAULT_SB_PUBLISHABLE_KEY);
+      return { url, key };
+    } catch (e) {
+      return { url: DEFAULT_SB_URL, key: DEFAULT_SB_PUBLISHABLE_KEY };
+    }
+  }
+
+  function getSbClient() {
+    const cfg = getSupabaseConfig();
+    if (!cfg.url || !cfg.key || !window.supabase || typeof window.supabase.createClient !== 'function') {
+      return null;
+    }
+    const cacheKey = cfg.url + '::' + cfg.key;
+    if (!sbClient || sbClientKey !== cacheKey) {
+      sbClient = window.supabase.createClient(cfg.url, cfg.key);
+      sbClientKey = cacheKey;
+    }
+    return sbClient;
+  }
+
+  function setSbStatus(msg, isOk = false) {
+    const el = document.getElementById('sbStatusLabel');
+    if (el) {
+      el.textContent = msg;
+      el.style.color = isOk ? 'var(--accent)' : '#ffd740';
+    }
+  }
+
+  function populateSupabaseInputs() {
+    const cfg = getSupabaseConfig();
+    const uEl = document.getElementById('sbUrlInput');
+    const kEl = document.getElementById('sbPublishableKeyInput');
+    if (uEl && !uEl.value) uEl.value = cfg.url;
+    if (kEl && !kEl.value && cfg.key) kEl.value = cfg.key;
+  }
+
+  function saveSupabaseConfigFromInputs(syncAfter = true) {
+    const uEl = document.getElementById('sbUrlInput');
+    const kEl = document.getElementById('sbPublishableKeyInput');
+    const url = uEl ? (cleanText(uEl.value) || DEFAULT_SB_URL) : DEFAULT_SB_URL;
+    const key = kEl ? cleanText(kEl.value) : '';
+    safeSetItem('mywolfclan_sb_cfg', JSON.stringify({ url, publishableKey: key }));
+    sbClient = null;
+    sbClientKey = '';
+    if (!key) {
+      setSbStatus('⚠️ Не указан полный Publishable key (работает локальный режим)', false);
+      showToast('Сохранен URL. Укажи полный Publishable key для связи с Supabase.');
+      return;
+    }
+    setSbStatus('🔑 Ключ сохранён, подключаемся к Supabase...', true);
+    showToast('⚡ Ключи Supabase сохранены!');
+    if (syncAfter) testAndSyncSupabase(true);
+  }
+
+  function mapDbPlayerToLocal(row) {
+    return {
+      nick: row.nick,
+      contact: row.email || row.contact || '',
+      pass: '',
+      balance: Number(row.balance) || 0,
+      nickColor: row.nick_color || '#ffffff',
+      hasPremium: Boolean(row.has_premium),
+      showPremiumPrefix: row.show_premium_prefix !== false,
+      isAdmin: Boolean(row.is_admin),
+      inventory: normalizeInventoryList(row.inventory || []),
+      lastRegAt: row.last_reg_at || null
+    };
+  }
+
+  async function upsertPlayerToSupabase(userObj) {
+    const client = getSbClient();
+    if (!client || !userObj || !userObj.nick) return false;
+    const nickLower = normKey(userObj.nick);
+    const emailVal = cleanText(userObj.contact || `${nickLower}@mywolfclan.local`);
+    const emailLower = normKey(emailVal);
+
+    const payload = {
+      nick: userObj.nick,
+      nick_lower: nickLower,
+      email: emailVal,
+      email_lower: emailLower,
+      balance: Number(userObj.balance) || 0,
+      nick_color: userObj.nickColor || '#ffffff',
+      has_premium: Boolean(userObj.hasPremium),
+      show_premium_prefix: userObj.showPremiumPrefix !== false,
+      is_admin: Boolean(userObj.isAdmin),
+      inventory: normalizeInventoryList(userObj.inventory || [])
+    };
+
+    const { error } = await client
+      .from('players')
+      .upsert(payload, { onConflict: 'nick_lower' });
+
+    if (error) {
+      console.warn('Supabase upsert player error:', error.message);
+      return false;
+    }
+    return true;
+  }
+
+  async function syncPromosToSupabase(promosObj) {
+    const client = getSbClient();
+    if (!client) return false;
+    const promos = promosObj || getPromos();
+    const rows = Object.keys(promos).map(k => {
+      const p = promos[k];
+      return {
+        code: p.code,
+        code_lower: normKey(p.code),
+        reward: Number(p.reward) || 100,
+        max_uses: Number(p.maxUses) || 0,
+        is_public: p.isPublic !== false,
+        used_by: Array.isArray(p.usedBy) ? p.usedBy : []
+      };
+    });
+    if (rows.length === 0) return true;
+    const { error } = await client.from('promocodes').upsert(rows, { onConflict: 'code_lower' });
+    if (error) {
+      console.warn('Supabase promos upsert error:', error.message);
+      return false;
+    }
+    return true;
+  }
+
+  async function testAndSyncSupabase(notifyUser = false) {
+    populateSupabaseInputs();
+    const client = getSbClient();
+    if (!client) {
+      setSbStatus('⚠️ Укажи Publishable key в блоке выше для онлайн-базы', false);
+      if (notifyUser) showToast('Укажи полный Publishable key в настройках Supabase в Админ панели.');
+      return false;
+    }
+
+    try {
+      const { data: playersData, error: pErr } = await client
+        .from('players')
+        .select('*')
+        .order('created_at', { ascending: true });
+
+      if (pErr) throw new Error(pErr.message);
+
+      if (Array.isArray(playersData) && playersData.length > 0) {
+        const localUsers = getUsers();
+        const mergedUsers = { ...localUsers };
+        for (const row of playersData) {
+          const nk = normKey(row.nick);
+          const mapped = mapDbPlayerToLocal(row);
+          if (localUsers[nk] && localUsers[nk].pass) {
+            mapped.pass = localUsers[nk].pass;
+          }
+          mergedUsers[nk] = mapped;
+        }
+        saveUsers(mergedUsers);
+      }
+
+      const { data: promosData, error: prErr } = await client
+        .from('promocodes')
+        .select('*');
+
+      if (!prErr && Array.isArray(promosData) && promosData.length > 0) {
+        const mergedPromos = {};
+        for (const row of promosData) {
+          const pk = normKey(row.code);
+          mergedPromos[pk] = {
+            code: row.code,
+            reward: Number(row.reward) || 100,
+            maxUses: Number(row.max_uses) || 0,
+            isPublic: row.is_public !== false,
+            usedBy: Array.isArray(row.used_by) ? row.used_by.map(normKey) : []
+          };
+        }
+        savePromos(mergedPromos);
+      }
+
+      updateUI();
+      refreshPromosTxtEditor();
+      setSbStatus(`✅ Онлайн с Supabase (${(playersData || []).length} игроков) • ${new Date().toLocaleTimeString('ru-RU')}`, true);
+      if (notifyUser) showToast('⚡ Данные синхронизированы с Supabase!');
+      return true;
+    } catch (err) {
+      setSbStatus(`⚠️ Ошибка Supabase: ${err.message}`, false);
+      if (notifyUser) showToast(`⚠️ Ошибка подключения к Supabase: ${err.message}`);
+      return false;
+    }
+  }
+
+  function getRegistrationCooldownRemainingMs(emailLower) {
+    const now = Date.now();
+    let maxRemaining = 0;
+
+    try {
+      const browserLast = Number(safeGetItem('mywolfclan_last_reg_ts') || 0);
+      if (browserLast > 0 && now - browserLast < REG_COOLDOWN_MS) {
+        maxRemaining = Math.max(maxRemaining, REG_COOLDOWN_MS - (now - browserLast));
+      }
+    } catch (e) {}
+
+    try {
+      const map = JSON.parse(safeGetItem('mywolfclan_reg_cd_map') || '{}');
+      if (emailLower && map[emailLower]) {
+        const diff = now - Number(map[emailLower]);
+        if (diff < REG_COOLDOWN_MS) {
+          maxRemaining = Math.max(maxRemaining, REG_COOLDOWN_MS - diff);
+        }
+      }
+    } catch (e) {}
+
+    return maxRemaining;
+  }
+
+  function markRegistrationTimestamp(emailLower) {
+    const now = Date.now();
+    safeSetItem('mywolfclan_last_reg_ts', String(now));
+    try {
+      const map = JSON.parse(safeGetItem('mywolfclan_reg_cd_map') || '{}');
+      if (emailLower) map[emailLower] = now;
+      safeSetItem('mywolfclan_reg_cd_map', JSON.stringify(map));
+    } catch (e) {}
+  }
+
+  function formatRemainingDuration(ms) {
+    const totalSec = Math.max(1, Math.ceil(ms / 1000));
+    const mins = Math.floor(totalSec / 60);
+    const secs = totalSec % 60;
+    if (mins > 0) return `${mins} мин. ${secs} сек.`;
+    return `${secs} сек.`;
+  }
+
+  function updateCooldownBannerInModal() {
+    const notice = document.getElementById('regCooldownNotice');
+    if (!notice) return;
+    const contactVal = normKey(document.getElementById('regContact')?.value || '');
+    const rem = getRegistrationCooldownRemainingMs(contactVal);
+    if (rem > 0) {
+      notice.style.display = 'block';
+      notice.textContent = `⏳ КД на регистрацию 1 час: повторная регистрация будет доступна через ${formatRemainingDuration(rem)}.`;
+    } else {
+      notice.style.display = 'none';
+    }
+  }
+
+  // Переопределяем handleRegister с проверкой КД 1 час, уникальности ника/почты и подтверждением почты через Supabase
+  const _baseHandleRegister = handleRegister;
+  handleRegister = async function(e) {
+    e.preventDefault();
+    const nick = cleanText(document.getElementById('regNick').value);
+    const contact = cleanText(document.getElementById('regContact').value);
+    const pass = document.getElementById('regPass').value;
+    const errBox = document.getElementById('regError');
+    const verifyBox = document.getElementById('regVerifyBox');
+
+    errBox.style.display = 'none';
+    if (verifyBox) verifyBox.style.display = 'none';
+
+    const nickRegex = /^[a-zA-Z0-9_]{3,16}$/;
+    if (!nickRegex.test(nick)) {
+      errBox.textContent = 'Укажи корректный игровой ник в Minecraft (3–16 символов: латиница, цифры или _)!';
+      errBox.style.display = 'block';
+      return;
+    }
+
+    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    if (!emailRegex.test(contact)) {
+      errBox.textContent = 'Укажи корректный адрес электронной почты (например, name@gmail.com) для подтверждения!';
+      errBox.style.display = 'block';
+      return;
+    }
+
+    const key = normKey(nick);
+    const emailLower = normKey(contact);
+
+    // 1. Проверка КД 1 час
+    const remMs = getRegistrationCooldownRemainingMs(emailLower);
+    if (remMs > 0) {
+      updateCooldownBannerInModal();
+      errBox.textContent = `Спам-защита: КД на регистрацию 1 час! Подожди ещё ${formatRemainingDuration(remMs)}.`;
+      errBox.style.display = 'block';
+      return;
+    }
+
+    const banned = getBannedUsers();
+    if (banned[key]) {
+      errBox.textContent = `Ник ${nick} забанен на сайте! Причина: ${banned[key].reason}`;
+      errBox.style.display = 'block';
+      return;
+    }
+
+    // 2. Проверка дублей в локальной базе и в Supabase
+    const users = getUsers();
+    if (users[key]) {
+      errBox.textContent = `Ник «${nick}» уже занят другим игроком! Выбери другой ник.`;
+      errBox.style.display = 'block';
+      return;
+    }
+    const duplicateLocalEmail = Object.values(users).some(u => normKey(u.contact) === emailLower);
+    if (duplicateLocalEmail) {
+      errBox.textContent = `Почта «${contact}» уже зарегистрирована на сайте! Укажи другую почту или войди в аккаунт.`;
+      errBox.style.display = 'block';
+      return;
+    }
+
+    const client = getSbClient();
+    if (client) {
+      try {
+        const { data: existingNick } = await client
+          .from('players')
+          .select('id, last_reg_at')
+          .eq('nick_lower', key)
+          .maybeSingle();
+
+        if (existingNick) {
+          errBox.textContent = `Ник «${nick}» уже занят в базе MYWOLFCLAN! Выбери другой ник.`;
+          errBox.style.display = 'block';
+          return;
+        }
+
+        const { data: existingEmail } = await client
+          .from('players')
+          .select('id, last_reg_at')
+          .eq('email_lower', emailLower)
+          .maybeSingle();
+
+        if (existingEmail) {
+          errBox.textContent = `Почта «${contact}» уже используется другим аккаунтом! Укажи другую почту.`;
+          errBox.style.display = 'block';
+          return;
+        }
+
+        // 3. Отправка письма подтверждения через Supabase Auth
+        const { data: authData, error: authErr } = await client.auth.signUp({
+          email: contact,
+          password: pass,
+          options: {
+            emailRedirectTo: window.location.origin,
+            data: { mc_nick: nick }
+          }
+        });
+
+        if (authErr) {
+          errBox.textContent = `Ошибка отправки подтверждения на почту: ${authErr.message}`;
+          errBox.style.display = 'block';
+          return;
+        }
+
+        markRegistrationTimestamp(emailLower);
+        updateCooldownBannerInModal();
+
+        const newPlayerObj = {
+          nick: nick,
+          contact: contact,
+          pass: pass,
+          balance: 200,
+          nickColor: '#ffffff',
+          hasPremium: false,
+          showPremiumPrefix: true,
+          isAdmin: false,
+          usedPromos: [],
+          inventory: [],
+          lastRegAt: new Date().toISOString()
+        };
+
+        await client.from('players').insert({
+          auth_user_id: authData?.user?.id || null,
+          nick: nick,
+          nick_lower: key,
+          email: contact,
+          email_lower: emailLower,
+          balance: 200,
+          nick_color: '#ffffff',
+          has_premium: false,
+          show_premium_prefix: true,
+          is_admin: false,
+          inventory: [],
+          last_reg_at: newPlayerObj.lastRegAt
+        });
+
+        users[key] = newPlayerObj;
+        saveUsers(users);
+
+        if (!authData?.session) {
+          if (verifyBox) {
+            verifyBox.style.display = 'block';
+            verifyBox.innerHTML = `✉️ Мы отправили письмо с подтверждением на <strong>${contact}</strong>. Перейди по ссылке из письма, затем нажми <strong>«Вход»</strong> и войди под ником <strong>${nick}</strong>. (КД на новую регистрацию: 1 час).`;
+          }
+          showToast(`✉️ Письмо подтверждения отправлено на ${contact}!`);
+          return;
+        }
+
+        safeSetItem('mywolfclan_current_user', key);
+        closeAuthModal();
+        updateUI();
+        showToast(`Добро пожаловать в MYWOLFCLAN, ${nick}! Начислено 200 WC.`);
+        return;
+      } catch (err) {
+        errBox.textContent = `Ошибка регистрации: ${err.message}`;
+        errBox.style.display = 'block';
+        return;
+      }
+    }
+
+    // Если ключ Supabase ещё не введён — запускаем локальную регистрацию с проверкой дублей и КД 1 час
+    markRegistrationTimestamp(emailLower);
+    updateCooldownBannerInModal();
+    _baseHandleRegister.call(this, e);
+  };
+
+  const _baseModifyUserData = modifyUserData;
+  modifyUserData = function(callback) {
+    const updated = _baseModifyUserData.call(this, callback);
+    if (updated) {
+      upsertPlayerToSupabase(updated);
+    }
+    return updated;
+  };
+
+  const _baseSavePromos = savePromos;
+  savePromos = function(promos) {
+    _baseSavePromos.call(this, promos);
+    syncPromosToSupabase(promos);
+  };
+
+  const _baseRenderAdminLists = renderAdminLists;
+  renderAdminLists = function() {
+    _baseRenderAdminLists.call(this);
+    populateSupabaseInputs();
+  };
+
+  document.addEventListener('input', (ev) => {
+    if (ev.target && ev.target.id === 'regContact') {
+      updateCooldownBannerInModal();
+    }
+  });
+
+  setInterval(updateCooldownBannerInModal, 1000);
+  testAndSyncSupabase(false);
+
 </script>
 </body>
 </html>
