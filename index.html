@@ -714,7 +714,6 @@
     line-height: 1.45;
   }
 
-  /* СВЕТЯЩИЙСЯ ЗНАЧОК ВОПРОСА С ПОДСКАЗКОЙ ДЛЯ PREMIUM */
   .glow-question-wrap {
     position: relative;
     display: inline-flex;
@@ -955,6 +954,8 @@
     border: 1px solid rgba(255, 255, 255, 0.1);
     border-radius: 14px;
     padding: 18px;
+    display: flex;
+    flex-direction: column;
   }
 
   .admin-card h3 {
@@ -970,13 +971,13 @@
     display: flex;
     flex-direction: column;
     gap: 8px;
-    max-height: 210px;
+    max-height: 220px;
     overflow-y: auto;
     margin-top: 12px;
   }
 
   .admin-list-item {
-    background: rgba(0, 0, 0, 0.35);
+    background: rgba(0, 0, 0, 0.38);
     border: 1px solid var(--border);
     border-radius: 10px;
     padding: 10px 12px;
@@ -985,6 +986,30 @@
     justify-content: space-between;
     gap: 10px;
     font-size: 12px;
+  }
+
+  .quick-nick-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: 8px;
+  }
+
+  .nick-chip-btn {
+    background: rgba(0, 230, 118, 0.12);
+    border: 1px solid rgba(0, 230, 118, 0.35);
+    color: var(--accent);
+    border-radius: 6px;
+    padding: 4px 8px;
+    font-size: 11px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: 0.15s;
+  }
+
+  .nick-chip-btn:hover {
+    background: var(--accent);
+    color: #07130c;
   }
 
   /* МОДАЛЬНЫЕ ОКНА */
@@ -1284,6 +1309,7 @@
     opacity: 0;
     transition: all 0.3s ease;
     z-index: 100;
+    max-width: 420px;
   }
 
   .toast.show {
@@ -1438,7 +1464,6 @@
 
       <!-- ТОВАРЫ МАГАЗИНА -->
       <div class="shop-grid">
-        <!-- 1. Купить цвет ника -->
         <div class="shop-card">
           <div>
             <div class="card-title-row">
@@ -1449,7 +1474,6 @@
           <button class="action-btn" onclick="openColorPickerModal()">Выбрать и купить • 120 WC</button>
         </div>
 
-        <!-- 2. Набор шахтёра -->
         <div class="shop-card">
           <div>
             <div class="card-title-row">
@@ -1460,7 +1484,6 @@
           <button class="action-btn" onclick="buyItem('Набор Алмазный шахтёр', 180)">Купить • 180 WC</button>
         </div>
 
-        <!-- 3. PREMIUM за 1299 WC со светящимся знаком вопроса -->
         <div class="shop-card premium-card">
           <div>
             <div class="card-title-row">
@@ -1534,7 +1557,7 @@
     </div>
   </section>
 
-  <!-- 5. АДМИН ПАНЕЛЬ (ОТКРЫВАЕТСЯ ПО СЕКРЕТНОМУ ПРОМОКОДУ) -->
+  <!-- 5. АДМИН ПАНЕЛЬ -->
   <section id="admin" class="tab-section">
     <div class="panel-card" style="border-color: rgba(255, 82, 82, 0.35);">
       <div class="section-header">
@@ -1547,17 +1570,21 @@
         <div class="admin-card">
           <h3>💰 Выдать / изменить баланс WC</h3>
           <div class="form-group">
-            <label>Игровой ник игрока</label>
+            <label>Игровой ник игрока (или выбери из списка ниже)</label>
             <div style="display: flex; gap: 6px;">
               <input type="text" id="adminBalNick" class="form-input" placeholder="Например: TimoshckAa">
-              <button type="button" class="action-btn" style="padding: 8px 12px; font-size: 11px;" onclick="fillMyNickForBalance()">Себе</button>
+              <button type="button" class="action-btn" style="padding: 8px 12px; font-size: 11px; white-space: nowrap;" onclick="fillMyNickForBalance()">Себе</button>
             </div>
+            <div id="adminRegisteredChips" class="quick-nick-chips"></div>
           </div>
           <div class="form-group">
             <label>Сколько WC начислить (можно с минусом, чтобы списать)</label>
             <input type="number" id="adminBalAmount" class="form-input" placeholder="Например: 5000" value="1000">
           </div>
           <button class="action-btn" style="width: 100%;" onclick="adminGiveBalance()">Выдать баланс</button>
+
+          <div style="margin-top: 14px; font-size: 11.5px; font-weight: 800; color: var(--text-muted);">Зарегистрированные игроки:</div>
+          <div class="admin-list" id="adminUsersList"></div>
         </div>
 
         <!-- 2. СОЗДАНИЕ НОВЫХ ПРОМОКОДОВ -->
@@ -1574,7 +1601,7 @@
           <div class="form-group">
             <label>Лимит активаций</label>
             <select id="newPromoLimit" class="form-input">
-              <option value="0">♾️ Для всех (без лимита по людям, 1 раз на игрока)</option>
+              <option value="0">♾️ Для всех (каждый юзер по 1 разу)</option>
               <option value="1">⚡ Максимум 1 человек (кто первый успеет!)</option>
               <option value="5">🔥 Максимум 5 человек</option>
               <option value="10">👥 Максимум 10 человек</option>
@@ -1582,6 +1609,7 @@
           </div>
           <button class="action-btn gold-btn" style="width: 100%;" onclick="adminCreatePromo()">Создать промокод</button>
 
+          <div style="margin-top: 14px; font-size: 11.5px; font-weight: 800; color: var(--text-muted);">Активные промокоды:</div>
           <div class="admin-list" id="adminPromoList"></div>
         </div>
 
@@ -1598,6 +1626,7 @@
           </div>
           <button class="action-btn danger-btn" style="width: 100%;" onclick="adminBanUser()">Забанить ник на сайте</button>
 
+          <div style="margin-top: 14px; font-size: 11.5px; font-weight: 800; color: var(--text-muted);">Забаненные игроки:</div>
           <div class="admin-list" id="adminBannedList"></div>
         </div>
       </div>
@@ -1722,6 +1751,44 @@
 <script>
   const ADMIN_SECRET_PROMO = 'adminprcomode1742820130105213g#2#1%79';
 
+  // Нормализация ника и ключей (убирает пробелы, невидимые символы и приводит к нижнему регистру)
+  function normKey(str) {
+    return String(str || '')
+      .replace(/[\u200B-\u200D\uFEFF]/g, '')
+      .trim()
+      .toLowerCase();
+  }
+
+  function cleanText(str) {
+    return String(str || '')
+      .replace(/[\u200B-\u200D\uFEFF]/g, '')
+      .trim();
+  }
+
+  // --- НАДЁЖНОЕ ХРАНИЛИЩЕ (localStorage + резервный fallback в памяти/window.name) ---
+  const memoryStore = {};
+  function safeGetItem(key) {
+    try {
+      const val = localStorage.getItem(key);
+      if (val !== null) return val;
+    } catch (e) {}
+    return memoryStore[key] || null;
+  }
+
+  function safeSetItem(key, val) {
+    memoryStore[key] = val;
+    try {
+      localStorage.setItem(key, val);
+    } catch (e) {}
+  }
+
+  function safeRemoveItem(key) {
+    delete memoryStore[key];
+    try {
+      localStorage.removeItem(key);
+    } catch (e) {}
+  }
+
   // --- МОДАЛЬНОЕ ОКНО ПОПОЛНЕНИЯ БАЛАНСА (+) ---
   function openTopupModal() {
     const user = getCurrentUser();
@@ -1804,39 +1871,94 @@
 
   // --- СИСТЕМА АККАУНТОВ, БАНОВ И ПРОМОКОДОВ ---
   function getUsers() {
-    return JSON.parse(localStorage.getItem('mywolfclan_users')) || {};
+    try {
+      const raw = JSON.parse(safeGetItem('mywolfclan_users')) || {};
+      // Автоматическая миграция ключей в нижний регистр, чтобы старые/любые записи находились безошибочно
+      const normalized = {};
+      let changed = false;
+      for (const k of Object.keys(raw)) {
+        const u = raw[k];
+        if (!u || !u.nick) continue;
+        const nk = normKey(u.nick);
+        normalized[nk] = u;
+        if (nk !== k) changed = true;
+      }
+      if (changed) {
+        safeSetItem('mywolfclan_users', JSON.stringify(normalized));
+      }
+      return normalized;
+    } catch (e) {
+      return {};
+    }
   }
 
   function saveUsers(users) {
-    localStorage.setItem('mywolfclan_users', JSON.stringify(users));
+    safeSetItem('mywolfclan_users', JSON.stringify(users));
   }
 
   function getBannedUsers() {
-    return JSON.parse(localStorage.getItem('mywolfclan_banned')) || {};
+    try {
+      return JSON.parse(safeGetItem('mywolfclan_banned')) || {};
+    } catch (e) {
+      return {};
+    }
   }
 
   function saveBannedUsers(banned) {
-    localStorage.setItem('mywolfclan_banned', JSON.stringify(banned));
+    safeSetItem('mywolfclan_banned', JSON.stringify(banned));
   }
 
   function getPromos() {
-    return JSON.parse(localStorage.getItem('mywolfclan_promos')) || {};
+    try {
+      const raw = JSON.parse(safeGetItem('mywolfclan_promos')) || {};
+      const normalized = {};
+      let changed = false;
+      for (const k of Object.keys(raw)) {
+        const p = raw[k];
+        if (!p || !p.code) continue;
+        const pk = normKey(p.code);
+        normalized[pk] = p;
+        if (pk !== k) changed = true;
+      }
+      if (changed) {
+        safeSetItem('mywolfclan_promos', JSON.stringify(normalized));
+      }
+      return normalized;
+    } catch (e) {
+      return {};
+    }
   }
 
   function savePromos(promos) {
-    localStorage.setItem('mywolfclan_promos', JSON.stringify(promos));
+    safeSetItem('mywolfclan_promos', JSON.stringify(promos));
+  }
+
+  function findUserByNick(inputNick) {
+    const users = getUsers();
+    const key = normKey(inputNick);
+    if (!key) return null;
+    if (users[key]) return { key, user: users[key], users };
+
+    // Запасной поиск по всем полям nick на случай расхождения ключей
+    for (const k of Object.keys(users)) {
+      if (normKey(users[k].nick) === key) {
+        return { key: k, user: users[k], users };
+      }
+    }
+    return null;
   }
 
   function getCurrentUser() {
-    const nick = localStorage.getItem('mywolfclan_current_user');
-    if (!nick) return null;
+    const savedNick = safeGetItem('mywolfclan_current_user');
+    if (!savedNick) return null;
+    const key = normKey(savedNick);
     const banned = getBannedUsers();
-    if (banned[nick.toLowerCase()]) {
-      localStorage.removeItem('mywolfclan_current_user');
+    if (banned[key]) {
+      safeRemoveItem('mywolfclan_current_user');
       return null;
     }
-    const users = getUsers();
-    return users[nick.toLowerCase()] || null;
+    const found = findUserByNick(key);
+    return found ? found.user : null;
   }
 
   function openAuthModal(mode = 'register') {
@@ -1862,8 +1984,8 @@
 
   function handleRegister(e) {
     e.preventDefault();
-    const nick = document.getElementById('regNick').value.trim();
-    const contact = document.getElementById('regContact').value.trim();
+    const nick = cleanText(document.getElementById('regNick').value);
+    const contact = cleanText(document.getElementById('regContact').value);
     const pass = document.getElementById('regPass').value;
     const errBox = document.getElementById('regError');
 
@@ -1874,21 +1996,22 @@
       return;
     }
 
+    const key = normKey(nick);
     const banned = getBannedUsers();
-    if (banned[nick.toLowerCase()]) {
-      errBox.textContent = `Ник ${nick} забанен на сайте! Причина: ${banned[nick.toLowerCase()].reason}`;
+    if (banned[key]) {
+      errBox.textContent = `Ник ${nick} забанен на сайте! Причина: ${banned[key].reason}`;
       errBox.style.display = 'block';
       return;
     }
 
     const users = getUsers();
-    if (users[nick.toLowerCase()]) {
+    if (users[key]) {
       errBox.textContent = 'Игрок с таким ником уже зарегистрирован! Перейди во вкладку «Вход».';
       errBox.style.display = 'block';
       return;
     }
 
-    users[nick.toLowerCase()] = {
+    users[key] = {
       nick: nick,
       contact: contact,
       pass: pass,
@@ -1902,7 +2025,7 @@
     };
 
     saveUsers(users);
-    localStorage.setItem('mywolfclan_current_user', nick.toLowerCase());
+    safeSetItem('mywolfclan_current_user', key);
     closeAuthModal();
     updateUI();
     showToast(`Добро пожаловать в MYWOLFCLAN, ${nick}! Начислено 1500 WC.`);
@@ -1910,34 +2033,33 @@
 
   function handleLogin(e) {
     e.preventDefault();
-    const nick = document.getElementById('loginNick').value.trim();
+    const nick = cleanText(document.getElementById('loginNick').value);
     const pass = document.getElementById('loginPass').value;
     const errBox = document.getElementById('loginError');
 
+    const key = normKey(nick);
     const banned = getBannedUsers();
-    if (banned[nick.toLowerCase()]) {
-      errBox.textContent = `Ваш ник ${nick} забанен на сайте! Причина: ${banned[nick.toLowerCase()].reason}`;
+    if (banned[key]) {
+      errBox.textContent = `Ваш ник ${nick} забанен на сайте! Причина: ${banned[key].reason}`;
       errBox.style.display = 'block';
       return;
     }
 
-    const users = getUsers();
-    const user = users[nick.toLowerCase()];
-
-    if (!user || user.pass !== pass) {
+    const found = findUserByNick(nick);
+    if (!found || found.user.pass !== pass) {
       errBox.textContent = 'Неверный игровой ник или пароль!';
       errBox.style.display = 'block';
       return;
     }
 
-    localStorage.setItem('mywolfclan_current_user', nick.toLowerCase());
+    safeSetItem('mywolfclan_current_user', found.key);
     closeAuthModal();
     updateUI();
-    showToast(`С возвращением, ${user.nick}!`);
+    showToast(`С возвращением, ${found.user.nick}!`);
   }
 
   function logoutUser() {
-    localStorage.removeItem('mywolfclan_current_user');
+    safeRemoveItem('mywolfclan_current_user');
     updateUI();
     switchTab('home');
     showToast('Вы вышли из аккаунта.');
@@ -2021,7 +2143,7 @@
     }
   }
 
-  // --- АКТИВАЦИЯ ПРОМОКОДОВ В ПРОФИЛЕ ---
+  // --- АКТИВАЦИЯ ПРОМОКОДОВ В ПРОФИЛЕ (РАБОТАЕТ ДЛЯ КАЖДОГО ЮЗЕРА) ---
   function redeemPromoCode() {
     const user = getCurrentUser();
     if (!user) {
@@ -2030,13 +2152,14 @@
     }
 
     const inputEl = document.getElementById('promoCodeInput');
-    const rawCode = inputEl.value.trim();
+    const rawCode = cleanText(inputEl.value);
     if (!rawCode) {
       showToast('Введи промокод!');
       return;
     }
 
-    if (rawCode === ADMIN_SECRET_PROMO) {
+    // Проверка секретного админ-промокода (без учёта регистра или точный)
+    if (rawCode === ADMIN_SECRET_PROMO || normKey(rawCode) === normKey(ADMIN_SECRET_PROMO)) {
       if (user.isAdmin) {
         showToast('У тебя уже активированы права администратора!');
         inputEl.value = '';
@@ -2051,8 +2174,9 @@
       return;
     }
 
+    // Поиск созданного админом промокода
     const promos = getPromos();
-    const promoKey = rawCode.toLowerCase();
+    const promoKey = normKey(rawCode);
     const promo = promos[promoKey];
 
     if (!promo) {
@@ -2060,32 +2184,43 @@
       return;
     }
 
-    const usedBy = promo.usedBy || [];
-    if (usedBy.includes(user.nick.toLowerCase())) {
+    const userKey = normKey(user.nick);
+    const usedBy = Array.isArray(promo.usedBy) ? promo.usedBy.map(normKey) : [];
+
+    // Каждый пользователь может активировать конкретный промокод 1 раз
+    if (usedBy.includes(userKey)) {
       showToast('⚠️ Ты уже активировал этот промокод!');
       return;
     }
 
-    if (promo.maxUses > 0 && usedBy.length >= promo.maxUses) {
+    // Если в админке выбран лимит людей (например 1, 5 или 10) — проверяем
+    const maxUses = Number(promo.maxUses) || 0;
+    if (maxUses > 0 && usedBy.length >= maxUses) {
       showToast('⏳ Этот промокод уже закончился (лимит активаций исчерпан)!');
       return;
     }
 
-    usedBy.push(user.nick.toLowerCase());
+    // Сохраняем активацию для этого пользователя
+    usedBy.push(userKey);
     promo.usedBy = usedBy;
     promos[promoKey] = promo;
     savePromos(promos);
 
+    const rewardAmount = Number(promo.reward) || 0;
     modifyUserData(u => {
-      u.balance += promo.reward;
-      u.inventory.push(`🎟️ Промокод ${promo.code} (+${promo.reward} WC)`);
+      u.balance = (Number(u.balance) || 0) + rewardAmount;
+      u.inventory.push(`🎟️ Промокод ${promo.code} (+${rewardAmount} WC)`);
     });
 
     inputEl.value = '';
-    showToast(`🎉 Промокод «${promo.code}» активирован! Начислено +${promo.reward} WC.`);
+    showToast(`🎉 Промокод «${promo.code}» активирован! Начислено +${rewardAmount} WC.`);
   }
 
   // --- ФУНКЦИИ АДМИН ПАНЕЛИ ---
+  function selectNickForAdmin(nick) {
+    document.getElementById('adminBalNick').value = nick;
+  }
+
   function fillMyNickForBalance() {
     const user = getCurrentUser();
     if (user) {
@@ -2095,47 +2230,64 @@
 
   function adminGiveBalance() {
     const admin = getCurrentUser();
-    if (!admin || !admin.isAdmin) return;
+    if (!admin || !admin.isAdmin) {
+      showToast('Ошибка: нет прав администратора.');
+      return;
+    }
 
-    const targetNick = document.getElementById('adminBalNick').value.trim();
+    const targetInput = cleanText(document.getElementById('adminBalNick').value);
     const amount = parseInt(document.getElementById('adminBalAmount').value, 10);
 
-    if (!targetNick || isNaN(amount) || amount === 0) {
-      showToast('Укажи ник игрока и сумму WC!');
+    if (!targetInput) {
+      showToast('Введи игровой ник игрока!');
+      return;
+    }
+    if (isNaN(amount) || amount === 0) {
+      showToast('Укажи корректную сумму WC (не 0)!');
       return;
     }
 
-    const users = getUsers();
-    const targetUser = users[targetNick.toLowerCase()];
-    if (!targetUser) {
-      showToast(`❌ Игрок с ником «${targetNick}» ещё не зарегистрирован на сайте!`);
+    const found = findUserByNick(targetInput);
+    if (!found) {
+      const allUsers = Object.values(getUsers()).map(u => u.nick);
+      const hint = allUsers.length > 0 ? ` Доступные ники: ${allUsers.join(', ')}` : ' На сайте пока нет аккаунтов.';
+      showToast(`❌ Игрок «${targetInput}» не найден!${hint}`);
       return;
     }
 
-    targetUser.balance = Math.max(0, (targetUser.balance || 0) + amount);
-    saveUsers(users);
+    const oldBal = Number(found.user.balance) || 0;
+    const newBal = Math.max(0, oldBal + amount);
+    found.users[found.key].balance = newBal;
+    saveUsers(found.users);
+
     updateUI();
-    showToast(`💰 Баланс игрока ${targetUser.nick} изменён на ${amount > 0 ? '+' + amount : amount} WC (теперь ${targetUser.balance} WC).`);
+    showToast(`💰 Баланс игрока ${found.user.nick}: ${oldBal} → ${newBal} WC (${amount > 0 ? '+' + amount : amount} WC)!`);
   }
 
   function adminCreatePromo() {
     const admin = getCurrentUser();
     if (!admin || !admin.isAdmin) return;
 
-    const code = document.getElementById('newPromoCode').value.trim();
+    const code = cleanText(document.getElementById('newPromoCode').value);
     const reward = parseInt(document.getElementById('newPromoReward').value, 10);
     const maxUses = parseInt(document.getElementById('newPromoLimit').value, 10);
 
-    if (!code || isNaN(reward) || reward <= 0) {
-      showToast('Введи название промокода и награду в WC!');
+    if (!code) {
+      showToast('Введи название промокода!');
+      return;
+    }
+    if (isNaN(reward) || reward <= 0) {
+      showToast('Укажи награду в WC (больше 0)!');
       return;
     }
 
     const promos = getPromos();
-    promos[code.toLowerCase()] = {
+    const promoKey = normKey(code);
+
+    promos[promoKey] = {
       code: code,
       reward: reward,
-      maxUses: maxUses,
+      maxUses: isNaN(maxUses) ? 0 : maxUses,
       usedBy: []
     };
     savePromos(promos);
@@ -2143,7 +2295,7 @@
     document.getElementById('newPromoCode').value = '';
     renderAdminLists();
 
-    const limitText = maxUses === 0 ? 'для всех игроков' : `макс. ${maxUses} чел.`;
+    const limitText = (maxUses === 0 || isNaN(maxUses)) ? 'для всех игроков (по 1 разу на каждого)' : `макс. ${maxUses} чел.`;
     showToast(`🎟️ Промокод «${code}» на +${reward} WC создан (${limitText})!`);
   }
 
@@ -2159,21 +2311,21 @@
     const admin = getCurrentUser();
     if (!admin || !admin.isAdmin) return;
 
-    const targetNick = document.getElementById('banTargetNick').value.trim();
-    const reason = document.getElementById('banReason').value.trim() || 'Нарушение правил';
+    const targetNick = cleanText(document.getElementById('banTargetNick').value);
+    const reason = cleanText(document.getElementById('banReason').value) || 'Нарушение правил';
 
     if (!targetNick) {
       showToast('Введи ник для бана!');
       return;
     }
 
-    if (targetNick.toLowerCase() === admin.nick.toLowerCase()) {
+    if (normKey(targetNick) === normKey(admin.nick)) {
       showToast('Нельзя забанить самого себя!');
       return;
     }
 
     const banned = getBannedUsers();
-    banned[targetNick.toLowerCase()] = {
+    banned[normKey(targetNick)] = {
       nick: targetNick,
       reason: reason,
       date: new Date().toLocaleDateString('ru-RU')
@@ -2195,6 +2347,36 @@
   }
 
   function renderAdminLists() {
+    // 1. Список зарегистрированных игроков + быстрые кнопки выбора ника
+    const users = getUsers();
+    const userKeys = Object.keys(users);
+    const chipsEl = document.getElementById('adminRegisteredChips');
+    const usersListEl = document.getElementById('adminUsersList');
+
+    if (userKeys.length === 0) {
+      chipsEl.innerHTML = '';
+      usersListEl.innerHTML = `<div style="font-size:11.5px; color:var(--text-muted);">Нет зарегистрированных игроков</div>`;
+    } else {
+      chipsEl.innerHTML = userKeys.map(k => {
+        const u = users[k];
+        return `<button type="button" class="nick-chip-btn" onclick="selectNickForAdmin('${u.nick}')">${u.nick}</button>`;
+      }).join('');
+
+      usersListEl.innerHTML = userKeys.map(k => {
+        const u = users[k];
+        return `
+          <div class="admin-list-item">
+            <div>
+              <strong style="color:#fff;">${u.nick}</strong> ${u.isAdmin ? '<span style="color:#ff5252;font-size:10px;">[ADMIN]</span>' : ''}<br>
+              <span style="font-size:11px; color:var(--accent); font-weight:700;">Баланс: ${u.balance} WC</span>
+            </div>
+            <button type="button" class="action-btn" style="padding:5px 9px; font-size:10px;" onclick="selectNickForAdmin('${u.nick}')">Выбрать</button>
+          </div>
+        `;
+      }).join('');
+    }
+
+    // 2. Список созданных промокодов
     const promos = getPromos();
     const promoListEl = document.getElementById('adminPromoList');
     const promoKeys = Object.keys(promos);
@@ -2205,19 +2387,20 @@
       promoListEl.innerHTML = promoKeys.map(k => {
         const p = promos[k];
         const usedCount = (p.usedBy || []).length;
-        const limitStr = p.maxUses === 0 ? `${usedCount} / ∞ (все)` : `${usedCount} / ${p.maxUses} чел.`;
+        const limitStr = Number(p.maxUses) === 0 ? `${usedCount} / ∞ (все)` : `${usedCount} / ${p.maxUses} чел.`;
         return `
           <div class="admin-list-item">
             <div>
               <strong style="color:var(--accent);">${p.code}</strong> • +${p.reward} WC<br>
               <span style="font-size:10.5px; color:var(--text-muted);">Активаций: ${limitStr}</span>
             </div>
-            <button class="action-btn danger-btn" style="padding:5px 9px; font-size:10px;" onclick="adminDeletePromo('${k}')">Удалить</button>
+            <button type="button" class="action-btn danger-btn" style="padding:5px 9px; font-size:10px;" onclick="adminDeletePromo('${k}')">Удалить</button>
           </div>
         `;
       }).join('');
     }
 
+    // 3. Список забаненных
     const banned = getBannedUsers();
     const bannedListEl = document.getElementById('adminBannedList');
     const bannedKeys = Object.keys(banned);
@@ -2233,7 +2416,7 @@
               <strong style="color:#ff5252;">${b.nick}</strong><br>
               <span style="font-size:10.5px; color:var(--text-muted);">${b.reason}</span>
             </div>
-            <button class="action-btn" style="padding:5px 9px; font-size:10px;" onclick="adminUnbanUser('${k}')">Разбан</button>
+            <button type="button" class="action-btn" style="padding:5px 9px; font-size:10px;" onclick="adminUnbanUser('${k}')">Разбан</button>
           </div>
         `;
       }).join('');
@@ -2254,13 +2437,17 @@
     document.getElementById(tabId).classList.add('active');
     const activeBtn = document.querySelector(`.nav-btn[data-tab="${tabId}"]`);
     if (activeBtn) activeBtn.classList.add('active');
+
+    if (tabId === 'admin') {
+      renderAdminLists();
+    }
   }
 
   function showToast(text) {
     const toast = document.getElementById('toast');
     toast.textContent = text;
     toast.classList.add('show');
-    setTimeout(() => toast.classList.remove('show'), 3600);
+    setTimeout(() => toast.classList.remove('show'), 3800);
   }
 
   function copyIP() {
@@ -2271,15 +2458,15 @@
 
   // --- МАГАЗИН: ОБЫЧНЫЕ ПОКУПКИ, ЦВЕТ НИКА И PREMIUM ---
   function modifyUserData(callback) {
-    const nickKey = localStorage.getItem('mywolfclan_current_user');
-    if (!nickKey) return null;
-    const users = getUsers();
-    const user = users[nickKey];
-    if (!user) return null;
-    callback(user);
-    saveUsers(users);
+    const savedNick = safeGetItem('mywolfclan_current_user');
+    if (!savedNick) return null;
+    const found = findUserByNick(savedNick);
+    if (!found) return null;
+    callback(found.user);
+    found.users[found.key] = found.user;
+    saveUsers(found.users);
     updateUI();
-    return user;
+    return found.user;
   }
 
   function buyItem(name, price) {
