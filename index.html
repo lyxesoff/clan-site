@@ -2664,15 +2664,42 @@
   }
 
   // === ЛОКАЛЬНОЕ ХРАНИЛИЩЕ И СИНХРОНИЗАЦИЯ С SUPABASE ===
+  function extractCoinsAmount(entry) {
+    if (!entry) return 0;
+    if (typeof entry === 'object') {
+      if (Number(entry.coinsAmount) > 0) return Math.floor(Number(entry.coinsAmount));
+      const m = String(entry.name || '').match(/\+?(\d+)\s*(?:wc|коин)/i);
+      if (m) return Math.floor(Number(m[1]));
+    } else {
+      const m = String(entry).match(/\+?(\d+)\s*(?:wc|коин)/i);
+      if (m) return Math.floor(Number(m[1]));
+    }
+    return 0;
+  }
+
   function isCoinEntry(entry) {
     if (!entry) return false;
     if (typeof entry === 'object') {
-      if (entry.isCoinsDrop || entry.type === 'Коины' || Number(entry.coinsAmount) > 0) return true;
+      if (entry.isCoinsDrop || entry.type === 'Коины' || entry.type === 'Бонус' || Number(entry.coinsAmount) > 0) return true;
       const n = String(entry.name || '').toLowerCase();
-      if (n.includes('коинов (wc)') || /^💰\s*\d+\s*(wc|коин)/i.test(String(entry.name || '').trim())) return true;
+      if (
+        n.includes('коинов (wc)') ||
+        n.includes('коинов') ||
+        n.includes('коин') ||
+        /\(\+\d+\s*wc\)/i.test(n) ||
+        /^💰\s*\d+\s*(wc|коин)/i.test(String(entry.name || '').trim()) ||
+        /^🎟️\s*промокод/i.test(String(entry.name || '').trim())
+      ) return true;
     } else {
       const s = String(entry).toLowerCase();
-      if (s.includes('коинов (wc)') || /^💰\s*\d+\s*(wc|коин)/i.test(String(entry).trim())) return true;
+      if (
+        s.includes('коинов (wc)') ||
+        s.includes('коинов') ||
+        s.includes('коин') ||
+        /\(\+\d+\s*wc\)/i.test(s) ||
+        /^💰\s*\d+\s*(wc|коин)/i.test(String(entry).trim()) ||
+        /^🎟️\s*промокод/i.test(String(entry).trim())
+      ) return true;
     }
     return false;
   }
@@ -4064,12 +4091,16 @@
     modifyUserData(u => {
       u.inventory = (u.inventory || []).filter(it => !myTradeSelectedIds.has(it.id));
       receivedItems.forEach(item => {
-        addInventoryItem(u, {
-          name: item.name,
-          type: item.type || 'Трейд',
-          sellPrice: Number(item.sellPrice) || 40,
-          color: item.color || '#00e676'
-        });
+        if (isCoinEntry(item)) {
+          u.balance = (Number(u.balance) || 0) + extractCoinsAmount(item);
+        } else {
+          addInventoryItem(u, {
+            name: item.name,
+            type: item.type || 'Трейд',
+            sellPrice: Number(item.sellPrice) || 40,
+            color: item.color || '#00e676'
+          });
+        }
       });
       u.balance = myCurrentWc - sendWc + recvWc;
     });
@@ -4115,7 +4146,7 @@
 
     const picker = document.getElementById("tradeMyInventoryPicker");
     if (picker) {
-      const inv = (user?.inventory || []).filter(it => !it.isSubscription);
+      const inv = (user?.inventory || []).filter(it => !it.isSubscription && !isCoinEntry(it));
       if (!inv.length) {
         picker.innerHTML = `<span style="color:var(--text-muted); font-size:11.5px; grid-column:1/-1;">Нет предметов для обмена.</span>`;
       } else {
@@ -4567,12 +4598,14 @@
       const invBox = document.getElementById('inventoryList');
       const invCountSpan = document.getElementById('invCountSpan');
       const sellAllBtn = document.getElementById('sellAllTrashBtn');
-      const items = (user.inventory || []).map(it => {
-        if (isItemLockedAsWithdrawn(user.nick, it)) {
-          return { ...it, withdrawn: true };
-        }
-        return it;
-      });
+      const items = (user.inventory || [])
+        .filter(it => !isCoinEntry(it))
+        .map(it => {
+          if (isItemLockedAsWithdrawn(user.nick, it)) {
+            return { ...it, withdrawn: true };
+          }
+          return it;
+        });
       invCountSpan.textContent = items.length;
 
       const totalSellable = items.reduce((acc, it) => (!it.withdrawn && !it.isSubscription && it.sellPrice > 0) ? acc + it.sellPrice : acc, 0);
@@ -4731,7 +4764,7 @@
     const rewardAmount = Number(promo.reward) || 0;
     modifyUserData(u => {
       u.balance = (Number(u.balance) || 0) + rewardAmount;
-      addInventoryItem(u, { name: `🎟️ Промокод ${promo.code} (+${rewardAmount} WC)`, type: 'Бонус', sellPrice: 0, color: '#00e676' });
+      u.inventory = (u.inventory || []).filter(it => !isCoinEntry(it));
     });
 
     inputEl.value = '';
