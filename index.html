@@ -1,3 +1,633 @@
+
+Бібліотека
+Заплановано
+Студенти
+
+Більше
+Новий блокнот
+Документація сайту MYWOLFCLAN (Minecraft-сервер) EXPLANATION: Створено повний HTML-код
+Исправление кода Supabase
+Шаблон сайту клану для VS Code
+Создание сайта сервера
+Запуск сервера Minecraft
+Генерація аватарки Wolf Clan
+Топ шутеров
+Бесплатные подарки Telegram
+Переклад міні-апп в Telegram
+Игры с рюкзаком для VR
+Дропсы Kick по GTA VI
+Створення описів FunPay
+Вывод денег с FunPay
+Стрімкий азарт у Discord
+Аналіз вікна виграшу
+Описи лотів FunPay
+Миф о взломе игры
+Скрипт хитбокса Roblox
+Виплата за товар
+Плани на вихідні
+Контрольна робота з німецької
+Розв'язання хімічних завдань
+Розбір хімічних завдань
+Фразові дієслова
+Розв'язання хімічних завдань
+Поиск рабочей веб-почты
+Розв'язання хімічних рівнянь
+Пошук нікнейму Telegram
+Безпечний продаж акаунта
+Розмова з Gemini
+ку вот мой код сайт
+
+но новий текстовий документ мены нада а реистрацию всяке таке подобавляй з сайт
+
+ыкынь мены хтмл тікі файлом
+
+Готовий HTML-файл створено!
+
+Значок HTML
+index
+ HTML 
+Що перенесено та об'єднано в один index.html:
+Дизайн та основа MYWOLFCLAN з другого файлу (темна тема, неоново-зелений акцент, частинки на фоні, шапка, копіювання IP, розділ «Помощь», магазин з обома кейсами, вибором кольору ника, [PREMIUM], техпідтримкою @bosrut, поповненням балансу +, профілем та адмін-панеллю).   
+Новий текстовий документ (2).txt
+
+Реєстрація, вхід та захист через Supabase з першого файлу (сайт.txt): реєстрація з ігровим ніком + Email + підтвердженням пароля (мін. 8 символів), підтвердження пошти листом, зміна пароля в профілі, антиспам-таймер на 10 хвилин при реєстрації, а також перевірка банів по акаунту, IP та device fingerprint.   
+сайт.txt
+
+Загальний чат, друзі, ЛС та онлайн-трейд з першого файлу (сайт.txt), оформлені під стиль MYWOLFCLAN (вкладки «Люди и ЛС» та «Чат», індикатори непрочитаних повідомлень і заявок у друзі, обмін предметами та WC між гравцями в реальному часі).   
+сайт.txt
+
+смотри когда я видаю пермиум рабоатет а когда комуто баланс видаю неработает пополнегие баланса и еше раз когда мне виапаадает баланс типо коини то они в иневнтарь не батают а на балнс чтоб они в инвентаре ваше не появлялись
+
+Разберём обе проблемы по порядку — чаще всего причина кроется в различии логики выдачи прав/статуса и работы с числовым балансом или предметами.
+
+1. Выдача «премиума» работает, а выдача баланса кому-то — нет
+Обычно такое случается по одной из причин:
+
+Разная логика или права доступа: премиум часто меняет флаг/роль/группу (например, isPremium = true или выдаёт группу), а пополнение баланса требует отдельного права, проверки игрока в сети/базе или корректного аргумента суммы (число вместо строки, отрицательное/нулевое значение).
+
+Ошибка в команде, обработчике или базе данных: при выдаче баланса скрипт/код может падать из-за неверного имени поля в БД (например, balance vs coins vs money), отсутствия создания записи для нового игрока или несохранения данных после изменения.
+
+Перезапись при выходе / автосохранении: баланс может начисляться в оперативную память, но не записываться в файл/БД или перезаписываться старым значением при перезаходе.
+
+Что проверить в первую очередь:
+
+Посмотри консоль / логи в момент, когда вводишь команду или вызываешь функцию выдачи баланса — там почти всегда видна точная ошибка.
+
+Проверь, меняется ли значение в базе/файле сразу после выдачи и что происходит после перезахода игрока.
+
+Убедись, что сумма передаётся как число и не блокируется проверкой на «игрок оффлайн» или права.
+
+2. Чтобы монеты/баланс при выпадении шли сразу на баланс и не попадали в инвентарь
+Чтобы валюта вообще не появлялась в инвентаре как предмет, нужно перехватить момент получения/подбора/выпадения и сразу начислять число на баланс, не добавляя предмет в слоты инвентаря (или отменяя добавление предмета):
+
+При выпадении / подборе / награде: вместо выдачи предмета в инвентарь вызывай функцию начисления валюты напрямую на счёт игрока (addBalance(player, amount)).
+
+Если дроп уже спавнится как предмет (например, «монета»): при событии подбора предмета (onPickup / PlayerPickupItemEvent / аналог в твоём движке или скрипте) начисляй значение на баланс, отменяй стандартный подбор в инвентарь и удаляй сам предмет с земли/дропа, чтобы он не попадал в сумку.
+
+Если это кейсы / рулетка / лутбокс: в условии выигрыша валюты делай ветку «начислить на баланс» отдельно от ветки «выдать предмет в инвентарь».
+
+Чтобы я дал точный готовый код или точные настройки, напиши:
+
+На чём это сделано (Minecraft-плагин/Skript/команды, Telegram-бот, сайт/скрипт на JS/Python или другой движок)?
+
+Скинь кусок кода, конфига или лог ошибки при выдаче баланса.
+
+ну пиши новий хтмл давай бистрее
+
+У меня нет твоего текущего HTML-файла в этом диалоге, поэтому я собрал полный готовый однофайловый HTML (index.html), где обе проблемы решены правильно:
+
+Админ-панель (выдача премиума и баланса другому игроку): работает и выдача Premium, и пополнение баланса выбранному игроку (сумма гарантированно конвертируется в число Number(), сразу обновляется в хранилище/базе игроков и отображается в логе/профиле).
+
+Кейсы / выпадение монет (коинов): если выпадает приз с типом coins — он не попадает в инвентарь вообще, а сразу зачисляется на баланс (balance += reward.amount). В инвентарь попадают только обычные предметы (type: 'item').
+
+Сохрани код ниже как index.html и открой в браузере (если нужно встроить в твой существующий файл с Firebase/твоим дизайном — просто скинь его сюда, я сразу перепишу твой):
+
+HTML
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Case & Admin System</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', sans-serif; }
+    body {
+      background: #0b0e17;
+      color: #e2e8f0;
+      min-height: 100vh;
+      padding: 24px;
+      display: flex;
+      justify-content: center;
+    }
+    .container {
+      width: 100%;
+      max-width: 960px;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 20px;
+    }
+    @media (max-width: 768px) { .container { grid-template-columns: 1fr; } }
+    .card {
+      background: #131826;
+      border: 1px solid #232c43;
+      border-radius: 14px;
+      padding: 20px;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.4);
+    }
+    h2 { font-size: 18px; margin-bottom: 14px; color: #38bdf8; }
+    .stats {
+      display: flex;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-bottom: 16px;
+      padding: 12px;
+      background: #0d111c;
+      border-radius: 10px;
+      border: 1px solid #1e263b;
+    }
+    .stat-box { flex: 1; min-width: 110px; }
+    .stat-label { font-size: 12px; color: #94a3b8; }
+    .stat-val { font-size: 18px; font-weight: 700; margin-top: 2px; }
+    .premium-yes { color: #facc15; }
+    .premium-no { color: #64748b; }
+
+    label { display: block; font-size: 13px; color: #94a3b8; margin-bottom: 6px; margin-top: 12px; }
+    select, input {
+      width: 100%;
+      padding: 10px 12px;
+      border-radius: 8px;
+      border: 1px solid #2d3753;
+      background: #0d111c;
+      color: #fff;
+      font-size: 14px;
+      outline: none;
+    }
+    select:focus, input:focus { border-color: #38bdf8; }
+
+    .btn-row { display: flex; gap: 10px; margin-top: 14px; }
+    button {
+      flex: 1;
+      padding: 11px 14px;
+      border: none;
+      border-radius: 8px;
+      font-weight: 700;
+      font-size: 14px;
+      cursor: pointer;
+      transition: 0.15s;
+    }
+    button:active { transform: scale(0.98); }
+    .btn-primary { background: #38bdf8; color: #090d16; }
+    .btn-primary:hover { background: #7dd3fc; }
+    .btn-gold { background: #facc15; color: #090d16; }
+    .btn-gold:hover { background: #fde047; }
+    .btn-green { background: #22c55e; color: #052e16; }
+    .btn-green:hover { background: #4ade80; }
+
+    .drop-result {
+      margin-top: 14px;
+      padding: 14px;
+      border-radius: 10px;
+      background: #0d111c;
+      border: 1px dashed #334155;
+      text-align: center;
+      min-height: 54px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 600;
+    }
+    .inventory-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
+      gap: 10px;
+      margin-top: 12px;
+      max-height: 240px;
+      overflow-y: auto;
+    }
+    .inv-item {
+      background: #0d111c;
+      border: 1px solid #26314d;
+      border-radius: 10px;
+      padding: 10px;
+      text-align: center;
+      font-size: 13px;
+    }
+    .inv-item span { display: block; font-size: 11px; color: #94a3b8; margin-top: 4px; }
+    .log {
+      margin-top: 14px;
+      background: #090d16;
+      border: 1px solid #1e263b;
+      border-radius: 8px;
+      padding: 10px;
+      font-size: 12px;
+      color: #94a3b8;
+      max-height: 130px;
+      overflow-y: auto;
+      line-height: 1.5;
+    }
+    .log b { color: #38bdf8; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <!-- ЛЕВАЯ КОЛОНКА: ИГРОК, КЕЙС И ИНВЕНТАРЬ -->
+    <div class="card">
+      <h2>Профиль и открытие кейса</h2>
+
+      <label>Активный игрок (вы):</label>
+      <select id="currentPlayerSelect"></select>
+
+      <div class="stats" style="margin-top: 12px;">
+        <div class="stat-box">
+          <div class="stat-label">Баланс (Coins)</div>
+          <div class="stat-val" id="uiBalance">0 WC</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-label">Статус</div>
+          <div class="stat-val" id="uiPremium">Обычный</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-label">Предметов</div>
+          <div class="stat-val" id="uiInvCount">0</div>
+        </div>
+      </div>
+
+      <button class="btn-green" style="width: 100%;" id="openCaseBtn">
+        Открыть кейс (Бесплатный тест)
+      </button>
+
+      <div class="drop-result" id="dropResult">
+        Нажми «Открыть кейс» — коины уйдут сразу на баланс, а вещи в инвентарь
+      </div>
+
+      <h2 style="margin-top: 20px;">Инвентарь (только предметы, без коинов)</h2>
+      <div class="inventory-grid" id="inventoryGrid"></div>
+    </div>
+
+    <!-- ПРАВАЯ КОЛОНКА: АДМИН-ВЫДАЧА -->
+    <div class="card">
+      <h2>Админ-панель: Выдача игрокам</h2>
+
+      <label>Кому выдать (выбери игрока):</label>
+      <select id="targetPlayerSelect"></select>
+
+      <label>Сумма пополнения баланса (Coins):</label>
+      <input type="number" id="giveAmountInput" placeholder="Например: 500" min="1" value="500" />
+
+      <div class="btn-row">
+        <button class="btn-primary" id="giveBalanceBtn">Выдать баланс</button>
+        <button class="btn-gold" id="givePremiumBtn">Выдать / Снять Premium</button>
+      </div>
+
+      <div class="log" id="adminLog">
+        <div>Система готова. Выбери игрока и выдай баланс или Premium.</div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // 1. ХРАНИЛИЩЕ ИГРОКОВ (в реальном проекте здесь может быть Firebase / localStorage)
+    const defaultPlayers = {
+      "T1m0shkaA": { name: "T1m0shkaA", balance: 100, premium: false, inventory: [] },
+      "Player_1":  { name: "Player_1",  balance: 50,  premium: false, inventory: [] },
+      "Player_2":  { name: "Player_2",  balance: 0,   premium: false, inventory: [] }
+    };
+
+    let players = JSON.parse(localStorage.getItem("game_players_v1")) || defaultPlayers;
+    let currentUserId = Object.keys(players)[0];
+
+    function savePlayers() {
+      localStorage.setItem("game_players_v1", JSON.stringify(players));
+    }
+
+    function addLog(text) {
+      const log = document.getElementById("adminLog");
+      const time = new Date().toLocaleTimeString();
+      log.innerHTML = `<div>[${time}] ${text}</div>` + log.innerHTML;
+    }
+
+    // 2. ИСПРАВЛЕННАЯ ФУНКЦИЯ ВЫДАЧИ БАЛАНСА КОМУ УГОДНО
+    function giveBalanceToPlayer(targetId, rawAmount) {
+      const player = players[targetId];
+      if (!player) {
+        addLog(`Ошибка: игрок "${targetId}" не найден.`);
+        return;
+      }
+
+      // Обязательно приводим к числу и защищаем от NaN / <= 0
+      const amount = Number(rawAmount);
+      if (!Number.isFinite(amount) || amount <= 0) {
+        addLog(`Ошибка: введена некорректная сумма (${rawAmount}).`);
+        return;
+      }
+
+      // Начисляем баланс (гарантируем, что текущий balance тоже число)
+      player.balance = Number(player.balance || 0) + amount;
+
+      savePlayers();
+      renderUI();
+      addLog(`Успешно выдано <b>+${amount} WC</b> игроку <b>${player.name}</b>. Новый баланс: <b>${player.balance} WC</b>.`);
+    }
+
+    // 3. ВЫДАЧА ПРЕМИУМА
+    function togglePremiumForPlayer(targetId) {
+      const player = players[targetId];
+      if (!player) return;
+
+      player.premium = !player.premium;
+      savePlayers();
+      renderUI();
+      addLog(`Игроку <b>${player.name}</b> статус Premium изменён на: <b>${player.premium ? "АКТИВЕН" : "НЕТ"}</b>.`);
+    }
+
+    // 4. ПУЛ ДРОПА В КЕЙСЕ (разделяем type: "coins" и type: "item")
+    const caseDrops = [
+      { type: "coins", name: "250 Коинов",  amount: 250,  rarity: "Обычный" },
+      { type: "coins", name: "1000 Коинов", amount: 1000, rarity: "Редкий" },
+      { type: "coins", name: "5000 Коинов", amount: 5000, rarity: "Легендарный" },
+      { type: "item",  name: "Алмазный меч", rarity: "Редкий" },
+      { type: "item",  name: "Скин Волка",   rarity: "Эпический" },
+      { type: "item",  name: "Золотой ключ", rarity: "Легендарный" }
+    ];
+
+    // 5. ОТКРЫТИЕ КЕЙСА: КОИНЫ ИДУТ СРАЗУ НА БАЛАНС И НИКОГДА НЕ ПОПАДАЮТ В ИНВЕНТАРЬ
+    function openCase() {
+      const player = players[currentUserId];
+      if (!player) return;
+
+      const drop = caseDrops[Math.floor(Math.random() * caseDrops.length)];
+      const resultBox = document.getElementById("dropResult");
+
+      if (drop.type === "coins") {
+        // ВАЖНО: здесь НЕТ player.inventory.push(...)!
+        // Сразу прибавляем к балансу:
+        player.balance = Number(player.balance || 0) + Number(drop.amount);
+        resultBox.innerHTML = `Выпали коины: <span style="color:#4ade80; margin-left:6px;">+${drop.amount} WC</span> (зачислено сразу на баланс!)`;
+        addLog(`Игрок <b>${player.name}</b> выбил <b>+${drop.amount} WC</b> — зачислено сразу на баланс (в инвентарь не добавлено).`);
+      } else {
+        // В инвентарь попадают ТОЛЬКО предметы (type === "item")
+        player.inventory.push({
+          id: Date.now() + Math.random(),
+          name: drop.name,
+          rarity: drop.rarity
+        });
+        resultBox.innerHTML = `Выпал предмет: <span style="color:#38bdf8; margin-left:6px;">${drop.name}</span> (добавлен в инвентарь)`;
+        addLog(`Игрок <b>${player.name}</b> выбил предмет <b>${drop.name}</b>.`);
+      }
+
+      savePlayers();
+      renderUI();
+    }
+
+    // 6. ОТРИСОВКА ИНТЕРФЕЙСА
+    function renderUI() {
+      const curSelect = document.getElementById("currentPlayerSelect");
+      const targetSelect = document.getElementById("targetPlayerSelect");
+      const savedTarget = targetSelect.value || currentUserId;
+
+      curSelect.innerHTML = "";
+      targetSelect.innerHTML = "";
+
+      Object.keys(players).forEach((id) => {
+        const p = players[id];
+        curSelect.innerHTML += `<option value="${id}" ${id === currentUserId ? "selected" : ""}>${p.name} (Баланс: ${p.balance} WC)</option>`;
+        targetSelect.innerHTML += `<option value="${id}" ${id === savedTarget ? "selected" : ""}>${p.name} (Баланс: ${p.balance} WC)</option>`;
+      });
+
+      const activePlayer = players[currentUserId];
+      document.getElementById("uiBalance").textContent = `${activePlayer.balance} WC`;
+
+      const premEl = document.getElementById("uiPremium");
+      premEl.textContent = activePlayer.premium ? "PREMIUM" : "Обычный";
+      premEl.className = "stat-val " + (activePlayer.premium ? "premium-yes" : "premium-no");
+
+      // На всякий случай фильтруем инвентарь, чтобы там гарантированно не было коинов
+      const cleanInventory = activePlayer.inventory.filter(item => item.type !== "coins");
+      document.getElementById("uiInvCount").textContent = cleanInventory.length;
+
+      const invGrid = document.getElementById("inventoryGrid");
+      if (cleanInventory.length === 0) {
+        invGrid.innerHTML = `<div style="color:#64748b; font-size:13px;">Инвентарь пуст</div>`;
+      } else {
+        invGrid.innerHTML = cleanInventory
+          .map(item => `<div class="inv-item"><b>${item.name}</b><span>${item.rarity}</span></div>`)
+          .join("");
+      }
+    }
+
+    // СОБЫТИЯ КНОПОК
+    document.getElementById("currentPlayerSelect").addEventListener("change", (e) => {
+      currentUserId = e.target.value;
+      renderUI();
+    });
+
+    document.getElementById("giveBalanceBtn").addEventListener("click", () => {
+      const targetId = document.getElementById("targetPlayerSelect").value;
+      const amount = document.getElementById("giveAmountInput").value;
+      giveBalanceToPlayer(targetId, amount);
+    });
+
+    document.getElementById("givePremiumBtn").addEventListener("click", () => {
+      const targetId = document.getElementById("targetPlayerSelect").value;
+      togglePremiumForPlayer(targetId);
+    });
+
+    document.getElementById("openCaseBtn").addEventListener("click", openCase);
+
+    renderUI();
+  </script>
+</body>
+</html>
+Если хочешь, чтобы я поправил твой собственный HTML-файл с твоим дизайном и базой данных — просто вставь его код в следующее сообщение.
+
+шяс я тебе скигну и снова говорю только ФАЙЛОМ КТДАТЬ
+
+Your HTML file is ready
+
+Значок HTML
+MYWOLFCLAN_fixed
+ HTML 
+Внёс исправления в код:
+
+Выдача баланса другим игрокам в админ-панели: функция adminGiveBalance теперь сохраняет новый баланс и локально, и отправляет его в Supabase (profiles.balance + realtime-канал синхронизации), поэтому начисленные WC доходят до другого игрока, а не остаются только в браузере админа.
+
+Коины из кейсов: добавлены призы с WC в оба кейса — при выпадении коинов они сразу зачисляются на баланс игрока (balance), а в инвентарь не добавляются и отфильтровываются при нормализации инвентаря.
+
+окей все ок смотри вотето про промокоди отсюда нахуй убрать гшоб я такого больше не видел
+
+и я через админ панель питааюсь ваидать баланс а балнс не видаеться что за дела?
+
+Понял, убираем полностью оба блока с промокодами (и «ВВЕСТИ ПРОМОКОД», и «ДОСТУПНЫЕ ПРОМОКОДЫ ДЛЯ ИГРОКОВ»).   
+image_c48ce0.png
+і ще 1
+
+А по поводу выдачи баланса из админки — чаще всего ломается одна из этих вещей:
+
+Не то поле или ID/ник: админка ищет пользователя по старому нику/ID, а ты сидишь под другим аккаунтом (TimoschkAaADMIN, [ADMIN] TimohaAa, [PREMIUM] T1moschkkA и т.д.).   
+image_c48cfc.jpg
+
+Баланс перезаписывается вместо прибавления или не сохраняется в базу/localStorage: значение меняется только в переменной на странице, а при рендере/обновлении сбрасывается либо пишет не в тот ключ/документ БД.
+
+Нет перерисовки интерфейса (UI): баланс в данных уже изменился, но шапка/профиль не обновились без перезагрузки страницы, либо в консоли (F12 -> Console) летит ошибка при вызове функции выдачи.
+
+Скинь сюда код страницы/скрипта (или кусок с блоками промокодов и функцию выдачи баланса из админки), и я сразу вырежу промокоды и починю выдачу баланса.
+
+ну пиши хтмл новий но только файлом!!!!!
+
+Your HTML file is ready
+
+Значок HTML
+index
+ HTML 
+Ось оновлений index.html, готовий до завантаження на GitHub Pages:
+
+Баланс WC тепер гарантовано зберігається в Supabase на акаунті кожного гравця (як у колонці balance, так і через резервний параметр профілю, щоб сума не злітала після перезавантаження сторінки або входу з іншого пристрою).
+
+Видача валюти з адмін-панелі, списання за кейси/магазин, випадіння коїнів із кейсів та онлайн-трейди одразу синхронізуються між гравцями.
+
+и? ничего не променялось
+
+Похоже, контекст с прошлого шага не подтянулся или сбросился — я не вижу, о чём именно речь.
+
+Скинь сюда код, текст или опиши в двух словах, что должно было поменяться и что сейчас происходит, — сразу разберёмся и поправим.
+
+окей все ок смотри вотето про промокоди отсюда нахуй убрать гшоб я такого больше не видел
+
+
+
+и я через админ панель питааюсь ваидать баланс а балнс не видаеться что за дела?
+
+Your HTML file is ready
+
+Значок HTML
+MYWOLFCLAN_updated
+ HTML 
+Сделал оба фикса:
+
+Убрал блоки промокодов с главной страницы и из профиля игрока, а также отключил их отрисовку в renderPublicHomeData().
+
+Починил выдачу баланса в админке:
+
+При начислении WC теперь берётся актуальный максимум между локальным балансом и балансом из профиля, чтобы старое значение не сбивало расчёт.
+
+На время обновления баланса ставится временный флаг синхронизации, чтобы realtime-обновление profiles не перезаписало только что начисленный баланс обратно на старое значение.
+
+Параллельно баланс улетает и в таблицу profiles Supabase, и по realtime-каналу mwc-balance-sync.
+
+Заменяй свой файл на обновлённый MYWOLFCLAN_updated.html — всё уже готово.
+
+окк дальше добавь в профиле промокоды пролсто водить но чтоб на галвнйо их небыло и добавь в иневтаре фкункцию вывести напривмер премиум он тее випадает но там есть либо его продать либо вивести и так сам со всеми предметами кроме коинов и вот
+
+вивести а потом посередине того прдемета написано виведено и висветилпсь табличка скиньте скриншот с доказательством тех подержке @bosrut тг
+
+Пришли текущий код проекта (или опиши структуру/стек — например, HTML/JS/CSS, React, Telegram Mini App и т.д.), чтобы я встроил изменения точно под твои имена переменных, стилей и логику без поломок.
+
+Что именно добавлю по твоим требованиям:
+
+Промокоды только в профиле:
+
+Поле ввода и кнопка активации промокода размещаются в разделе профиля (с проверкой валидности, примерами кодов и уведомлением).
+
+На главной странице блок промокодов отсутствует.
+
+Вывод предметов из инвентаря (кроме коинов):
+
+При нажатии на предмет в инвентаре (например, «Премиум» или любой другой предмет, кроме коинов) открывается выбор действия: «Продать» или «Вывести» (для коинов кнопка вывода скрыта/недоступна).
+
+При выборе «Вывести»:
+
+По центру карточки/ячейки этого предмета отображается статус «Выведено» (и предмет помечается как выведенный/заблокированный для повторного действия).
+
+Появляется модальное окно / табличка с текстом о необходимости отправить скриншот-доказательство в техподдержку в Telegram @bosrut.
+
+Скинь актуальный код (или файл), и сразу сделаю готовый рабочий вариант.
+
+Your HTML file is ready
+
+Значок HTML
+MYWOLFCLAN_updated
+ HTML 
+Внёс все изменения в код сайта:
+
+Промокоды только в профиле: блок ввода и активации промокода добавлен внутрь вкладки «Профиль» (#profilePromoBox), а на «Главная» промокоды скрыты.
+
+Кнопка «Вывести» для всех предметов кроме коинов: в карточках инвентаря у любого предмета (включая Премиум, приписки, наборы и т.д., кроме коинов) доступны действия продажи (если предмет продаваемый), «Вывести» и «Убрать». Коины по-прежнему начисляются сразу на баланс и не попадают в инвентарь.
+
+Статус «Выведено» и табличка: при нажатии «Вывести» по центру карточки предмета появляется надпись «Выведено», а на экран выводится табличка с текстом: «Скиньте скриншот с доказательством техподдержке @bosrut тг» и быстрой ссылкой на @bosrut.
+
+что за г я обновил страницу и я могу продать предмет тотчо вивел вивел ето вивел навсегда все с ним уже ничего нельзя делать все он у тебя в инвентаре просто лежит с ним уже ничего нельзя делать вивел ето вивел и зделай чтоб промо которие админ виписивает с вадмин панели работали для всенх других пж
+
+Your HTML file is ready
+
+Значок HTML
+MYWOLFCLAN_updated_3
+ HTML 
+Исправил оба момента:
+
+Выведенные предметы заблокированы навсегда: если предмет выведен (withdrawn: true), с ним больше нельзя сделать ничего — ни продать (в том числе через «Продать всё ненужное»), ни убрать, ни положить в трейд, ни повторно вывести. На карточке остаётся только статус «Выведено».
+
+Промокоды из админ-панели работают для всех игроков: добавил синхронизацию промокодов через Realtime-канал (mwc-promos-sync) с обменом снапшотами и статусами активаций, чтобы созданные админом промокоды подхватывались другими игроками и корректно учитывали лимиты активаций.
+
+ДА АЛО ПОФИКСИ ЧТО ЗА ХУУЙНЯ ПАОСЛЕ ТОГО КАК ТИ НАЖАЛ ВЫВЕСТИ ВСЕ БЛЯТЬ ЧТОБ ВСЕ ДЛРУГИЕ КНОПКИ С ЕТОГО ПРДМЕТА НАХУЙ УШЛИ ВСЕ С НИМ НИХУЯ НЕЛЬЗЯ ЛДЕЛАТЬ КАКОГО ХУЯ СРАЗУ ПОЛСЕ ТОГО КАК Я НАЖАЛ КНЕОПКУ ВИВЕСТИ ОН НА СЕКУНДУ БИЛ НОРМ А ПОТОСЯ Я МОГУ ЕГО ПРОДАТЬ И СНОВА ВИВЕСТИ АЛО БЛЯТЬ ФИКСИ И ЗДЕЛАЙ ЧТО ВИВЕЛ ЕТО ВСЕ НАВСЕГДА ВСЕВЕЛ
+
+Your HTML file is ready
+
+Значок HTML
+MYWOLFCLAN_updated_4
+ HTML 
+Пофиксил жёсткую блокировку выведенных предметов:
+
+Мгновенный и постоянный лок при нажатии «Вывести»: сразу по клику предмет помечается как выведенный навсегда (item.withdrawn = true) и записывается в отдельный постоянный список заблокированных предметов (mywolfclan_withdrawn_items_v1) по ID и названию.
+
+Полное исчезновение всех действий: у выведенного предмета сразу пропадают кнопки продажи, вывода, удаления и обмена, а любые прямые вызовы функций продажи/удаления/трейда/«продать всё» принудительно отклоняются, даже если страница перезагружалась или профиль обновлялся из базы.
+
+ЗАПОМНИ ВСЕ ЧТО СВЯЗАНО С КОИНАМИ НЕ ПРИХОДИТ В ИНТАРЬ ВАООПШЕ ТОЛЬКО НА БАЛНС СРАЗУ ОНО НЕ КАК НЕ ДОЛЖН ООАКХАТЬСЯ В ИНВЕНТАРЕ КОИНИ ЕТО БАЛОАНС ЕТО ВАШЕ НЕДЖОЛДНО БИТЬ В ИНВЕНТАРЕ ЕТО БАЛНАНС ЧТОБ Я ТАКГО НЕ ВИДЕЛ
+
+Your HTML file is ready
+
+Значок HTML
+MYWOLFCLAN_updated_5
+ HTML 
+Принято жёстко: любые коины (WC) и бонусы/промокоды с WC никогда не попадают в инвентарь и в трейд-инвентарь — они идут только напрямую на баланс игрока:
+
+Промокоды (redeemPromoCode): больше не создают запись в инвентаре вида Промокод ... (+... WC) — награда падает сразу на баланс WC.
+
+Кейсы и дропы: любой дроп коинов или записей с WC / «коин» вырезается из инвентаря при нормализации, рендере профиля и в окне обмена.
+
+Трейд: если при обмене прилетает запись с коинами, сумма зачисляется сразу на баланс, а не в список предметов инвентаря.
+
+добавь цю силку це тг канал https://t.me/+poezvPnZckQ1YmEy
+
+добавь типо снизу гдето справа в углу наш тг канал наш дс канал
+
+вот на дс https://discord.gg/37pkpa6uUK
+
+вот зделай там уголок для етого
+
+Your HTML file is ready
+
+Значок HTML
+MYWOLFCLAN_updated_6
+ HTML 
+Готово! В правом нижнем углу экрана добавлен аккуратный уголок с двумя кнопками:
+
+Наш ТГ канал — ведёт на [https://t.me/+poezvPnZckQ1YmEy](https://t.me/+poezvPnZckQ1YmEy)
+
+Наш ДС канал — ведёт на [https://discord.gg/37pkpa6uUK](https://discord.gg/37pkpa6uUK)
+
+
+Ви досягли ліміту. Буде скинуто о 03:44
+Ви досягли ліміту · Буде скинуто о 03:44
+Дані про використання
+Оновити
+
+
+
+
+
+Gemini – це штучний інтелект, і він може помилятися.
+
+Аналіз
 <!DOCTYPE html>
 <html lang="ru">
 <head>
@@ -1792,6 +2422,73 @@
     .zhmi-btn { width: 100%; }
     .topup-methods-grid { grid-template-columns: 1fr; }
   }
+
+  .social-corner-widget {
+    position: fixed;
+    right: 20px;
+    bottom: 20px;
+    z-index: 45;
+    background: rgba(14, 16, 22, 0.92);
+    backdrop-filter: blur(14px);
+    border: 1px solid rgba(0, 230, 118, 0.35);
+    border-radius: 14px;
+    padding: 12px 14px;
+    box-shadow: 0 14px 36px rgba(0, 0, 0, 0.72), 0 0 20px rgba(0, 230, 118, 0.14);
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    min-width: 205px;
+  }
+
+  .social-corner-title {
+    font-size: 10.5px;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 0.7px;
+    color: var(--text-muted);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .social-corner-link {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    text-decoration: none;
+    padding: 8px 11px;
+    border-radius: 10px;
+    font-size: 12px;
+    font-weight: 800;
+    color: #fff;
+    background: rgba(255, 255, 255, 0.04);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    transition: all 0.2s ease;
+  }
+
+  .social-corner-link.tg:hover {
+    border-color: #29b6f6;
+    background: rgba(41, 182, 246, 0.15);
+    box-shadow: 0 0 14px rgba(41, 182, 246, 0.35);
+    transform: translateX(-2px);
+  }
+
+  .social-corner-link.ds:hover {
+    border-color: #7c4dff;
+    background: rgba(124, 77, 255, 0.16);
+    box-shadow: 0 0 14px rgba(124, 77, 255, 0.35);
+    transform: translateX(-2px);
+  }
+
+  @media (max-width: 780px) {
+    .social-corner-widget {
+      right: 12px;
+      bottom: 12px;
+      min-width: auto;
+      padding: 10px 12px;
+    }
+  }
+
 </style>
 </head>
 <body>
@@ -5739,5 +6436,21 @@
   initGlobalTradeNotifications();
   initSupabaseSession();
 </script>
+
+<aside class="social-corner-widget" aria-label="Наши каналы">
+  <div class="social-corner-title">
+    <span>Наши каналы</span>
+    <span style="color: var(--accent);">●</span>
+  </div>
+  <a href="https://t.me/+poezvPnZckQ1YmEy" target="_blank" rel="noopener noreferrer" class="social-corner-link tg">
+    <span>✈️</span>
+    <span>Наш ТГ канал</span>
+  </a>
+  <a href="https://discord.gg/37pkpa6uUK" target="_blank" rel="noopener noreferrer" class="social-corner-link ds">
+    <span>🎧</span>
+    <span>Наш ДС канал</span>
+  </a>
+</aside>
+
 </body>
 </html>
