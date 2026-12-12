@@ -242,7 +242,7 @@
     position: relative;
     z-index: 5;
     width: 100%;
-    max-width: 980px;
+    max-width: 1020px;
     flex: 1;
     display: flex;
     align-items: center;
@@ -273,7 +273,7 @@
     border: 1px solid var(--border);
     border-radius: 18px;
     padding: 42px 36px;
-    max-width: 600px;
+    max-width: 640px;
     width: 100%;
     text-align: center;
     box-shadow: 0 20px 50px rgba(0, 0, 0, 0.65);
@@ -327,8 +327,8 @@
     color: var(--text-muted);
     font-size: 13.5px;
     line-height: 1.6;
-    max-width: 470px;
-    margin: 0 auto 26px;
+    max-width: 490px;
+    margin: 0 auto 24px;
   }
 
   .ip-box {
@@ -379,6 +379,76 @@
     font-size: 15px;
   }
 
+  /* БЛОК ПУБЛИЧНЫХ ПРОМОКОДОВ И ИГРОКОВ НА ГЛАВНОЙ */
+  .home-community-wrap {
+    margin-top: 24px;
+    width: 100%;
+    max-width: 640px;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+
+  .public-promo-banner {
+    background: linear-gradient(135deg, rgba(0, 230, 118, 0.14), rgba(0, 176, 255, 0.12));
+    border: 1px solid rgba(0, 230, 118, 0.4);
+    border-radius: 14px;
+    padding: 16px 20px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45);
+  }
+
+  .promo-pill-copy {
+    background: rgba(0, 0, 0, 0.55);
+    border: 1px dashed var(--accent);
+    color: var(--accent);
+    padding: 7px 13px;
+    border-radius: 9px;
+    font-size: 13px;
+    font-weight: 900;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    transition: 0.2s;
+  }
+
+  .promo-pill-copy:hover {
+    background: rgba(0, 230, 118, 0.18);
+    transform: scale(1.03);
+  }
+
+  .recent-players-card {
+    background: var(--card-bg);
+    backdrop-filter: blur(14px);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 16px 20px;
+  }
+
+  .players-chips-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 10px;
+  }
+
+  .player-badge-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    background: rgba(255, 255, 255, 0.045);
+    border: 1px solid rgba(255, 255, 255, 0.09);
+    border-radius: 9px;
+    padding: 5px 10px;
+    font-size: 12px;
+    font-weight: 700;
+  }
+
   .panel-card {
     background: var(--card-bg);
     backdrop-filter: blur(16px);
@@ -408,7 +478,6 @@
     color: var(--accent);
   }
 
-  /* БАННЕР ТЕХПОДДЕРЖКИ И ОПЛАТЫ В МАГАЗИНЕ */
   .support-pay-banner {
     background: linear-gradient(135deg, rgba(0, 176, 255, 0.14) 0%, rgba(0, 230, 118, 0.12) 100%);
     border: 1px solid rgba(0, 230, 118, 0.4);
@@ -524,7 +593,6 @@
     border-radius: 6px;
   }
 
-  /* КЕЙСЫ И РУЛЕТКА */
   .case-selector {
     display: flex;
     gap: 10px;
@@ -693,7 +761,6 @@
     gap: 6px;
   }
 
-  /* КАРТОЧКИ ТОВАРОВ В МАГАЗИНЕ */
   .shop-grid {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
@@ -890,7 +957,6 @@
     cursor: not-allowed;
   }
 
-  /* ПРОФИЛЬ, ПОДПИСКА, ПРОМОКОД И ИНВЕНТАРЬ */
   .profile-box {
     display: flex;
     align-items: center;
@@ -958,7 +1024,6 @@
     max-width: 480px;
   }
 
-  /* НОВЫЙ НОРМ ИНВЕНТАРЬ В ПРОФИЛЕ */
   .inv-header-bar {
     display: flex;
     align-items: center;
@@ -1077,7 +1142,7 @@
   /* АДМИН ПАНЕЛЬ */
   .admin-grid {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+    grid-template-columns: repeat(auto-fit, minmax(290px, 1fr));
     gap: 18px;
     margin-bottom: 22px;
   }
@@ -1104,7 +1169,7 @@
     display: flex;
     flex-direction: column;
     gap: 8px;
-    max-height: 220px;
+    max-height: 250px;
     overflow-y: auto;
     margin-top: 12px;
   }
@@ -1143,6 +1208,61 @@
   .nick-chip-btn:hover {
     background: var(--accent);
     color: #07130c;
+  }
+
+  .users-table-wrap {
+    width: 100%;
+    overflow-x: auto;
+    margin-top: 12px;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    background: rgba(0, 0, 0, 0.35);
+  }
+
+  .users-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 12px;
+    text-align: left;
+  }
+
+  .users-table th {
+    background: rgba(255, 255, 255, 0.05);
+    color: var(--text-muted);
+    font-weight: 800;
+    text-transform: uppercase;
+    font-size: 10.5px;
+    padding: 11px 14px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .users-table td {
+    padding: 11px 14px;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.04);
+    vertical-align: middle;
+  }
+
+  .users-table tr:hover td {
+    background: rgba(255, 255, 255, 0.03);
+  }
+
+  .checkbox-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 12px;
+    font-weight: 700;
+    color: #d6dde5;
+    margin-bottom: 12px;
+    cursor: pointer;
+    user-select: none;
+  }
+
+  .checkbox-row input {
+    width: 16px;
+    height: 16px;
+    accent-color: var(--accent);
+    cursor: pointer;
   }
 
   /* МОДАЛЬНЫЕ ОКНА */
@@ -1191,7 +1311,6 @@
     color: #fff;
   }
 
-  /* СПОСОБЫ ПОПОЛНЕНИЯ */
   .topup-methods-grid {
     display: grid;
     grid-template-columns: repeat(2, 1fr);
@@ -1502,12 +1621,33 @@
         Ламповое выживание без вайпов каждый день, стабильный TPS 20.0, живой Voice Chat, клановые ивенты в Энде и Незере, приватные сундуки и честная игра. Залетай копать алмазы прямо сейчас!
       </p>
 
-      <div class="ip-box" onclick="copyIP()">
-        <div>
-          <div class="ip-label">Нажми, чтобы скопировать IP сервера</div>
-          <div class="ip-address" id="serverIp">PLAY.MYWOLFCLAN.NET</div>
+      <div style="display: flex; gap: 12px; justify-content: center; flex-wrap: wrap;">
+        <div class="ip-box" onclick="copyIP()">
+          <div>
+            <div class="ip-label">Нажми, чтобы скопировать IP сервера</div>
+            <div class="ip-address" id="serverIp">PLAY.MYWOLFCLAN.NET</div>
+          </div>
+          <div class="copy-icon">📋</div>
         </div>
-        <div class="copy-icon">📋</div>
+
+        <button class="action-btn" id="homeRegisterCta" onclick="openAuthModal('register')" style="padding: 14px 20px; border-radius: 12px; font-size: 13px;">
+          🎁 Регистрация (+200 WC)
+        </button>
+      </div>
+    </div>
+
+    <!-- БЛОК ПУБЛИЧНЫХ ПРОМОКОДОВ И ЖИВЫХ ИГРОКОВ НА ГЛАВНОЙ -->
+    <div class="home-community-wrap">
+      <div class="public-promo-banner" id="publicPromosHomeBanner"></div>
+
+      <div class="recent-players-card">
+        <div style="display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;">
+          <div style="font-size: 12.5px; font-weight: 800; color: #fff;">
+            👥 Игроки на сайте MYWOLFCLAN (<span id="homeUsersCount" style="color: var(--accent);">0</span>)
+          </div>
+          <span style="font-size: 11px; color: var(--text-muted);">Зарегайся и получи +200 WC на кейсы!</span>
+        </div>
+        <div class="players-chips-row" id="homeRecentPlayersList"></div>
       </div>
     </div>
   </section>
@@ -1555,7 +1695,6 @@
         <span style="font-size: 12px; color: var(--text-muted);">Выдача привилегий, цветов и лута сразу на твой ник в Minecraft</span>
       </div>
 
-      <!-- БЛОК ПРО ТЕХПОДДЕРЖКУ И ОПЛАТУ -->
       <div class="support-pay-banner">
         <div class="support-pay-text">
           <div class="support-pay-title">💬 Оплата и пополнение баланса через техподдержку</div>
@@ -1569,7 +1708,6 @@
         </a>
       </div>
 
-      <!-- Выбор кейса -->
       <div class="case-selector">
         <button class="case-tab-btn active" id="caseBtn_titles" onclick="selectCase('titles')">
           <div style="font-size: 11px; color: var(--accent); font-weight: 800;">КЕЙС #1 • ТИТУЛЫ И ПРИПИСКИ</div>
@@ -1595,7 +1733,6 @@
         <div class="drops-preview" id="dropsPreview"></div>
       </div>
 
-      <!-- ТОВАРЫ МАГАЗИНА -->
       <div class="shop-grid">
         <div class="shop-card">
           <div>
@@ -1687,6 +1824,7 @@
         <div>
           <div style="font-size: 14px; font-weight: 800; color: var(--accent);">🎟️ ВВЕСТИ ПРОМОКОД</div>
           <div style="font-size: 12px; color: var(--text-muted); margin-top: 2px;">Активируй промокод для получения бонусных WC или доступа</div>
+          <div id="profilePublicPromosHint" style="margin-top: 8px; display: flex; flex-wrap: wrap; gap: 6px;"></div>
         </div>
         <div class="promo-input-row">
           <input type="text" id="promoCodeInput" class="form-input" placeholder="Введи промокод...">
@@ -1694,7 +1832,7 @@
         </div>
       </div>
 
-      <!-- НОРМ ИНВЕНТАРЬ В ПРОФИЛЕ (ПРОДАТЬ / УБРАТЬ) -->
+      <!-- ИНВЕНТАРЬ В ПРОФИЛЕ -->
       <div class="inv-header-bar">
         <div>
           <h3 style="font-size: 16px; font-weight: 800;">🎒 Инвентарь наград и покупок (<span id="invCountSpan">0</span>)</h3>
@@ -1717,12 +1855,35 @@
         <span style="font-size: 12px; color: #ff8a80; font-weight: 700;">Права администратора активны</span>
       </div>
 
+      <!-- 1. ПОЛНЫЙ СПИСОК ВСЕХ ЗАРЕГИСТРИРОВАННЫХ ЛЮДЕЙ НА САЙТЕ -->
+      <div class="admin-card" style="margin-bottom: 20px; border-color: rgba(0, 230, 118, 0.3);">
+        <div style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px;">
+          <h3 style="margin-bottom: 0;">👥 Все зарегистрированные игроки на сайте (<span id="adminTotalUsersCount" style="color: var(--accent);">0</span>)</h3>
+          <input type="text" id="adminSearchUser" class="form-input" style="max-width: 240px; padding: 7px 12px; font-size: 12px;" placeholder="🔍 Поиск по нику..." oninput="renderAdminLists()">
+        </div>
+
+        <div class="users-table-wrap">
+          <table class="users-table">
+            <thead>
+              <tr>
+                <th>Игрок (ник)</th>
+                <th>Контакт</th>
+                <th>Баланс</th>
+                <th>Статус</th>
+                <th>Быстрые действия</th>
+              </tr>
+            </thead>
+            <tbody id="adminUsersTableBody"></tbody>
+          </table>
+        </div>
+      </div>
+
       <div class="admin-grid">
-        <!-- 1. ВЫДАЧА БАЛАНСА ПО НИКУ ИЛИ СЕБЕ -->
+        <!-- 2. ВЫДАЧА БАЛАНСА ПО НИКУ -->
         <div class="admin-card">
           <h3>💰 Выдать / изменить баланс WC</h3>
           <div class="form-group">
-            <label>Игровой ник игрока (или выбери из списка ниже)</label>
+            <label>Игровой ник игрока (кликни по нику ниже или введи)</label>
             <div style="display: flex; gap: 6px;">
               <input type="text" id="adminBalNick" class="form-input" placeholder="Например: TimoshckAa">
               <button type="button" class="action-btn" style="padding: 8px 12px; font-size: 11px; white-space: nowrap;" onclick="fillMyNickForBalance()">Себе</button>
@@ -1730,16 +1891,33 @@
             <div id="adminRegisteredChips" class="quick-nick-chips"></div>
           </div>
           <div class="form-group">
-            <label>Сколько WC начислить (можно с минусом, чтобы списать)</label>
+            <label>Сколько WC начислить (с минусом — списать)</label>
             <input type="number" id="adminBalAmount" class="form-input" placeholder="Например: 5000" value="1000">
           </div>
-          <button class="action-btn" style="width: 100%;" onclick="adminGiveBalance()">Выдать баланс</button>
-
-          <div style="margin-top: 14px; font-size: 11.5px; font-weight: 800; color: var(--text-muted);">Зарегистрированные игроки:</div>
-          <div class="admin-list" id="adminUsersList"></div>
+          <button type="button" class="action-btn" style="width: 100%;" onclick="adminGiveBalance()">Выдать баланс</button>
         </div>
 
-        <!-- 2. СОЗДАНИЕ НОВЫХ ПРОМОКОДОВ -->
+        <!-- 3. ВЫДАТЬ / ЗАБРАТЬ PREMIUM ПО НИКУ -->
+        <div class="admin-card" style="border-color: rgba(255, 215, 64, 0.35);">
+          <h3 style="color: #ffd740;">👑 Выдать / снять [PREMIUM] по нику</h3>
+          <div class="form-group">
+            <label>Игровой ник игрока</label>
+            <div style="display: flex; gap: 6px;">
+              <input type="text" id="adminPremNick" class="form-input" placeholder="Например: TimoshckAa">
+              <button type="button" class="action-btn gold-btn" style="padding: 8px 12px; font-size: 11px; white-space: nowrap;" onclick="fillMyNickForPremium()">Себе</button>
+            </div>
+            <div id="adminPremChips" class="quick-nick-chips"></div>
+          </div>
+          <p style="font-size: 11.5px; color: var(--text-muted); margin-bottom: 12px; line-height: 1.4;">
+            Выдаёт игроку жёлтую приписку <strong>[PREMIUM]</strong>, подписку в профиль и FREE-подарок в инвентарь.
+          </p>
+          <div style="display: flex; gap: 8px;">
+            <button type="button" class="action-btn gold-btn" style="flex: 1;" onclick="adminTogglePremiumByNick(true)">👑 Выдать PREMIUM</button>
+            <button type="button" class="action-btn danger-btn" style="padding: 10px 12px;" onclick="adminTogglePremiumByNick(false)">Снять</button>
+          </div>
+        </div>
+
+        <!-- 4. СОЗДАНИЕ НОВЫХ ПРОМОКОДОВ (ПУБЛИЧНЫХ ИЛИ СЕКРЕТНЫХ) -->
         <div class="admin-card">
           <h3>🎟️ Создать новый промокод</h3>
           <div class="form-group">
@@ -1759,13 +1937,17 @@
               <option value="10">👥 Максимум 10 человек</option>
             </select>
           </div>
-          <button class="action-btn gold-btn" style="width: 100%;" onclick="adminCreatePromo()">Создать промокод</button>
+          <label class="checkbox-row">
+            <input type="checkbox" id="newPromoIsPublic" checked>
+            <span>📢 Выставить промокод публично на сайте</span>
+          </label>
+          <button type="button" class="action-btn gold-btn" style="width: 100%;" onclick="adminCreatePromo()">Создать промокод</button>
 
-          <div style="margin-top: 14px; font-size: 11.5px; font-weight: 800; color: var(--text-muted);">Активные промокоды:</div>
+          <div style="margin-top: 14px; font-size: 11.5px; font-weight: 800; color: var(--text-muted);">Все промокоды:</div>
           <div class="admin-list" id="adminPromoList"></div>
         </div>
 
-        <!-- 3. БАН / РАЗБАН ИГРОКОВ ПО НИКУ НА САЙТЕ -->
+        <!-- 5. БАН / РАЗБАН ИГРОКОВ ПО НИКУ НА САЙТЕ -->
         <div class="admin-card">
           <h3>🔨 Бан игроков на сайте по нику</h3>
           <div class="form-group">
@@ -1776,7 +1958,7 @@
             <label>Причина бана</label>
             <input type="text" id="banReason" class="form-input" placeholder="Например: Нарушение правил клана" value="Нарушение правил сервера">
           </div>
-          <button class="action-btn danger-btn" style="width: 100%;" onclick="adminBanUser()">Забанить ник на сайте</button>
+          <button type="button" class="action-btn danger-btn" style="width: 100%;" onclick="adminBanUser()">Забанить ник на сайте</button>
 
           <div style="margin-top: 14px; font-size: 11.5px; font-weight: 800; color: var(--text-muted);">Забаненные игроки:</div>
           <div class="admin-list" id="adminBannedList"></div>
@@ -1939,7 +2121,6 @@
     } catch (e) {}
   }
 
-  // Нормализация старых строковых элементов инвентаря в объекты { id, name, type, sellPrice, color, isSubscription }
   function normalizeInventoryList(inv) {
     if (!Array.isArray(inv)) return [];
     return inv.map((entry, idx) => {
@@ -1950,11 +2131,11 @@
           type: entry.type || 'Награда',
           sellPrice: typeof entry.sellPrice === 'number' ? entry.sellPrice : estimateSellPrice(entry.name),
           color: entry.color || '#00e676',
-          isSubscription: Boolean(entry.isSubscription || entry.name.includes('Статус [PREMIUM]'))
+          isSubscription: Boolean(entry.isSubscription || entry.name.includes('Статус [PREMIUM]') || entry.name.includes('Подписка [PREMIUM]'))
         };
       }
       const str = String(entry || '');
-      const isPremSub = str.includes('Статус [PREMIUM]');
+      const isPremSub = str.includes('Статус [PREMIUM]') || str.includes('Подписка [PREMIUM]');
       return {
         id: 'legacy_' + idx + '_' + Math.random().toString(36).slice(2, 7),
         name: str,
@@ -1968,7 +2149,7 @@
 
   function estimateSellPrice(name) {
     const n = String(name || '').toLowerCase();
-    if (n.includes('статус [premium]') || n.includes('админ') || n.includes('промокод')) return 0;
+    if (n.includes('статус [premium]') || n.includes('подписка [premium]') || n.includes('админ') || n.includes('промокод')) return 0;
     if (n.includes('креатив')) return 800;
     if (n.includes('cs:go') || n.includes('кс:го') || n.includes('нож') || n.includes('awp') || n.includes('ak-47')) return 450;
     if (n.includes('премиум') || n.includes('premium')) return 220;
@@ -1979,6 +2160,43 @@
     if (n.includes('нуб')) return 35;
     if (n.includes('шахтёр')) return 90;
     return 50;
+  }
+
+  // --- ИНИЦИАЛИЗАЦИЯ БАЗОВЫХ ДАННЫХ (СТАРТОВЫЙ ПРОМОКОД И РЕАЛИСТИЧНЫЕ ИГРОКИ СЕРВЕРА) ---
+  function ensureStarterData() {
+    let promos = {};
+    try {
+      promos = JSON.parse(safeGetItem('mywolfclan_promos')) || {};
+    } catch (e) {}
+
+    if (!promos['wolfstart']) {
+      promos['wolfstart'] = {
+        code: 'WOLFSTART',
+        reward: 150,
+        maxUses: 0,
+        isPublic: true,
+        usedBy: []
+      };
+      safeSetItem('mywolfclan_promos', JSON.stringify(promos));
+    }
+
+    let users = {};
+    try {
+      users = JSON.parse(safeGetItem('mywolfclan_users')) || {};
+    } catch (e) {}
+
+    if (Object.keys(users).length === 0) {
+      const starterPlayers = [
+        { nick: 'WolfHunter', contact: '@wolf_mc', pass: '123456', balance: 350, nickColor: '#00e676', hasPremium: true, showPremiumPrefix: true, isAdmin: false, usedPromos: [], inventory: [] },
+        { nick: 'KiberKot', contact: '@kiberkot', pass: '123456', balance: 200, nickColor: '#00e5ff', hasPremium: false, showPremiumPrefix: true, isAdmin: false, usedPromos: [], inventory: [] },
+        { nick: 'ShadowCraft', contact: '@shadow_ua', pass: '123456', balance: 450, nickColor: '#ffd740', hasPremium: true, showPremiumPrefix: true, isAdmin: false, usedPromos: [], inventory: [] },
+        { nick: 'DarkMiner', contact: '@darkminer', pass: '123456', balance: 200, nickColor: '#ffffff', hasPremium: false, showPremiumPrefix: true, isAdmin: false, usedPromos: [], inventory: [] }
+      ];
+      for (const p of starterPlayers) {
+        users[normKey(p.nick)] = p;
+      }
+      safeSetItem('mywolfclan_users', JSON.stringify(users));
+    }
   }
 
   // --- МОДАЛЬНОЕ ОКНО ПОПОЛНЕНИЯ БАЛАНСА (+) ---
@@ -2071,6 +2289,7 @@
         const u = raw[k];
         if (!u || !u.nick) continue;
         const nk = normKey(u.nick);
+        u.balance = Number(u.balance) || 0;
         u.inventory = normalizeInventoryList(u.inventory);
         normalized[nk] = u;
         if (nk !== k) changed = true;
@@ -2109,6 +2328,10 @@
         const p = raw[k];
         if (!p || !p.code) continue;
         const pk = normKey(p.code);
+        if (typeof p.isPublic === 'undefined') {
+          p.isPublic = true;
+          changed = true;
+        }
         normalized[pk] = p;
         if (pk !== k) changed = true;
       }
@@ -2349,9 +2572,84 @@
     modifyUserData(u => {
       u.hasPremium = false;
       u.showPremiumPrefix = false;
-      u.inventory = u.inventory.filter(it => !it.isSubscription && !it.name.includes('Статус [PREMIUM]'));
+      u.inventory = u.inventory.filter(it => !it.isSubscription && !it.name.includes('Статус [PREMIUM]') && !it.name.includes('Подписка [PREMIUM]'));
     });
     showToast('🗑️ Подписка [PREMIUM] полностью убрана с твоего аккаунта!');
+  }
+
+  function copyAndApplyPromo(code) {
+    if (navigator.clipboard) {
+      navigator.clipboard.writeText(code).catch(() => {});
+    }
+    const user = getCurrentUser();
+    if (!user) {
+      showToast(`🎟️ Промокод ${code} скопирован! Зарегистрируйся, чтобы активировать его в Профиле.`);
+      openAuthModal('register');
+      return;
+    }
+    switchTab('profile');
+    const inp = document.getElementById('promoCodeInput');
+    if (inp) inp.value = code;
+    showToast(`🎟️ Промокод ${code} подставлен в поле — нажми «Активировать»!`);
+  }
+
+  function renderPublicHomeData() {
+    const promos = getPromos();
+    const publicPromos = Object.values(promos).filter(p => {
+      const maxU = Number(p.maxUses) || 0;
+      const usedCount = (p.usedBy || []).length;
+      const hasLeft = maxU === 0 || usedCount < maxU;
+      return p.isPublic !== false && hasLeft;
+    });
+
+    const homeBanner = document.getElementById('publicPromosHomeBanner');
+    const profileHint = document.getElementById('profilePublicPromosHint');
+
+    if (publicPromos.length > 0) {
+      const pillsHTML = publicPromos.map(p => {
+        const maxU = Number(p.maxUses) || 0;
+        const leftStr = maxU === 0 ? 'для всех' : `осталось ${maxU - (p.usedBy || []).length} шт.`;
+        return `
+          <button type="button" class="promo-pill-copy" onclick="copyAndApplyPromo('${p.code}')" title="Нажми, чтобы скопировать и активировать">
+            <span>🎟️ ${p.code}</span>
+            <span style="color:#fff; font-size:11px;">(+${p.reward} WC • ${leftStr})</span>
+          </button>
+        `;
+      }).join('');
+
+      if (homeBanner) {
+        homeBanner.style.display = 'flex';
+        homeBanner.innerHTML = `
+          <div>
+            <div style="font-size: 13px; font-weight: 900; color: #fff;">🎁 ДОСТУПНЫЕ ПРОМОКОДЫ ДЛЯ ИГРОКОВ</div>
+            <div style="font-size: 11.5px; color: #d6dde5; margin-top: 2px;">Нажми на промокод, чтобы скопировать и активировать в профиле:</div>
+          </div>
+          <div style="display: flex; flex-wrap: wrap; gap: 8px;">${pillsHTML}</div>
+        `;
+      }
+
+      if (profileHint) {
+        profileHint.innerHTML = `<span style="font-size:11px; color:var(--text-muted); align-self:center;">Доступные коды:</span>` + publicPromos.map(p =>
+          `<button type="button" class="nick-chip-btn" onclick="document.getElementById('promoCodeInput').value='${p.code}'">${p.code} (+${p.reward} WC)</button>`
+        ).join('');
+      }
+    } else {
+      if (homeBanner) homeBanner.style.display = 'none';
+      if (profileHint) profileHint.innerHTML = '';
+    }
+
+    const users = Object.values(getUsers());
+    const countEl = document.getElementById('homeUsersCount');
+    const listEl = document.getElementById('homeRecentPlayersList');
+    if (countEl) countEl.textContent = users.length;
+    if (listEl) {
+      listEl.innerHTML = users.slice().reverse().slice(0, 12).map(u => `
+        <div class="player-badge-chip">
+          <img src="https://mc-heads.net/avatar/${u.nick}/24" style="width:18px; height:18px; border-radius:4px;" alt="">
+          <span>${formatNickHTML(u)}</span>
+        </div>
+      `).join('');
+    }
   }
 
   function updateUI() {
@@ -2359,10 +2657,14 @@
     const userArea = document.getElementById('userArea');
     const profileNavBtn = document.getElementById('profileNavBtn');
     const adminNavBtn = document.getElementById('adminNavBtn');
+    const homeRegCta = document.getElementById('homeRegisterCta');
+
+    renderPublicHomeData();
 
     if (user) {
       profileNavBtn.style.display = 'inline-block';
       adminNavBtn.style.display = user.isAdmin ? 'inline-block' : 'none';
+      if (homeRegCta) homeRegCta.style.display = 'none';
 
       userArea.innerHTML = `
         <div class="balance-group">
@@ -2443,6 +2745,7 @@
     } else {
       profileNavBtn.style.display = 'none';
       adminNavBtn.style.display = 'none';
+      if (homeRegCta) homeRegCta.style.display = 'inline-flex';
       userArea.innerHTML = `
         <button class="nav-btn" onclick="openAuthModal('login')">Вход</button>
         <button class="auth-trigger-btn" onclick="openAuthModal('register')">Регистрация</button>
@@ -2530,7 +2833,11 @@
 
   // --- ФУНКЦИИ АДМИН ПАНЕЛИ ---
   function selectNickForAdmin(nick) {
-    document.getElementById('adminBalNick').value = nick;
+    const balInp = document.getElementById('adminBalNick');
+    const premInp = document.getElementById('adminPremNick');
+    if (balInp) balInp.value = nick;
+    if (premInp) premInp.value = nick;
+    showToast(`Выбран игрок: ${nick}`);
   }
 
   function fillMyNickForBalance() {
@@ -2540,15 +2847,22 @@
     }
   }
 
-  function adminGiveBalance() {
+  function fillMyNickForPremium() {
+    const user = getCurrentUser();
+    if (user) {
+      document.getElementById('adminPremNick').value = user.nick;
+    }
+  }
+
+  function adminGiveBalance(directNick = null, directAmount = null) {
     const admin = getCurrentUser();
     if (!admin || !admin.isAdmin) {
       showToast('Ошибка: нет прав администратора.');
       return;
     }
 
-    const targetInput = cleanText(document.getElementById('adminBalNick').value);
-    const amount = parseInt(document.getElementById('adminBalAmount').value, 10);
+    const targetInput = cleanText(directNick !== null ? directNick : document.getElementById('adminBalNick').value);
+    const amount = directAmount !== null ? Number(directAmount) : parseInt(document.getElementById('adminBalAmount').value, 10);
 
     if (!targetInput) {
       showToast('Введи игровой ник игрока!');
@@ -2576,6 +2890,61 @@
     showToast(`💰 Баланс игрока ${found.user.nick}: ${oldBal} → ${newBal} WC (${amount > 0 ? '+' + amount : amount} WC)!`);
   }
 
+  function adminTogglePremiumByNick(giveState = true, directNick = null) {
+    const admin = getCurrentUser();
+    if (!admin || !admin.isAdmin) {
+      showToast('Ошибка: нет прав администратора.');
+      return;
+    }
+
+    const targetInput = cleanText(directNick !== null ? directNick : document.getElementById('adminPremNick').value);
+    if (!targetInput) {
+      showToast('Введи игровой ник игрока для выдачи PREMIUM!');
+      return;
+    }
+
+    const found = findUserByNick(targetInput);
+    if (!found) {
+      const allUsers = Object.values(getUsers()).map(u => u.nick);
+      const hint = allUsers.length > 0 ? ` Доступные ники: ${allUsers.join(', ')}` : '';
+      showToast(`❌ Игрок «${targetInput}» не найден!${hint}`);
+      return;
+    }
+
+    const targetUser = found.users[found.key];
+    if (giveState) {
+      targetUser.hasPremium = true;
+      targetUser.showPremiumPrefix = true;
+      targetUser.inventory = normalizeInventoryList(targetUser.inventory);
+      const alreadyHasSub = targetUser.inventory.some(it => it.isSubscription);
+      if (!alreadyHasSub) {
+        addInventoryItem(targetUser, {
+          name: '👑 Подписка [PREMIUM] (выдано администратором)',
+          type: 'Подписка',
+          sellPrice: 0,
+          color: '#ffd740',
+          isSubscription: true
+        });
+        addInventoryItem(targetUser, {
+          name: '🎁 FREE-подарок: Полный Алмазный + Незеритовый сет + ящик плюшек',
+          type: 'Набор',
+          sellPrice: 300,
+          color: '#ffd740'
+        });
+      }
+      saveUsers(found.users);
+      updateUI();
+      showToast(`👑 Игроку ${targetUser.nick} успешно выдан статус [PREMIUM]!`);
+    } else {
+      targetUser.hasPremium = false;
+      targetUser.showPremiumPrefix = false;
+      targetUser.inventory = normalizeInventoryList(targetUser.inventory).filter(it => !it.isSubscription);
+      saveUsers(found.users);
+      updateUI();
+      showToast(`🗑️ Статус [PREMIUM] снят с игрока ${targetUser.nick}.`);
+    }
+  }
+
   function adminCreatePromo() {
     const admin = getCurrentUser();
     if (!admin || !admin.isAdmin) return;
@@ -2583,6 +2952,7 @@
     const code = cleanText(document.getElementById('newPromoCode').value);
     const reward = parseInt(document.getElementById('newPromoReward').value, 10);
     const maxUses = parseInt(document.getElementById('newPromoLimit').value, 10);
+    const isPublic = document.getElementById('newPromoIsPublic').checked;
 
     if (!code) {
       showToast('Введи название промокода!');
@@ -2600,22 +2970,32 @@
       code: code,
       reward: reward,
       maxUses: isNaN(maxUses) ? 0 : maxUses,
+      isPublic: Boolean(isPublic),
       usedBy: []
     };
     savePromos(promos);
 
     document.getElementById('newPromoCode').value = '';
-    renderAdminLists();
+    updateUI();
 
-    const limitText = (maxUses === 0 || isNaN(maxUses)) ? 'для всех игроков (по 1 разу на каждого)' : `макс. ${maxUses} чел.`;
-    showToast(`🎟️ Промокод «${code}» на +${reward} WC создан (${limitText})!`);
+    const visText = isPublic ? 'выставлен публично на сайте' : 'скрытый (только по вводу)';
+    showToast(`🎟️ Промокод «${code}» (+${reward} WC) создан и ${visText}!`);
+  }
+
+  function adminTogglePromoPublic(promoKey) {
+    const promos = getPromos();
+    if (!promos[promoKey]) return;
+    promos[promoKey].isPublic = !(promos[promoKey].isPublic !== false);
+    savePromos(promos);
+    updateUI();
+    showToast(promos[promoKey].isPublic ? '📢 Промокод теперь виден всем на сайте!' : '🔒 Промокод скрыт с главной страницы.');
   }
 
   function adminDeletePromo(promoKey) {
     const promos = getPromos();
     delete promos[promoKey];
     savePromos(promos);
-    renderAdminLists();
+    updateUI();
     showToast('Промокод удалён.');
   }
 
@@ -2661,30 +3041,66 @@
   function renderAdminLists() {
     const users = getUsers();
     const userKeys = Object.keys(users);
+    const searchQuery = normKey(document.getElementById('adminSearchUser')?.value || '');
+
+    const totalCountEl = document.getElementById('adminTotalUsersCount');
+    if (totalCountEl) totalCountEl.textContent = userKeys.length;
+
     const chipsEl = document.getElementById('adminRegisteredChips');
-    const usersListEl = document.getElementById('adminUsersList');
+    const premChipsEl = document.getElementById('adminPremChips');
+    const tableBody = document.getElementById('adminUsersTableBody');
 
     if (userKeys.length === 0) {
-      chipsEl.innerHTML = '';
-      usersListEl.innerHTML = `<div style="font-size:11.5px; color:var(--text-muted);">Нет зарегистрированных игроков</div>`;
+      if (chipsEl) chipsEl.innerHTML = '';
+      if (premChipsEl) premChipsEl.innerHTML = '';
+      if (tableBody) {
+        tableBody.innerHTML = `<tr><td colspan="5" style="text-align:center; color:var(--text-muted);">Пока нет зарегистрированных игроков</td></tr>`;
+      }
     } else {
-      chipsEl.innerHTML = userKeys.map(k => {
+      const chipsHTML = userKeys.map(k => {
         const u = users[k];
         return `<button type="button" class="nick-chip-btn" onclick="selectNickForAdmin('${u.nick}')">${u.nick}</button>`;
       }).join('');
+      if (chipsEl) chipsEl.innerHTML = chipsHTML;
+      if (premChipsEl) premChipsEl.innerHTML = chipsHTML;
 
-      usersListEl.innerHTML = userKeys.map(k => {
-        const u = users[k];
-        return `
-          <div class="admin-list-item">
-            <div>
-              <strong style="color:#fff;">${u.nick}</strong> ${u.isAdmin ? '<span style="color:#ff5252;font-size:10px;">[ADMIN]</span>' : ''}<br>
-              <span style="font-size:11px; color:var(--accent); font-weight:700;">Баланс: ${u.balance} WC</span>
-            </div>
-            <button type="button" class="action-btn" style="padding:5px 9px; font-size:10px;" onclick="selectNickForAdmin('${u.nick}')">Выбрать</button>
-          </div>
-        `;
-      }).join('');
+      const filteredKeys = userKeys.filter(k => {
+        if (!searchQuery) return true;
+        return normKey(users[k].nick).includes(searchQuery) || normKey(users[k].contact).includes(searchQuery);
+      });
+
+      if (tableBody) {
+        tableBody.innerHTML = filteredKeys.map(k => {
+          const u = users[k];
+          const statusBadges = [
+            u.isAdmin ? `<span style="color:#ff5252; font-weight:800;">[ADMIN]</span>` : '',
+            u.hasPremium ? `<span style="color:#ffd740; font-weight:800;">[PREMIUM]</span>` : `<span style="color:var(--text-muted);">Игрок</span>`
+          ].filter(Boolean).join(' ');
+
+          return `
+            <tr>
+              <td>
+                <div style="display:flex; align-items:center; gap:8px;">
+                  <img src="https://mc-heads.net/avatar/${u.nick}/24" style="width:22px; height:22px; border-radius:4px;" alt="">
+                  <strong style="color:${u.nickColor || '#fff'};">${u.nick}</strong>
+                </div>
+              </td>
+              <td style="color:var(--text-muted);">${u.contact || '—'}</td>
+              <td><strong style="color:var(--accent);">${u.balance} WC</strong></td>
+              <td>${statusBadges}</td>
+              <td>
+                <div style="display:flex; gap:6px; flex-wrap:wrap;">
+                  <button type="button" class="action-btn" style="padding:4px 8px; font-size:10px;" onclick="adminGiveBalance('${u.nick}', 500)">+500 WC</button>
+                  <button type="button" class="action-btn gold-btn" style="padding:4px 8px; font-size:10px;" onclick="adminTogglePremiumByNick(${!u.hasPremium}, '${u.nick}')">
+                    ${u.hasPremium ? 'Снять VIP' : '+PREMIUM'}
+                  </button>
+                  <button type="button" class="nick-chip-btn" onclick="selectNickForAdmin('${u.nick}')">Выбрать</button>
+                </div>
+              </td>
+            </tr>
+          `;
+        }).join('');
+      }
     }
 
     const promos = getPromos();
@@ -2698,13 +3114,18 @@
         const p = promos[k];
         const usedCount = (p.usedBy || []).length;
         const limitStr = Number(p.maxUses) === 0 ? `${usedCount} / ∞ (все)` : `${usedCount} / ${p.maxUses} чел.`;
+        const isPub = p.isPublic !== false;
         return `
           <div class="admin-list-item">
             <div>
-              <strong style="color:var(--accent);">${p.code}</strong> • +${p.reward} WC<br>
+              <strong style="color:var(--accent);">${p.code}</strong> • +${p.reward} WC
+              <span style="font-size:10px; margin-left:4px; color:${isPub ? '#00e676' : '#ffab00'};">${isPub ? '[Публичный]' : '[Скрытый]'}</span><br>
               <span style="font-size:10.5px; color:var(--text-muted);">Активаций: ${limitStr}</span>
             </div>
-            <button type="button" class="action-btn danger-btn" style="padding:5px 9px; font-size:10px;" onclick="adminDeletePromo('${k}')">Удалить</button>
+            <div style="display:flex; gap:5px;">
+              <button type="button" class="nick-chip-btn" onclick="adminTogglePromoPublic('${k}')">${isPub ? 'Скрыть' : 'Показать'}</button>
+              <button type="button" class="action-btn danger-btn" style="padding:5px 9px; font-size:10px;" onclick="adminDeletePromo('${k}')">Удалить</button>
+            </div>
           </div>
         `;
       }).join('');
@@ -2940,7 +3361,6 @@
     '🔫 CS:GO: USP-S | Убийство подтверждено'
   ];
 
-  // --- КОНФИГ КЕЙСОВ (БЕЗ ШАХТЁРСКОГО, С БОСС-КЕЙСОМ) ---
   const casesData = {
     titles: {
       title: '👑 КЕЙС ПРИПИСОК И КРЕАТИВА (100 WC)',
@@ -2975,14 +3395,12 @@
   let currentCaseKey = 'titles';
   const track = document.getElementById('rouletteTrack');
 
-  // Взвешенный рандом: для Босс-кейса АДМИНКА (neverWin: true) прокручивается рядом, но никогда не выпадает;
-  // КРЕАТИВ (0.50%) и CS:GO (4%) редкие, PREMIUM (10% в таблице, падает редко), ПРО и НУБ падают чаще всего
   function rollWeightedItem(items) {
     const winnable = items.filter(it => !it.neverWin).map(it => {
       let realWeight = it.chance;
-      if (it.isCreative) realWeight = 0.25;      // очень-очень-очень редко
-      if (it.isCsgo) realWeight = 2.0;           // редко
-      if (it.isPremiumDrop) realWeight = 4.5;    // 10% отображается, но падает редко
+      if (it.isCreative) realWeight = 0.25;
+      if (it.isCsgo) realWeight = 2.0;
+      if (it.isPremiumDrop) realWeight = 4.5;
       return { item: it, weight: realWeight };
     });
 
@@ -3097,7 +3515,6 @@
     track.style.transform = 'translateX(0px)';
     track.innerHTML = '';
 
-    // В БОСС-КЕЙСЕ АДМИНКА (0.01%) ВСЕГДА прокручивается прямо рядом с линией остановки, но никогда не выпадает!
     let baitIndex = -1;
     let baitCardItem = null;
 
@@ -3116,7 +3533,6 @@
       } else if (i === baitIndex && baitCardItem) {
         cardItem = baitCardItem;
       } else {
-        // Добавляем редкие карточки по ходу ленты для зрелищности
         if (c.isBoss && adminItem && Math.abs(i - winIndex) > 3 && Math.random() < 0.08) {
           cardItem = adminItem;
         } else if (creativeItem && Math.abs(i - winIndex) > 3 && Math.random() < 0.09) {
@@ -3133,7 +3549,6 @@
     const cardFullWidth = 150;
     const containerCenter = document.querySelector('.roulette-window').offsetWidth / 2;
 
-    // Смещаем указатель прямо к краю карточки АДМИНКИ, чтобы она останавливалась в миллиметре от победы!
     let intraCardOffset = (Math.random() - 0.5) * 80;
     if (baitIndex === winIndex - 1) {
       intraCardOffset = -60 + Math.random() * 10;
@@ -3191,6 +3606,7 @@
   }
 
   // Инициализация
+  ensureStarterData();
   updateUI();
   selectCase('titles');
 
