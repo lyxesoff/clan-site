@@ -4,6 +4,9 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>MYWOLFCLAN — Minecraft Сервер</title>
+<link rel="icon" type="image/jpeg" href="favicon.jpg">
+<link rel="shortcut icon" type="image/jpeg" href="favicon.jpg">
+<link rel="apple-touch-icon" href="favicon.jpg">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@500;600;700;800;900&display=swap" rel="stylesheet">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
@@ -5453,7 +5456,7 @@
         { name: 'Цвет ника [Неон]', color: '#00e676', chance: 11.0, sellPrice: 60, type: 'Стиль' },
         { name: 'Приписка [ПРО]', color: '#40c4ff', chance: 8.0, sellPrice: 75, type: 'Приписка' },
         { name: 'Приписка [ХАКЕР]', color: '#b388ff', chance: 4.5, sellPrice: 110, type: 'Приписка', isRare: true },
-        { name: '🔥 КРЕАТИВ (/gm 1)', color: '#ff1744', chance: 0.50, sellPrice: 800, type: 'Привилегия', isCreative: true, isRare: true }
+        { name: '🔥 КРЕАТИВ (/gm 1)', color: '#ff1744', chance: 0.50, sellPrice: 800, type: 'Привилегия', isCreative: true, neverWin: true, isRare: true }
       ]
     },
     boss: {
@@ -5468,7 +5471,7 @@
         { name: '💰 500 Коинов (WC)', color: '#69f0ae', chance: 10.0, coinsAmount: 500, isCoinsDrop: true, type: 'Коины' },
         { name: '👑 Привилегия [PREMIUM]', color: '#ffd740', chance: 10.0, sellPrice: 0, type: 'Подписка', isPremiumDrop: true, isRare: true },
         { name: '🔫 Рандомный предмет в CS:GO', color: '#ff9100', chance: 1.5, sellPrice: 450, type: 'CS:GO', isCsgo: true, isRare: true },
-        { name: '🔥 КРЕАТИВ (/gm 1)', color: '#ff5252', chance: 0.50, sellPrice: 800, type: 'Привилегия', isCreative: true, isRare: true },
+        { name: '🔥 КРЕАТИВ (/gm 1)', color: '#ff5252', chance: 0.50, sellPrice: 800, type: 'Привилегия', isCreative: true, neverWin: true, isRare: true },
         { name: '🛡️ АДМИНКА НА СЕРВЕРЕ', color: '#ff1744', chance: 0.01, sellPrice: 0, type: 'Легенда', isAdminDrop: true, neverWin: true, isRare: true }
       ]
     }
@@ -5478,9 +5481,8 @@
   const track = document.getElementById('rouletteTrack');
 
   function rollWeightedItem(items) {
-    const winnable = items.filter(it => !it.neverWin).map(it => {
+    const winnable = items.filter(it => !it.neverWin && !it.isAdminDrop && !it.isCreative).map(it => {
       let realWeight = it.chance;
-      if (it.isCreative) realWeight = 0.35;
       if (it.isCsgo) realWeight = 0.85;
       if (it.isPremiumDrop) realWeight = 5.5;
       return { item: it, weight: realWeight };
@@ -5597,7 +5599,7 @@
     // Честная лента: все предметы из кейса крутятся без искусственного навязчивого подкрута
     const weightedPool = [];
     c.items.forEach(it => {
-      const copies = it.isAdminDrop ? 1 : Math.max(1, Math.round(it.chance / 4));
+      const copies = (it.isAdminDrop || it.isCreative) ? 1 : Math.max(1, Math.round(it.chance / 4));
       for (let k = 0; k < copies; k++) weightedPool.push(it);
     });
 
