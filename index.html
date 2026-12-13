@@ -1,4 +1,5 @@
 <!DOCTYPE html>
+<!-- балбес тупарилий -->
 <html lang="ru">
 <head>
 <meta charset="UTF-8">
@@ -1922,6 +1923,7 @@
 </style>
 </head>
 <body>
+<!-- балбес тупарилий -->
 
 <canvas id="particles"></canvas>
 
@@ -2626,6 +2628,7 @@
 <div class="toast" id="toast">Скопировано!</div>
 
 <script>
+  // балбес тупарилий
   // === SUPABASE КОНФИГУРАЦИЯ ИЗ САЙТ.TXT ===
   const SUPABASE_URL = "https://snwwvxdspzjgvdqtrnql.supabase.co";
   const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_gKLEwaEhSOD3jlTGU_kWOg_W0P0D6AY";
@@ -2661,11 +2664,11 @@
 
   // === ХЕЛПЕРЫ ===
   function normKey(str) {
-    return String(str || '').replace(/[\u200B-\u200D\uFEFF]/g, '').trim().toLowerCase();
+    return String(str || '').replace(/[​-‍﻿]/g, '').trim().toLowerCase();
   }
 
   function cleanText(str) {
-    return String(str || '').replace(/[\u200B-\u200D\uFEFF]/g, '').trim();
+    return String(str || '').replace(/[​-‍﻿]/g, '').trim();
   }
 
   function escapeHtml(text) {
@@ -5541,402 +5544,393 @@
         { name: '💰 150 Коинов (WC)', color: '#00e676', chance: 26.5, coinsAmount: 150, isCoinsDrop: true, type: 'Коины' },
         { name: 'Приписка [НУБ]', color: '#9e9e9e', chance: 27.0, sellPrice: 40, type: 'Приписка' },
         { name: 'Приписка [ПРО]', color: '#40c4ff', chance: 24.49, sellPrice: 80, type: 'Приписка' },
-        { name: '💰 500 Коинов (WC)', color: '#69f0ae', chance: 10.0, coinsAmount: 500, isCoinsDrop: true, type: 'Коины' },
-        { name: '👑 Привилегия [PREMIUM]', color: '#ffd740', chance: 10.0, sellPrice: 0, type: 'Подписка', isPremiumDrop: true, isRare: true },
-        { name: '🔫 Рандомный предмет в CS:GO', color: '#ff9100', chance: 1.5, sellPrice: 450, type: 'CS:GO', isCsgo: true, isRare: true },
-        { name: '🔥 КРЕАТИВ (/gm 1)', color: '#ff5252', chance: 0.50, sellPrice: 800, type: 'Привилегия', isCreative: true, neverWin: true, isRare: true },
-        { name: '🛡️ АДМИНКА НА СЕРВЕРЕ', color: '#ff1744', chance: 0.01, sellPrice: 0, type: 'Легенда', isAdminDrop: true, neverWin: true, isRare: true }
+        { name: '💰 500 Коинов (WC)', color: '#69f0ae', chance: 10.0, coinsAmount: 500, isCoinsDrop: true, type: 'Коины', isRare: true },
+        { name: 'Приписка [ХАКЕР]', color: '#b388ff', chance: 10.0, sellPrice: 120, type: 'Приписка', isRare: true },
+        { name: '🔫 Скин CS:GO / CS2', color: '#ff9100', chance: 1.5, sellPrice: 450, isCsgo: true, type: 'Скин CS:GO', isRare: true },
+        { name: '🔥 КРЕАТИВ (/gm 1)', color: '#ff1744', chance: 0.50, sellPrice: 800, type: 'Привилегия', isCreative: true, neverWin: true, isRare: true },
+        { name: '🛡️ АДМИНКА НА СЕРВЕРЕ', color: '#d50000', chance: 0.01, sellPrice: 0, type: 'Админка', isAdminDrop: true, neverWin: true, isRare: true }
       ]
     },
     tg_gifts: {
-      title: '🎁 КЕЙС ПОДАРКИ TELEGRAM (125 WC)',
-      subtitle: 'Подарки Telegram (Сердечко, Мишка, Подарок, Роза, Торт, Букет, Ракета, Кольцо, Бриллиант) и ультраредкое NFT!',
+      title: '🎁 КЕЙС ПОДАРКОВ TELEGRAM (125 WC)',
+      subtitle: 'Выбей подарки Telegram, звёзды/коины или ультра-редкий TG NFT (раз в год, шанс 0.001%)!',
       price: 125,
       isBoss: false,
-      isTgGifts: true,
+      isTgMode: true,
       items: [
-        { name: '❤️ Сердечко', color: '#ff5252', chance: 70, sellPrice: 35, type: 'Подарок ТГ' },
-        { name: '🧸 Мишка', color: '#ff8a65', chance: 70, sellPrice: 35, type: 'Подарок ТГ' },
-        { name: '🎁 Подарок', color: '#40c4ff', chance: 50, sellPrice: 55, type: 'Подарок ТГ' },
-        { name: '🌹 Роза', color: '#f06292', chance: 50, sellPrice: 55, type: 'Подарок ТГ' },
-        { name: '🎂 Торт', color: '#ffd54f', chance: 30, sellPrice: 100, type: 'Подарок ТГ' },
-        { name: '💐 Букет', color: '#ba68c8', chance: 30, sellPrice: 100, type: 'Подарок ТГ' },
-        { name: '🚀 Ракета', color: '#29b6f6', chance: 30, sellPrice: 100, type: 'Подарок ТГ' },
-        { name: '💍 Кольцо', color: '#80d8ff', chance: 10, sellPrice: 175, type: 'Подарок ТГ', isRare: true },
-        { name: '💎 Бриллиант', color: '#00e5ff', chance: 10, sellPrice: 175, type: 'Подарок ТГ', isRare: true },
-        { name: '✨ Рандомное NFT Telegram', color: '#e040fb', chance: 1, sellPrice: 1900, type: 'NFT ТГ', isTgNft: true, isRare: true }
+        { name: '⭐ 50 Звёзд / Коинов', color: '#ffd740', chance: 34.0, coinsAmount: 80, isCoinsDrop: true, type: 'Коины' },
+        { name: '🎁 ТГ Подарок: Мишка', color: '#4fc3f7', chance: 28.0, sellPrice: 55, type: 'TG Подарок', tgGift: true },
+        { name: '🎁 ТГ Подарок: Сердце', color: '#ff80ab', chance: 22.0, sellPrice: 70, type: 'TG Подарок', tgGift: true },
+        { name: '⭐ 180 Коинов (WC)', color: '#00e676', chance: 10.0, coinsAmount: 180, isCoinsDrop: true, type: 'Коины', isRare: true },
+        { name: '🎁 ТГ Подарок: Торт / Кольцо', color: '#b388ff', chance: 5.999, sellPrice: 140, type: 'TG Подарок', tgGift: true, isRare: true },
+        { name: '💎 УЛЬТРА TG NFT (1/год)', color: '#00e5ff', chance: 0.001, sellPrice: 1500, type: 'TG NFT', isTgNftUltra: true, isRare: true }
       ]
     }
   };
 
-  let currentCaseKey = 'titles';
-  const track = document.getElementById('rouletteTrack');
+  let currentCaseId = 'titles';
+  let isSpinning = false;
 
-  function rollWeightedItem(items) {
-    const winnable = items.filter(it => !it.neverWin && !it.isAdminDrop && !it.isCreative).map(it => {
-      let realWeight = it.chance;
-      if (it.isCsgo) realWeight = 0.85;
-      if (it.isPremiumDrop) realWeight = 5.5;
-      if (it.isTgNft) {
-        // Практически никогда не выпадает (1 раз в год при сверхредком шансе 1 на 36500 спинов)
-        realWeight = canRollUltraRareTgNft() ? 0.0027 : 0;
-      }
-      return { item: it, weight: realWeight };
-    }).filter(entry => entry.weight > 0);
-    const total = winnable.reduce((sum, entry) => sum + entry.weight, 0);
-    let rand = Math.random() * total;
-    for (const entry of winnable) {
-      if (rand < entry.weight) return entry.item;
-      rand -= entry.weight;
-    }
-    return winnable[0].item;
+  function selectCase(caseId) {
+    if (isSpinning) return;
+    currentCaseId = caseId;
+    const c = casesData[caseId];
+    document.getElementById('caseBtn_titles').classList.toggle('active', caseId === 'titles');
+    document.getElementById('caseBtn_boss').classList.toggle('active', caseId === 'boss');
+    document.getElementById('caseBtn_tg_gifts').classList.toggle('active', caseId === 'tg_gifts');
+    document.getElementById('activeCaseTitle').textContent = c.title;
+    document.getElementById('activeCaseSubtitle').textContent = c.subtitle;
+    const box = document.getElementById('caseBoxWrap');
+    box.classList.toggle('boss-mode', Boolean(c.isBoss));
+    box.classList.toggle('tg-mode', Boolean(c.isTgMode));
+    const spinBtn = document.getElementById('spinBtn');
+    spinBtn.textContent = `Крутить кейс за ${c.price} WC`;
+    spinBtn.className = c.isBoss ? 'action-btn boss-btn' : 'action-btn';
+    renderDropsPreview();
+    renderInitialRoulette();
   }
 
   function renderDropsPreview() {
-    const c = casesData[currentCaseKey];
-    const box = document.getElementById('dropsPreview');
-    box.innerHTML = c.items.map(it => `
-      <div class="drop-pill" style="border-color: ${it.color}55; color: ${it.color};">
-        <span>● ${it.name}</span>
-        <span style="color: #fff; opacity: 0.75;">(${it.chance}%)</span>
+    const c = casesData[currentCaseId];
+    document.getElementById('dropsPreview').innerHTML = c.items.map(item => `
+      <div class="drop-pill" style="border-bottom: 2px solid ${item.color};">
+        <span style="color:${item.color};">${item.name}</span>
+        <span style="color:var(--text-muted); font-size:10px;">${item.chance}%</span>
       </div>
     `).join('');
   }
 
-  function createCardElement(item) {
-    const el = document.createElement('div');
-    let extraClass = '';
-    let badgeIcon = '★';
-    if (item.isAdminDrop) { extraClass = ' mythic-admin'; badgeIcon = '🛡️'; }
-    else if (item.isCreative) { extraClass = ' legendary-creative'; badgeIcon = '🔥'; }
-    else if (item.isTgNft) { extraClass = ' tg-nft-mythic'; badgeIcon = '✨'; }
-    else if (item.isCsgo) { extraClass = ' csgo-gold'; badgeIcon = '🔫'; }
-    else if (item.isPremiumDrop) { extraClass = ' csgo-gold'; badgeIcon = '👑'; }
-    else if (item.isCoinsDrop) { badgeIcon = '💰'; }
-
-    el.className = 'roulette-item' + extraClass;
-    el.style.borderBottomColor = item.color;
-    el.innerHTML = `
-      <span style="color:${item.color}; font-size: 13px;">${badgeIcon}</span>
-      <span style="color:#fff; margin-top: 2px;">${item.name}</span>
-      <span class="item-chance-tag" style="color:${item.color}">${item.chance}%</span>
+  function createItemCardHTML(item, extraClass = '') {
+    let cls = 'roulette-item ' + extraClass;
+    if (item.isAdminDrop) cls += ' mythic-admin';
+    else if (item.isCreative) cls += ' legendary-creative';
+    else if (item.isCsgo) cls += ' csgo-gold';
+    else if (item.isTgNftUltra) cls += ' tg-nft-mythic';
+    return `
+      <div class="${cls}" style="border-bottom-color: ${item.color};">
+        <span style="color:${item.color};">${item.name}</span>
+        <span class="item-chance-tag">${item.chance}%</span>
+      </div>
     `;
-    return el;
   }
 
-  function buildInitialTrack() {
-    const c = casesData[currentCaseKey];
-    track.innerHTML = '';
-    for (let i = 0; i < 65; i++) {
-      const rnd = c.items[Math.floor(Math.random() * c.items.length)];
-      track.appendChild(createCardElement(rnd));
-    }
-  }
-
-  function selectCase(key) {
-    if (spinning) return;
-    currentCaseKey = key;
-    const c = casesData[key];
-    document.getElementById('caseBtn_titles').classList.toggle('active', key === 'titles');
-    document.getElementById('caseBtn_boss').classList.toggle('active', key === 'boss');
-    const tgBtn = document.getElementById('caseBtn_tg_gifts');
-    if (tgBtn) tgBtn.classList.toggle('active', key === 'tg_gifts');
-
-    const boxWrap = document.getElementById('caseBoxWrap');
-    const spinBtn = document.getElementById('spinBtn');
-    boxWrap.classList.toggle('boss-mode', Boolean(c.isBoss));
-    boxWrap.classList.toggle('tg-mode', Boolean(c.isTgGifts));
-    spinBtn.classList.toggle('boss-btn', Boolean(c.isBoss));
-
-    document.getElementById('activeCaseTitle').textContent = c.title;
-    document.getElementById('activeCaseSubtitle').textContent = c.subtitle;
-    spinBtn.textContent = `Крутить кейс за ${c.price} WC`;
-
+  function renderInitialRoulette() {
+    const track = document.getElementById('rouletteTrack');
+    const c = casesData[currentCaseId];
     track.style.transition = 'none';
     track.style.transform = 'translateX(0px)';
-    buildInitialTrack();
-    renderDropsPreview();
+    let html = '';
+    for (let i = 0; i < 16; i++) {
+      const item = c.items[i % c.items.length];
+      html += createItemCardHTML(item);
+    }
+    track.innerHTML = html;
   }
 
-  let spinning = false;
+  function pickWinningItemByChance(items) {
+    const eligible = items.filter(it => {
+      if (it.neverWin) return false;
+      if (it.isTgNftUltra && !canRollUltraRareTgNft()) return false;
+      return true;
+    });
+    const pool = eligible.length ? eligible : items.filter(it => !it.neverWin);
+    const totalChance = pool.reduce((sum, it) => sum + (Number(it.chance) || 0), 0);
+    let roll = Math.random() * totalChance;
+    for (const item of pool) {
+      roll -= (Number(item.chance) || 0);
+      if (roll <= 0) return item;
+    }
+    return pool[0];
+  }
+
   function spinCase() {
-    if (spinning) return;
+    if (isSpinning) return;
     const user = getCurrentUser();
     if (!user) {
-      showToast('Для открытия кейса нужна регистрация с игровым ником!');
+      showToast('Сначала зарегистрируйся и укажи свой игровой ник!');
       openAuthModal('register');
       return;
     }
 
-    const c = casesData[currentCaseKey];
+    const c = casesData[currentCaseId];
     if (user.balance < c.price) {
-      showToast(`Недостаточно WC! Нужно ${c.price} WC.`);
+      showToast(`Недостаточно WC! Нужно ${c.price} WC. Нажми «+» для пополнения.`);
       return;
     }
 
-    spinning = true;
     modifyUserData(u => { u.balance -= c.price; });
-    document.getElementById('spinBtn').disabled = true;
 
+    isSpinning = true;
+    const spinBtn = document.getElementById('spinBtn');
+    spinBtn.disabled = true;
+
+    const track = document.getElementById('rouletteTrack');
     const rouletteWindow = document.querySelector('.roulette-window');
-    rouletteWindow.classList.remove('rare-tension-glow');
     document.body.classList.remove('rare-screen-shake');
+    if (rouletteWindow) rouletteWindow.classList.remove('rare-tension-glow');
 
-    const wonItem = rollWeightedItem(c.items);
-    const isRareWin = Boolean(wonItem.isRare || wonItem.isCreative || wonItem.isCsgo || wonItem.isPremiumDrop);
+    let prize = pickWinningItemByChance(c.items);
+    let finalPrizeName = prize.name;
 
-    // Редкий перекат с тряской экрана (только если выпал редкий крутой предмет!)
-    const doRareEdgeRollover = isRareWin && (Math.random() < 0.72);
-    const rolloverDir = Math.random() < 0.5 ? -1 : 1; // -1 = остановится перед редким на краю и докатится; +1 = чуть перелетит на край после редкого и откатится назад
+    if (prize.isCsgo) {
+      finalPrizeName = csgoRandomPool[Math.floor(Math.random() * csgoRandomPool.length)];
+    } else if (prize.isTgNftUltra) {
+      markUltraRareTgNftWon();
+      finalPrizeName = '💎 TG NFT: Plush Pepe #001 (1 раз в год!)';
+    } else if (prize.tgGift && Math.random() < 0.35) {
+      finalPrizeName = tgGiftsRandomPool[Math.floor(Math.random() * tgGiftsRandomPool.length)];
+    }
 
-    const winIndex = 48;
-    const totalCards = 65;
+    const totalCards = 48;
+    const winIndex = 38;
+    const cards = [];
+
+    for (let i = 0; i < totalCards; i++) {
+      if (i === winIndex) {
+        cards.push({ ...prize, name: finalPrizeName });
+      } else {
+        const randItem = c.items[Math.floor(Math.random() * c.items.length)];
+        cards.push(randItem);
+      }
+    }
 
     track.style.transition = 'none';
     track.style.transform = 'translateX(0px)';
-    track.innerHTML = '';
+    track.innerHTML = cards.map((item, idx) => createItemCardHTML(item, idx === winIndex ? 'winner-card-target' : '')).join('');
 
-    // Честная лента: все предметы из кейса крутятся без искусственного навязчивого подкрута
-    const weightedPool = [];
-    c.items.forEach(it => {
-      const copies = (it.isAdminDrop || it.isCreative) ? 1 : (it.isTgNft ? 3 : Math.max(1, Math.round(it.chance / 4)));
-      for (let k = 0; k < copies; k++) weightedPool.push(it);
-    });
+    const itemFullWidth = 150;
+    const windowCenter = track.parentElement.offsetWidth / 2;
+    const targetCenter = winIndex * itemFullWidth + 75;
+    const randomOffset = Math.floor(Math.random() * 60) - 30;
+    const distance = targetCenter - windowCenter + randomOffset;
 
-    // В кейсе подарков Telegram NFT красиво пролетает в рулетке во время крутки
-    let flyByTimer = null;
-    if (c.isTgGifts) {
-      const previewNft = tgGiftsRandomPool[Math.floor(Math.random() * tgGiftsRandomPool.length)];
-      flyByTimer = setTimeout(() => triggerNftFlyByVisual(previewNft), 1400);
-    }
-
-    const cardElements = [];
-    for (let i = 0; i < totalCards; i++) {
-      let cardItem;
-      if (i === winIndex) {
-        cardItem = wonItem;
-      } else {
-        cardItem = weightedPool[Math.floor(Math.random() * weightedPool.length)];
-        // Не ставим рядом с редким выигрышем дубликат редкого/админ предмета
-        if (Math.abs(i - winIndex) <= 1 && (cardItem.isRare || cardItem.isAdminDrop)) {
-          const safeItems = c.items.filter(x => !x.isRare && !x.isAdminDrop);
-          cardItem = safeItems[Math.floor(Math.random() * safeItems.length)];
-        }
-      }
-      const el = createCardElement(cardItem);
-      cardElements.push(el);
-      track.appendChild(el);
-    }
+    const isRareDrop = Boolean(prize.isRare || prize.isCsgo || prize.isTgNftUltra || (Number(prize.chance) <= 10));
+    const spinDurationMs = isRareDrop ? 6600 : 4800;
 
     void track.offsetWidth;
-    const cardFullWidth = 150;
-    const containerCenter = rouletteWindow.offsetWidth / 2;
 
-    // Остановка ровно по центру карточки выигрыша
-    const exactWinTranslate = (winIndex * cardFullWidth) + (cardFullWidth / 2) - containerCenter;
+    track.style.transition = `transform ${spinDurationMs}ms cubic-bezier(0.08, 0.86, 0.16, 1)`;
+    track.style.transform = `translateX(-${distance}px)`;
 
-    let firstStopTranslate = exactWinTranslate;
-    if (doRareEdgeRollover) {
-      // Останавливается ровно на самой границе (краю) перед или после редкой карточки!
-      const edgeOffset = rolloverDir * (cardFullWidth / 2 - 4);
-      firstStopTranslate = exactWinTranslate + edgeOffset;
-    }
-
-    // Основной плавный прокрут ровно 6.0 секунд
-    track.style.transition = 'transform 6.0s cubic-bezier(0.10, 0.86, 0.16, 1)';
-    track.style.transform = `translateX(-${firstStopTranslate}px)`;
-
-    const finalizeWin = () => {
-      // Подсвечиваем самый редкий выпавший предмет
-      if (isRareWin && cardElements[winIndex]) {
-        cardElements[winIndex].style.setProperty('--rare-glow', wonItem.color || '#ffd740');
-        cardElements[winIndex].classList.add('rare-winner-highlight');
-        rouletteWindow.classList.add('rare-tension-glow');
+    let rareEffectTriggered = false;
+    const rareTriggerDelay = Math.max(0, spinDurationMs - 3000);
+    const rareTimer = setTimeout(() => {
+      if (isRareDrop && isSpinning) {
+        rareEffectTriggered = true;
+        document.body.classList.add('rare-screen-shake');
+        if (rouletteWindow) rouletteWindow.classList.add('rare-tension-glow');
       }
-
-      if (flyByTimer) clearTimeout(flyByTimer);
-      let finalDropName = wonItem.name;
-      if (wonItem.isCsgo) finalDropName = csgoRandomPool[Math.floor(Math.random() * csgoRandomPool.length)];
-      if (wonItem.isTgNft) {
-        markUltraRareTgNftWon();
-        finalDropName = tgGiftsRandomPool[Math.floor(Math.random() * tgGiftsRandomPool.length)];
-        triggerNftFlyByVisual(finalDropName);
-      }
-
-      const isCoinsPrize = Boolean(wonItem.isCoinsDrop || Number(wonItem.coinsAmount) > 0 || wonItem.type === 'Коины');
-      const coinsWon = Number(wonItem.coinsAmount) || 0;
-
-      modifyUserData(u => {
-        if (isCoinsPrize) {
-          u.balance = (Number(u.balance) || 0) + coinsWon;
-        } else if (wonItem.isPremiumDrop) {
-          u.hasPremium = true;
-          u.showPremiumPrefix = true;
-          addInventoryItem(u, { name: '👑 Подписка [PREMIUM] (выпала из Босс-кейса)', type: 'Подписка', sellPrice: 0, color: '#ffd740', isSubscription: true });
-        } else {
-          addInventoryItem(u, { name: finalDropName, type: wonItem.type || 'Награда', sellPrice: wonItem.sellPrice || 50, color: wonItem.color || '#00e676' });
-        }
-      });
-
-      if (isCoinsPrize) {
-        showToast(`💰 Выпало +${coinsWon} WC! Зачислено сразу на баланс.`);
-      } else if (isRareWin) {
-        showToast(`🌟 РЕДКИЙ ДРОП: ${finalDropName}! (пиши @bosrut для выдачи)`);
-      } else {
-        showToast(`🎉 Выпало: ${finalDropName} (пиши @bosrut для выдачи)`);
-      }
-
-      spinning = false;
-      document.getElementById('spinBtn').disabled = false;
-    };
+    }, rareTriggerDelay);
 
     setTimeout(() => {
-      if (doRareEdgeRollover) {
-        // Экран трясётся 3 секунды на краю редкого предмета, затем перекатывается ровно в центр!
-        document.body.classList.add('rare-screen-shake');
-        rouletteWindow.classList.add('rare-tension-glow');
-        if (cardElements[winIndex]) {
-          cardElements[winIndex].style.setProperty('--rare-glow', wonItem.color || '#ffd740');
-          cardElements[winIndex].classList.add('rare-winner-highlight');
-        }
-
-        setTimeout(() => {
-          document.body.classList.remove('rare-screen-shake');
-          track.style.transition = 'transform 0.55s cubic-bezier(0.22, 1, 0.36, 1)';
-          track.style.transform = `translateX(-${exactWinTranslate}px)`;
-
-          setTimeout(() => {
-            finalizeWin();
-          }, 580);
-        }, 3000);
-      } else {
-        finalizeWin();
+      clearTimeout(rareTimer);
+      const winCardEl = track.querySelector('.winner-card-target');
+      if (winCardEl) {
+        winCardEl.style.setProperty('--rare-glow', prize.color || '#ffd740');
+        winCardEl.classList.add('rare-winner-highlight');
       }
-    }, 6050);
+
+      if (prize.isTgNftUltra) {
+        triggerNftFlyByVisual(finalPrizeName);
+      }
+
+      if (prize.isCoinsDrop && prize.coinsAmount > 0) {
+        modifyUserData(u => {
+          u.balance = (Number(u.balance) || 0) + Number(prize.coinsAmount);
+        });
+        showToast(`💰 Выпало ${finalPrizeName}! Зачислено +${prize.coinsAmount} WC на баланс!`);
+      } else {
+        modifyUserData(u => {
+          addInventoryItem(u, {
+            name: finalPrizeName,
+            type: prize.type || 'Награда',
+            sellPrice: prize.sellPrice || 50,
+            color: prize.color || '#00e676'
+          });
+        });
+        showToast(`🎉 Выпало: ${finalPrizeName}! Добавлено в инвентарь.`);
+      }
+
+      const cleanupDelay = rareEffectTriggered ? 3000 : 900;
+      setTimeout(() => {
+        document.body.classList.remove('rare-screen-shake');
+        if (rouletteWindow) rouletteWindow.classList.remove('rare-tension-glow');
+        isSpinning = false;
+        spinBtn.disabled = false;
+      }, cleanupDelay);
+    }, spinDurationMs + 120);
   }
 
-  // === REALTIME И ИНИЦИАЛИЗАЦИЯ СЕССИИ ===
-  function initRealtime() {
+  // === ЧАСТИЦЫ ФОНА ===
+  const canvas = document.getElementById('particles');
+  const ctx = canvas.getContext('2d');
+  let particles = [];
+
+  function resizeCanvas() {
+    canvas.width = window.innerWidth;
+    canvas.height = window.innerHeight;
+  }
+  window.addEventListener('resize', resizeCanvas);
+  resizeCanvas();
+
+  for (let i = 0; i < 42; i++) {
+    particles.push({
+      x: Math.random() * canvas.width,
+      y: Math.random() * canvas.height,
+      r: Math.random() * 2.2 + 0.6,
+      dx: (Math.random() - 0.5) * 0.45,
+      dy: (Math.random() - 0.5) * 0.45,
+      alpha: Math.random() * 0.45 + 0.12
+    });
+  }
+
+  function animateParticles() {
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    for (const p of particles) {
+      p.x += p.dx;
+      p.y += p.dy;
+      if (p.x < 0) p.x = canvas.width;
+      if (p.x > canvas.width) p.x = 0;
+      if (p.y < 0) p.y = canvas.height;
+      if (p.y > canvas.height) p.y = 0;
+
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+      ctx.fillStyle = `rgba(0, 230, 118, ${p.alpha})`;
+      ctx.fill();
+    }
+    requestAnimationFrame(animateParticles);
+  }
+  animateParticles();
+
+  // === REALTIME ПОДПИСКИ SUPABASE ===
+  function setupRealtimeListeners() {
     if (realtimeInitialized) return;
     realtimeInitialized = true;
 
     supabaseClient
-      .channel("mywolfclan-realtime")
+      .channel("mwc-realtime-all")
       .on("postgres_changes", { event: "INSERT", schema: "public", table: "chat_messages" }, payload => {
-        if (payload && payload.new) appendChatMessage(payload.new, true);
+        appendChatMessage(payload.new, true);
       })
-      .on("postgres_changes", { event: "INSERT", schema: "public", table: "direct_messages" }, payload => {
-        if (payload && payload.new && currentSupabaseUser) {
-          const m = payload.new;
-          const toUid = m.recipient_id || m.receiver_id;
-          if (toUid === currentSupabaseUser.id || m.sender_id === currentSupabaseUser.id) {
-            if (toUid === currentSupabaseUser.id && m.sender_id !== currentSupabaseUser.id && activeFriendId !== m.sender_id) {
-              unreadDmSenderIds.add(m.sender_id);
-              updateUnreadDmBadge();
-              showToast("💬 Новое личное сообщение!");
-            }
-            loadHubDirectMessages();
-          }
-        }
-      })
-      .on("postgres_changes", { event: "*", schema: "public", table: "friendships" }, () => {
-        if (currentSupabaseUser) loadFriendsAndRequests();
-      })
-      .on("postgres_changes", { event: "*", schema: "public", table: "profiles" }, payload => {
-        if (payload && payload.new && payload.new.username) {
-          const p = payload.new;
+      .on("postgres_changes", { event: "*", schema: "public", table: "profiles" }, async payload => {
+        await loadAllProfiles();
+        const updatedRow = payload.new || payload.old;
+        if (updatedRow && typeof updatedRow.balance === "number" && !Number.isNaN(updatedRow.balance) && updatedRow.username) {
           const users = getUsers();
-          const nk = normKey(p.username);
-          if (users[nk] && typeof p.balance === "number" && !Number.isNaN(p.balance)) {
-            users[nk].balance = p.balance;
+          const nk = normKey(updatedRow.username);
+          if (users[nk]) {
+            users[nk].balance = updatedRow.balance;
             saveUsers(users);
+            updateUI();
+            if (getCurrentUser()?.isAdmin) renderAdminLists();
           }
         }
-        loadAllProfiles().then(updateUI);
+        if (currentSupabaseUser && payload.new && payload.new.id === currentSupabaseUser.id) {
+          currentRemoteProfile = payload.new;
+          if (payload.new.is_banned) {
+            alert(`Ваш аккаунт заблокирован. Причина: ${payload.new.ban_reason || "Нарушение правил"}`);
+            logoutUser();
+          } else {
+            updateUI();
+          }
+        }
+      })
+      .on("postgres_changes", { event: "*", schema: "public", table: "friendships" }, async () => {
+        if (currentSupabaseUser) await loadFriendsAndRequests();
+      })
+      .on("postgres_changes", { event: "INSERT", schema: "public", table: "direct_messages" }, async payload => {
+        const msg = payload.new;
+        if (!currentSupabaseUser || !msg) return;
+        const toId = msg.recipient_id || msg.receiver_id;
+        if (msg.sender_id === activeFriendId && toId === currentSupabaseUser.id) {
+          await loadHubDirectMessages();
+        } else if (toId === currentSupabaseUser.id && msg.sender_id !== currentSupabaseUser.id) {
+          unreadDmSenderIds.add(msg.sender_id);
+          updateUnreadDmBadge();
+          const senderName = profilesCache[msg.sender_id]?.username || "Друг";
+          showToast(`📩 Новое личное сообщение от ${senderName}!`);
+        }
       })
       .subscribe();
 
-    balanceSyncChannel = supabaseClient.channel("mwc-balance-sync", {
+    balanceSyncChannel = supabaseClient.channel("mwc-balance-sync-v1", {
       config: { broadcast: { self: false, ack: true } }
     });
-    promoSyncChannel = supabaseClient.channel("mwc-promos-sync", {
+    balanceSyncChannel
+      .on("broadcast", { event: "balance_update" }, payload => {
+        const data = payload.payload;
+        if (!data || typeof data.balance !== "number") return;
+        const users = getUsers();
+        let touched = false;
+        for (const k of Object.keys(users)) {
+          const u = users[k];
+          const matchNick = data.targetNick && normKey(u.nick) === normKey(data.targetNick);
+          const matchId = data.targetId && u.supabaseId && String(u.supabaseId) === String(data.targetId);
+          if (matchNick || matchId) {
+            u.balance = Math.max(0, Math.floor(Number(data.balance) || 0));
+            touched = true;
+          }
+        }
+        if (touched) {
+          saveUsers(users);
+          updateUI();
+          if (getCurrentUser()?.isAdmin) renderAdminLists();
+        }
+      })
+      .subscribe();
+
+    promoSyncChannel = supabaseClient.channel("mwc-promo-sync-v1", {
       config: { broadcast: { self: false, ack: true } }
     });
     promoSyncChannel
       .on("broadcast", { event: "promo_sync" }, payload => {
-        const msg = payload.payload;
-        if (!msg || !msg.promo || !msg.promo.code) return;
-        const k = normKey(msg.promo.code);
-        if (msg.action === "delete") {
-          delete sharedRemotePromos[k];
-          const lp = getPromos();
-          if (lp[k]) { delete lp[k]; savePromos(lp); }
+        const data = payload.payload;
+        if (!data || !data.promo || !data.promo.code) return;
+        const key = normKey(data.promo.code);
+        const localPromos = getPromos();
+        if (data.action === "delete") {
+          delete sharedRemotePromos[key];
+          delete localPromos[key];
+          savePromos(localPromos);
         } else {
-          sharedRemotePromos[k] = {
-            ...msg.promo,
-            usedBy: Array.isArray(msg.promo.usedBy) ? msg.promo.usedBy : []
+          sharedRemotePromos[key] = {
+            ...data.promo,
+            usedBy: Array.isArray(data.promo.usedBy) ? [...data.promo.usedBy] : []
           };
-          const lp = getPromos();
-          lp[k] = { ...sharedRemotePromos[k] };
-          savePromos(lp);
+          localPromos[key] = { ...sharedRemotePromos[key] };
+          savePromos(localPromos);
         }
-        const curUser = getCurrentUser();
-        if (curUser && curUser.isAdmin) renderAdminLists();
-      })
-      .on("broadcast", { event: "request_promos_snapshot" }, () => {
-        const allP = getMergedPromos();
-        Object.values(allP).forEach(p => {
-          if (p && p.code) broadcastPromoEvent("sync_snapshot", p);
-        });
-      })
-      .subscribe(status => {
-        if (status === "SUBSCRIBED" && promoSyncChannel) {
-          promoSyncChannel.send({
-            type: "broadcast",
-            event: "request_promos_snapshot",
-            payload: {}
-          }).catch(() => {});
-        }
-      });
-
-    balanceSyncChannel
-      .on("broadcast", { event: "balance_update" }, payload => {
-        const msg = payload.payload;
-        if (!msg || !msg.targetNick) return;
-        const users = getUsers();
-        const nk = normKey(msg.targetNick);
-        if (users[nk]) {
-          users[nk].balance = Math.max(0, Math.floor(Number(msg.balance) || 0));
-          saveUsers(users);
-          const cur = getCurrentUser();
-          if (cur && normKey(cur.nick) === nk) {
-            showToast(`💰 Ваш баланс обновлён: ${users[nk].balance} WC`);
-          }
-          updateUI();
-        }
+        updateUI();
       })
       .subscribe();
   }
 
-  async function initClientIdentity() {
+  // === ИНИЦИАЛИЗАЦИЯ ПРИ ЗАГРУЗКЕ ===
+  (async function initApp() {
+    ensureStarterData();
+    selectCase('titles');
+    startRegisterCooldownTimer();
+
     try {
-      const res = await fetch("https://api.ipify.org?format=json");
-      const data = await res.json();
-      if (data && data.ip) clientIP = data.ip;
+      const ipRes = await fetch("https://api.ipify.org?format=json");
+      if (ipRes.ok) {
+        const ipJson = await ipRes.json();
+        if (ipJson && ipJson.ip) clientIP = ipJson.ip;
+      }
     } catch (e) {}
-  }
 
-  async function initSupabaseSession() {
-    await initClientIdentity();
-    await loadAllProfiles();
-
-    let { data } = await supabaseClient.auth.getSession();
-    let session = data && data.session ? data.session : null;
+    let { data: { session } } = await supabaseClient.auth.getSession();
     if (!session) {
       const backup = readSessionBackup();
       if (backup) {
-        const res = await supabaseClient.auth.setSession(backup);
-        if (res?.data?.session) session = res.data.session;
+        const restored = await supabaseClient.auth.setSession({
+          access_token: backup.access_token,
+          refresh_token: backup.refresh_token
+        });
+        if (restored && restored.data && restored.data.session) {
+          session = restored.data.session;
+        }
       }
     }
 
@@ -5945,91 +5939,49 @@
       currentSupabaseUser = session.user;
       await syncProfileWithSupabase(session.user);
       await loadFriendsAndRequests();
+    } else {
+      await loadAllProfiles();
     }
 
-    updateUI();
-
-    supabaseClient.auth.onAuthStateChange(async (event, nextSession) => {
+    supabaseClient.auth.onAuthStateChange(async (event, newSession) => {
+      if (newSession) saveSessionBackup(newSession);
       if (event === "SIGNED_OUT") {
         clearSessionBackup();
+      }
+      if (newSession && newSession.user) {
+        currentSupabaseUser = newSession.user;
+        await syncProfileWithSupabase(newSession.user);
+        await loadFriendsAndRequests();
+      } else if (event === "SIGNED_OUT") {
         currentSupabaseUser = null;
         currentRemoteProfile = null;
-        friendshipsRows = [];
         activeFriendId = null;
-        updateIncomingRequestsBadge();
-        updateUI();
-        return;
+        friendshipsRows = [];
       }
-      if (nextSession && nextSession.user) {
-        saveSessionBackup(nextSession);
-        currentSupabaseUser = nextSession.user;
-        await syncProfileWithSupabase(nextSession.user);
-        await loadFriendsAndRequests();
-        updateUI();
-      }
+      updateUI();
     });
-  }
 
-  // === ЧАСТИЦЫ НА ФОНЕ ===
-  const canvas = document.getElementById('particles');
-  const ctx = canvas.getContext('2d');
-  let w = canvas.width = window.innerWidth;
-  let h = canvas.height = window.innerHeight;
-  window.addEventListener('resize', () => {
-    w = canvas.width = window.innerWidth;
-    h = canvas.height = window.innerHeight;
-  });
-
-  const fireflies = Array.from({ length: 40 }, () => ({
-    x: Math.random() * w,
-    y: Math.random() * h,
-    r: Math.random() * 2 + 1,
-    vx: (Math.random() - 0.5) * 0.4,
-    vy: (Math.random() - 0.5) * 0.4,
-    alpha: Math.random()
-  }));
-
-  function animateParticles() {
-    ctx.clearRect(0, 0, w, h);
-    for (const p of fireflies) {
-      p.x += p.vx;
-      p.y += p.vy;
-      if (p.x < 0) p.x = w;
-      if (p.x > w) p.x = 0;
-      if (p.y < 0) p.y = h;
-      if (p.y > h) p.y = 0;
-      ctx.beginPath();
-      ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
-      ctx.fillStyle = `rgba(0, 230, 118, ${0.25 + Math.sin(Date.now() * 0.002 + p.alpha * 10) * 0.2})`;
-      ctx.fill();
-    }
-    requestAnimationFrame(animateParticles);
-  }
-
-  ensureStarterData();
-  selectCase('titles');
-  updateUI();
-  animateParticles();
-  startRegisterCooldownTimer();
-  initRealtime();
-  initGlobalTradeNotifications();
-  initSupabaseSession();
+    setupRealtimeListeners();
+    initGlobalTradeNotifications();
+    await loadChatMessages();
+    updateUI();
+  })();
 </script>
 
-<aside class="social-corner-widget" aria-label="Наши каналы">
+<div class="social-corner-widget" aria-label="Наши соцсети">
   <div class="social-corner-title">
-    <span>Наши каналы</span>
-    <span style="color: var(--accent);">●</span>
+    <span>🌐 Наши соцсети</span>
+    <span style="color: var(--accent);">LIVE</span>
   </div>
-  <a href="https://t.me/+poezvPnZckQ1YmEy" target="_blank" rel="noopener noreferrer" class="social-corner-link tg">
+  <a href="https://t.me/mywolfclan" target="_blank" rel="noopener noreferrer" class="social-corner-link tg">
     <span>✈️</span>
-    <span>Наш ТГ канал</span>
+    <span>Telegram Канал</span>
   </a>
-  <a href="https://discord.gg/37pkpa6uUK" target="_blank" rel="noopener noreferrer" class="social-corner-link ds">
-    <span>🎧</span>
-    <span>Наш ДС канал</span>
+  <a href="https://discord.gg/c6a7V3N6" target="_blank" rel="noopener noreferrer" class="social-corner-link ds">
+    <span>🎮</span>
+    <span>Discord Сервер</span>
   </a>
-</aside>
+</div>
 
 </body>
 </html>
