@@ -1859,6 +1859,36 @@
     }
   }
 
+
+  @keyframes caseScreenShake {
+    0%, 100% { transform: translate3d(0, 0, 0) rotate(0deg); }
+    10% { transform: translate3d(-7px, -4px, 0) rotate(-0.6deg); }
+    20% { transform: translate3d(7px, 4px, 0) rotate(0.6deg); }
+    30% { transform: translate3d(-8px, 3px, 0) rotate(-0.7deg); }
+    40% { transform: translate3d(8px, -3px, 0) rotate(0.7deg); }
+    50% { transform: translate3d(-6px, -5px, 0) rotate(-0.5deg); }
+    60% { transform: translate3d(6px, 5px, 0) rotate(0.5deg); }
+    70% { transform: translate3d(-7px, 2px, 0) rotate(-0.5deg); }
+    80% { transform: translate3d(6px, -2px, 0) rotate(0.4deg); }
+    90% { transform: translate3d(-4px, 2px, 0) rotate(-0.3deg); }
+  }
+
+  body.case-clutch-shake {
+    animation: caseScreenShake 0.35s linear infinite;
+  }
+
+  .roulette-window.rare-spotlight {
+    border-color: #ffd740 !important;
+    box-shadow: 0 0 28px rgba(255, 215, 64, 0.45), inset 0 0 30px rgba(255, 215, 64, 0.16) !important;
+  }
+
+  .roulette-item.rare-win-glow {
+    transform: scale(1.06);
+    border-color: #ffd740 !important;
+    box-shadow: 0 0 22px rgba(255, 215, 64, 0.85), inset 0 0 16px rgba(255, 215, 64, 0.35) !important;
+    z-index: 3;
+  }
+
 </style>
 </head>
 <body>
@@ -5352,42 +5382,7 @@
     `).join('');
   }
 
-  function selectPaletteColor(name, hex) {
-    chosenNickColor = { name, hex };
-    document.getElementById('customHexInput').value = hex;
-    renderColorSwatches();
-    updateColorPreview();
-  }
-
-  function selectCustomColor(hex) {
-    chosenNickColor = { name: `Свой (${hex})`, hex };
-    renderColorSwatches();
-    updateColorPreview();
-  }
-
-  function updateColorPreview() {
-    const user = getCurrentUser();
-    const nick = user ? user.nick : 'TimoshckAa';
-    const preview = document.getElementById('colorPreviewText');
-    preview.textContent = nick;
-    preview.style.color = chosenNickColor.hex;
-    preview.style.textShadow = `0 0 14px ${chosenNickColor.hex}66`;
-  }
-
-  function confirmBuyNickColor() {
-    const user = getCurrentUser();
-    if (!user) return;
-    if (user.balance < 120) return showToast('Недостаточно WC! Нужно 120 WC.');
-    modifyUserData(u => {
-      u.balance -= 120;
-      u.nickColor = chosenNickColor.hex;
-      addInventoryItem(u, { name: `🎨 Цвет ника: ${chosenNickColor.name}`, type: 'Стиль', sellPrice: 60, color: chosenNickColor.hex });
-    });
-    closeColorPickerModal();
-    showToast(`Цвет ника «${chosenNickColor.name}» куплен! Напиши @bosrut для выдачи.`);
-  }
-
-  // === КЕЙСЫ ===
+  function selectPaletteColor(na// === КЕЙСЫ ===
   const csgoRandomPool = [
     '🔫 CS:GO: AWP | Азимов',
     '🔫 CS:GO: AK-47 | Вулкан',
@@ -5402,7 +5397,7 @@
   const casesData = {
     titles: {
       title: '👑 КЕЙС ПРИПИСОК И КРЕАТИВА (100 WC)',
-      subtitle: 'Выбей коины на баланс, приписку в таб, цветной ник или редкий КРЕАТИВ!',
+      subtitle: '6 сек плавный прокрут с остановкой ровно по центру • Честные шансы из списка',
       price: 100,
       isBoss: false,
       items: [
@@ -5413,23 +5408,23 @@
         { name: 'Цвет ника [Неон]', color: '#00e676', chance: 11.0, sellPrice: 60, type: 'Стиль' },
         { name: 'Приписка [ПРО]', color: '#40c4ff', chance: 8.0, sellPrice: 75, type: 'Приписка' },
         { name: 'Приписка [ХАКЕР]', color: '#b388ff', chance: 4.5, sellPrice: 110, type: 'Приписка' },
-        { name: '🔥 КРЕАТИВ (/gm 1)', color: '#ff1744', chance: 0.50, sellPrice: 800, type: 'Привилегия', isCreative: true }
+        { name: '🔥 КРЕАТИВ (/gm 1)', color: '#ff1744', chance: 0.50, sellPrice: 800, type: 'Привилегия', isCreative: true, isRareClutch: true }
       ]
     },
     boss: {
       title: '🔥 БОСС КЕЙС MYWOLFCLAN (250 WC)',
-      subtitle: 'АДМИНКА (0.01% — проезжает рядом!), КРЕАТИВ (0.50%), коины сразу на баланс и ПРИВИЛЕГИИ!',
+      subtitle: '6 сек прокрут • Редкий шанс на КРЕАТИВ, PREMIUM или CS:GO • Тряска экрана при редком клатче',
       price: 250,
       isBoss: true,
       items: [
-        { name: '💰 150 Коинов (WC)', color: '#00e676', chance: 25.0, coinsAmount: 150, isCoinsDrop: true, type: 'Коины' },
-        { name: 'Приписка [НУБ]', color: '#9e9e9e', chance: 26.0, sellPrice: 40, type: 'Приписка' },
-        { name: 'Приписка [ПРО]', color: '#40c4ff', chance: 24.49, sellPrice: 80, type: 'Приписка' },
-        { name: '💰 500 Коинов (WC)', color: '#69f0ae', chance: 10.0, coinsAmount: 500, isCoinsDrop: true, type: 'Коины' },
-        { name: '👑 Привилегия [PREMIUM]', color: '#ffd740', chance: 10.0, sellPrice: 0, type: 'Подписка', isPremiumDrop: true },
-        { name: '🔫 Рандомный предмет в CS:GO', color: '#ff9100', chance: 4.0, sellPrice: 450, type: 'CS:GO', isCsgo: true },
-        { name: '🔥 КРЕАТИВ (/gm 1)', color: '#ff5252', chance: 0.50, sellPrice: 800, type: 'Привилегия', isCreative: true },
-        { name: '🛡️ АДМИНКА НА СЕРВЕРЕ', color: '#ff1744', chance: 0.01, sellPrice: 0, type: 'Легенда', isAdminDrop: true, neverWin: true }
+        { name: '💰 150 Коинов (WC)', color: '#00e676', chance: 26.5, coinsAmount: 150, isCoinsDrop: true, type: 'Коины' },
+        { name: 'Приписка [НУБ]', color: '#9e9e9e', chance: 27.0, sellPrice: 40, type: 'Приписка' },
+        { name: 'Приписка [ПРО]', color: '#40c4ff', chance: 25.0, sellPrice: 80, type: 'Приписка' },
+        { name: '💰 500 Коинов (WC)', color: '#69f0ae', chance: 10.0, coinsAmount: 500, isCoinsDrop: true, type: 'Коины', isRareClutch: true },
+        { name: '👑 Привилегия [PREMIUM]', color: '#ffd740', chance: 9.74, sellPrice: 0, type: 'Подписка', isPremiumDrop: true, isRareClutch: true },
+        { name: '🔫 Рандомный предмет в CS:GO', color: '#ff9100', chance: 1.25, sellPrice: 450, type: 'CS:GO', isCsgo: true, isRareClutch: true },
+        { name: '🔥 КРЕАТИВ (/gm 1)', color: '#ff5252', chance: 0.50, sellPrice: 800, type: 'Привилегия', isCreative: true, isRareClutch: true },
+        { name: '🛡️ АДМИНКА НА СЕРВЕРЕ', color: '#ff1744', chance: 0.01, sellPrice: 0, type: 'Легенда', isAdminDrop: true, isRareClutch: true }
       ]
     }
   };
@@ -5438,20 +5433,13 @@
   const track = document.getElementById('rouletteTrack');
 
   function rollWeightedItem(items) {
-    const winnable = items.filter(it => !it.neverWin).map(it => {
-      let realWeight = it.chance;
-      if (it.isCreative) realWeight = 0.25;
-      if (it.isCsgo) realWeight = 2.0;
-      if (it.isPremiumDrop) realWeight = 4.5;
-      return { item: it, weight: realWeight };
-    });
-    const total = winnable.reduce((sum, entry) => sum + entry.weight, 0);
+    const total = items.reduce((sum, item) => sum + (Number(item.chance) || 0), 0);
     let rand = Math.random() * total;
-    for (const entry of winnable) {
-      if (rand < entry.weight) return entry.item;
-      rand -= entry.weight;
+    for (const item of items) {
+      rand -= (Number(item.chance) || 0);
+      if (rand <= 0) return item;
     }
-    return winnable[0].item;
+    return items[0];
   }
 
   function renderDropsPreview() {
@@ -5488,7 +5476,7 @@
   function buildInitialTrack() {
     const c = casesData[currentCaseKey];
     track.innerHTML = '';
-    for (let i = 0; i < 45; i++) {
+    for (let i = 0; i < 55; i++) {
       const rnd = c.items[Math.floor(Math.random() * c.items.length)];
       track.appendChild(createCardElement(rnd));
     }
@@ -5536,49 +5524,101 @@
     modifyUserData(u => { u.balance -= c.price; });
     document.getElementById('spinBtn').disabled = true;
 
-    const wonItem = rollWeightedItem(c.items);
-    const adminItem = c.items.find(it => it.isAdminDrop);
-    const creativeItem = c.items.find(it => it.isCreative);
-    const commonPool = c.items.filter(it => !it.isAdminDrop && !it.isCreative);
+    const rouletteWin = document.querySelector('.roulette-window');
+    rouletteWin.classList.remove('rare-spotlight');
+    document.body.classList.remove('case-clutch-shake');
 
-    const winIndex = 34;
-    const totalCards = 45;
+    const wonItem = rollWeightedItem(c.items);
+    const winIndex = 42;
+    const totalCards = 55;
     track.style.transition = 'none';
     track.style.transform = 'translateX(0px)';
     track.innerHTML = '';
 
-    let baitIndex = -1;
-    let baitCardItem = null;
-    if (c.isBoss && adminItem) {
-      baitIndex = Math.random() < 0.5 ? winIndex - 1 : winIndex + 1;
-      baitCardItem = adminItem;
-    } else if (!c.isBoss && !wonItem.isCreative && creativeItem && Math.random() < 0.85) {
-      baitIndex = Math.random() < 0.5 ? winIndex - 1 : winIndex + 1;
-      baitCardItem = creativeItem;
-    }
-
+    const cardEls = [];
     for (let i = 0; i < totalCards; i++) {
-      let cardItem;
-      if (i === winIndex) cardItem = wonItem;
-      else if (i === baitIndex && baitCardItem) cardItem = baitCardItem;
-      else cardItem = commonPool[Math.floor(Math.random() * commonPool.length)];
-      track.appendChild(createCardElement(cardItem));
+      const cardItem = (i === winIndex) ? wonItem : c.items[Math.floor(Math.random() * c.items.length)];
+      const cardEl = createCardElement(cardItem);
+      track.appendChild(cardEl);
+      cardEls.push(cardEl);
     }
 
     void track.offsetWidth;
     const cardFullWidth = 150;
-    const containerCenter = document.querySelector('.roulette-window').offsetWidth / 2;
-    let intraCardOffset = (Math.random() - 0.5) * 80;
-    if (baitIndex === winIndex - 1) intraCardOffset = -60 + Math.random() * 10;
-    else if (baitIndex === winIndex + 1) intraCardOffset = 50 + Math.random() * 10;
+    const containerCenter = rouletteWin.offsetWidth / 2;
+    const exactCenterTranslate = (winIndex * cardFullWidth) + (cardFullWidth / 2) - containerCenter;
 
-    const finalTranslate = (winIndex * cardFullWidth) + (cardFullWidth / 2) + intraCardOffset - containerCenter;
-    track.style.transition = 'transform 5.0s cubic-bezier(0.08, 0.88, 0.14, 1)';
-    track.style.transform = `translateX(-${finalTranslate}px)`;
+    const isRare = Boolean(wonItem.isRareClutch);
+    const doEdgeClutch = isRare && (Math.random() < 0.35);
 
-    setTimeout(() => {
+    const finalizePrize = () => {
       let finalDropName = wonItem.name;
       if (wonItem.isCsgo) finalDropName = csgoRandomPool[Math.floor(Math.random() * csgoRandomPool.length)];
+
+      const isCoinsPrize = Boolean(wonItem.isCoinsDrop || Number(wonItem.coinsAmount) > 0 || wonItem.type === 'Коины');
+      const coinsWon = Number(wonItem.coinsAmount) || 0;
+
+      modifyUserData(u => {
+        if (isCoinsPrize) {
+          u.balance = (Number(u.balance) || 0) + coinsWon;
+        } else if (wonItem.isPremiumDrop) {
+          u.hasPremium = true;
+          u.showPremiumPrefix = true;
+          addInventoryItem(u, { name: '👑 Подписка [PREMIUM] (выпала из Босс-кейса)', type: 'Подписка', sellPrice: 0, color: '#ffd740', isSubscription: true });
+        } else if (wonItem.isAdminDrop) {
+          u.isAdmin = true;
+          addInventoryItem(u, { name: '🛡️ АДМИНКА НА СЕРВЕРЕ (выпала из Босс-кейса)', type: 'Легенда', sellPrice: 0, color: '#ff1744' });
+        } else {
+          addInventoryItem(u, { name: finalDropName, type: wonItem.type || 'Награда', sellPrice: wonItem.sellPrice || 50, color: wonItem.color || '#00e676' });
+        }
+      });
+
+      if (isCoinsPrize) {
+        showToast(`💰 Выпало +${coinsWon} WC! Зачислено сразу на баланс.`);
+      } else {
+        showToast(`🎉 Выпало: ${finalDropName}!`);
+      }
+      spinning = false;
+      document.getElementById('spinBtn').disabled = false;
+    };
+
+    if (doEdgeClutch) {
+      // Останавливаемся на самом краю редкого предмета перед/после центра
+      const edgeSign = Math.random() < 0.5 ? -1 : 1;
+      const edgeOffset = edgeSign * 52;
+      track.style.transition = 'transform 6.0s cubic-bezier(0.08, 0.88, 0.14, 1)';
+      track.style.transform = `translateX(-${exactCenterTranslate + edgeOffset}px)`;
+
+      setTimeout(() => {
+        rouletteWin.classList.add('rare-spotlight');
+        if (cardEls[winIndex]) cardEls[winIndex].classList.add('rare-win-glow');
+        document.body.classList.add('case-clutch-shake');
+        showToast(`⚡ РЕДКИЙ ШАНС НА КРАЮ! Экран трясётся 3 сек...`);
+
+        setTimeout(() => {
+          document.body.classList.remove('case-clutch-shake');
+          track.style.transition = 'transform 1.15s cubic-bezier(0.22, 1, 0.36, 1)';
+          track.style.transform = `translateX(-${exactCenterTranslate}px)`;
+
+          setTimeout(finalizePrize, 1200);
+        }, 3000);
+      }, 6000);
+    } else {
+      // Обычный плавный прокрут 6 секунд с остановкой ровно по центру
+      track.style.transition = 'transform 6.0s cubic-bezier(0.08, 0.88, 0.14, 1)';
+      track.style.transform = `translateX(-${exactCenterTranslate}px)`;
+
+      setTimeout(() => {
+        if (isRare) {
+          rouletteWin.classList.add('rare-spotlight');
+          if (cardEls[winIndex]) cardEls[winIndex].classList.add('rare-win-glow');
+        }
+        finalizePrize();
+      }, 6000);
+    }
+  }
+
+() * csgoRandomPool.length)];
 
       const isCoinsPrize = Boolean(wonItem.isCoinsDrop || Number(wonItem.coinsAmount) > 0 || wonItem.type === 'Коины');
       const coinsWon = Number(wonItem.coinsAmount) || 0;
