@@ -150,7 +150,7 @@
                 </div>
 
                 <form id="login-form" class="auth-form active">
-                    <input type="email" id="login-email" placeholder="Email" required>
+                    <input type="text" id="login-nickname" placeholder="Игровой ник из Minecraft" pattern="[a-zA-Z0-9_]{3,16}" minlength="3" maxlength="16" required>
                     <input type="password" id="login-password" placeholder="Пароль" required>
                     <button type="submit" class="auth-submit">Войти</button>
                 </form>
@@ -158,9 +158,8 @@
                 <form id="register-form" class="auth-form">
                     <input type="text" id="reg-nickname" placeholder="Обязательно игровой ник из Minecraft" pattern="[a-zA-Z0-9_]{3,16}" minlength="3" maxlength="16" required>
                     <small class="form-hint">Указывайте строго свой игровой никнейм из Minecraft (3–16 символов: латиница, цифры, _).</small>
-                    <input type="email" id="reg-email" placeholder="Email" required>
                     <input type="password" id="reg-password" placeholder="Пароль (мин. 8 символов, 1 заглавная, 1 спецсимвол)" minlength="8" required>
-                    <small class="form-hint warning-hint">Не ставьте пароль от вашего аккаунта Minecraft или почты. Минимум 8 символов, одна заглавная буква и один спецсимвол (!@#$%^&* и т.д.).</small>
+                    <small class="form-hint warning-hint">Не ставьте пароль от вашего аккаунта Minecraft. Минимум 8 символов, одна заглавная буква и один спецсимвол (!@#$%^&* и т.д.).</small>
                     <button type="submit" class="auth-submit">Создать аккаунт</button>
                 </form>
 
