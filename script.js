@@ -1,6 +1,8 @@
-const SUPABASE_URL = 'https://jwehaemsenzzzfnozgde.supabase.co';
+const SUPABASE_URL = 'https://jwehaxmosmzzqfnozgde.supabase.co';
 const SUPABASE_KEY = 'sb_publishable_TNON7lTqycNt_cFI7ul2nA_GLbbEXfE';
-const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+const db = window.supabase && window.supabase.createClient
+    ? window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY)
+    : null;
 
 const navBtns = document.querySelectorAll('.nav-btn');
 const tabContents = document.querySelectorAll('.tab-content');
@@ -83,6 +85,8 @@ async function loadProfile(user) {
     profileBox.style.display = 'block';
     authNavBtn.textContent = 'Профиль';
 
+    if (!db) return;
+
     const { data, error } = await db
         .from('profiles')
         .select('nickname, wc_balance, rank')
@@ -104,6 +108,11 @@ async function loadProfile(user) {
 registerForm.addEventListener('submit', async (e) => {
     e.preventDefault();
     if (authMessage) authMessage.textContent = '';
+
+    if (!db) {
+        showErrorToast('Supabase не инициализирован.');
+        return;
+    }
 
     const lastReg = Number(localStorage.getItem(REG_CD_KEY) || 0);
     const elapsed = Date.now() - lastReg;
@@ -131,36 +140,40 @@ registerForm.addEventListener('submit', async (e) => {
         return;
     }
 
-    const { data, error } = await db.auth.signUp({ email, password });
-    if (error) {
-        showErrorToast(error.message);
-        return;
-    }
-
-    if (data.user) {
-        const { error: profileError } = await db.from('profiles').insert({
-            id: data.user.id,
-            nickname: nickname,
-            wc_balance: 0,
-            rank: 'Игрок'
-        });
-
-        if (profileError) {
-            if (profileError.code === '23505') {
-                showErrorToast('Этот игровой ник уже занят.');
-            } else {
-                showErrorToast(profileError.message);
-            }
+    try {
+        const { data, error } = await db.auth.signUp({ email, password });
+        if (error) {
+            showErrorToast(error.message);
             return;
         }
-    }
 
-    localStorage.setItem(REG_CD_KEY, String(Date.now()));
+        if (data.user) {
+            const { error: profileError } = await db.from('profiles').insert({
+                id: data.user.id,
+                nickname: nickname,
+                wc_balance: 0,
+                rank: 'Игрок'
+            });
 
-    if (data.session) {
-        await loadProfile(data.user);
-    } else if (authMessage) {
-        authMessage.textContent = 'Аккаунт создан. Проверь почту для подтверждения.';
+            if (profileError) {
+                if (profileError.code === '23505') {
+                    showErrorToast('Этот игровой ник уже занят.');
+                } else {
+                    showErrorToast(profileError.message);
+                }
+                return;
+            }
+        }
+
+        localStorage.setItem(REG_CD_KEY, String(Date.now()));
+
+        if (data.session) {
+            await loadProfile(data.user);
+        } else if (authMessage) {
+            authMessage.textContent = 'Аккаунт создан. Проверь почту для подтверждения.';
+        }
+    } catch (err) {
+        showErrorToast('Нет соединения с сервером регистрации.');
     }
 });
 
@@ -168,32 +181,48 @@ loginForm.addEventListener('submit', async (e) => {
     e.preventDefault();
     if (authMessage) authMessage.textContent = '';
 
-    const email = document.getElementById('login-email').value.trim();
-    const password = document.getElementById('login-password').value;
-
-    const { data, error } = await db.auth.signInWithPassword({ email, password });
-    if (error) {
-        showErrorToast(error.message);
+    if (!db) {
+        showErrorToast('Supabase не инициализирован.');
         return;
     }
 
-    await loadProfile(data.user);
+    const email = document.getElementById('login-email').value.trim();
+    const password = document.getElementById('login-password').value;
+
+    try {
+        const { data, error } = await db.auth.signInWithPassword({ email, password });
+        if (error) {
+            showErrorToast(error.message);
+            return;
+        }
+
+        await loadProfile(data.user);
+    } catch (err) {
+        showErrorToast('Нет соединения с сервером авторизации.');
+    }
 });
 
 document.getElementById('logout-btn').addEventListener('click', async () => {
-    await db.auth.signOut();
+    if (db) await db.auth.signOut();
     await loadProfile(null);
 });
 
-db.auth.onAuthStateChange((_event, session) => {
-    loadProfile(session ? session.user : null);
-});
+if (db) {
+    db.auth.onAuthStateChange((_event, session) => {
+        loadProfile(session ? session.user : null);
+    });
 
-(async () => {
-    const { data: { session } } = await db.auth.getSession();
-    loadProfile(session ? session.user : null);
-})();
+    (async () => {
+        try {
+            const { data: { session } } = await db.auth.getSession();
+            loadProfile(session ? session.user : null);
+        } catch (_err) {
+            loadProfile(null);
+        }
+    })();
+}
 
+// Динамический майнкрафтерский фон
 const canvas = document.getElementById('mc-canvas');
 const ctx = canvas.getContext('2d');
 
