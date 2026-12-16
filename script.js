@@ -16,12 +16,15 @@ navBtns.forEach(btn => {
     });
 });
 
-// Рамка ошибки справа с автоскрытием через 3 сек
 const errorToast = document.getElementById('error-toast');
 const errorToastText = document.getElementById('error-toast-text');
 let errorToastTimer = null;
 
 function showErrorToast(message) {
+    if (!errorToast || !errorToastText) {
+        alert(message);
+        return;
+    }
     errorToastText.textContent = message;
     errorToast.classList.remove('show');
     void errorToast.offsetWidth;
@@ -46,7 +49,6 @@ function copyIP() {
     });
 }
 
-// Авторизация / Регистрация / Профиль
 const authTabs = document.querySelectorAll('.auth-tab');
 const loginForm = document.getElementById('login-form');
 const registerForm = document.getElementById('register-form');
@@ -55,7 +57,7 @@ const authBox = document.getElementById('auth-box');
 const profileBox = document.getElementById('profile-box');
 const authNavBtn = document.getElementById('auth-nav-btn');
 
-const REG_COOLDOWN_MS = 60 * 60 * 1000; // 1 час
+const REG_COOLDOWN_MS = 60 * 60 * 1000;
 const REG_CD_KEY = 'mwc_last_reg_ts';
 
 authTabs.forEach(tab => {
@@ -65,7 +67,7 @@ authTabs.forEach(tab => {
         const mode = tab.getAttribute('data-auth');
         loginForm.classList.toggle('active', mode === 'login');
         registerForm.classList.toggle('active', mode === 'register');
-        authMessage.textContent = '';
+        if (authMessage) authMessage.textContent = '';
     });
 });
 
@@ -101,7 +103,7 @@ async function loadProfile(user) {
 
 registerForm.addEventListener('submit', async (e) => {
     e.preventDefault();
-    authMessage.textContent = '';
+    if (authMessage) authMessage.textContent = '';
 
     const lastReg = Number(localStorage.getItem(REG_CD_KEY) || 0);
     const elapsed = Date.now() - lastReg;
@@ -122,10 +124,10 @@ registerForm.addEventListener('submit', async (e) => {
 
     const hasMinLen = password.length >= 8;
     const hasUpper = /[A-ZА-ЯЁІЇЄҐ]/.test(password);
-    const hasSpecial = /[^a-zA-Zа-яА-ЯёЁіІїЇєЄґҐ0-9]/.test(password);
+    const hasSpecial = /[^A-Za-zА-Яа-яЁёІіЇїЄєҐґ0-9]/.test(password);
 
     if (!hasMinLen || !hasUpper || !hasSpecial) {
-        showErrorToast('Пароль должен содержать минимум 8 символов, 1 заглавную букву и 1 специальный символ.');
+        showErrorToast('Пароль: мин. 8 символов, 1 заглавная буква и 1 спецсимвол.');
         return;
     }
 
@@ -157,14 +159,14 @@ registerForm.addEventListener('submit', async (e) => {
 
     if (data.session) {
         await loadProfile(data.user);
-    } else {
+    } else if (authMessage) {
         authMessage.textContent = 'Аккаунт создан. Проверь почту для подтверждения.';
     }
 });
 
 loginForm.addEventListener('submit', async (e) => {
     e.preventDefault();
-    authMessage.textContent = '';
+    if (authMessage) authMessage.textContent = '';
 
     const email = document.getElementById('login-email').value.trim();
     const password = document.getElementById('login-password').value;
@@ -192,7 +194,6 @@ db.auth.onAuthStateChange((_event, session) => {
     loadProfile(session ? session.user : null);
 })();
 
-// Динамический майнкрафтерский фон
 const canvas = document.getElementById('mc-canvas');
 const ctx = canvas.getContext('2d');
 
