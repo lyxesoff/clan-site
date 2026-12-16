@@ -68,6 +68,7 @@
                         <li><i class="fa-solid fa-check"></i> Полный алмазный сет на чарах, меч, кирка, топор и т.д.</li>
                         <li><i class="fa-solid fa-check"></i> Подписано VIP и твой ник</li>
                     </ul>
+                    <button type="button" class="buy-rank-btn" onclick="openDonateSupport('VIP', 100)">Купить VIP (100 WC)</button>
                 </div>
 
                 <div class="card">
@@ -84,12 +85,33 @@
                         <li><i class="fa-solid fa-check"></i> Подписано PREMIUM и твой ник</li>
                         <li><i class="fa-solid fa-check"></i> Кик из голосовых каналов в Discord и другие плюсы (без команд)</li>
                     </ul>
+                    <button type="button" class="buy-rank-btn" onclick="openDonateSupport('PREMIUM', 250)">Купить PREMIUM (250 WC)</button>
                 </div>
             </div>
         </section>
 
         <section id="shop" class="tab-content">
             <h2 class="section-title">МАГАЗИН <span class="accent">WC</span></h2>
+            <div class="shop-grid">
+                <div class="shop-card">
+                    <div class="shop-icon"><i class="fa-solid fa-shield-halved"></i></div>
+                    <h3>Набор выживальщика</h3>
+                    <p>Стартовые ресурсы, еда и инструменты для быстрого развития на сервере.</p>
+                    <div class="shop-footer">
+                        <span class="shop-price">75 <span>WC</span></span>
+                        <button type="button" class="buy-rank-btn small-btn" onclick="openDonateSupport('Набор выживальщика', 75)">Купить</button>
+                    </div>
+                </div>
+                <div class="shop-card">
+                    <div class="shop-icon"><i class="fa-solid fa-box-open"></i></div>
+                    <h3>Кейс клана</h3>
+                    <p>Шанс получить редкие предметы, ресурсы и бонусы для игры с кланом.</p>
+                    <div class="shop-footer">
+                        <span class="shop-price">120 <span>WC</span></span>
+                        <button type="button" class="buy-rank-btn small-btn" onclick="openDonateSupport('Кейс клана', 120)">Купить</button>
+                    </div>
+                </div>
+            </div>
         </section>
 
         <section id="rules" class="tab-content">
@@ -166,23 +188,110 @@
                 <div id="auth-message" class="auth-message"></div>
             </div>
 
-            <div id="profile-box" class="profile-box" style="display: none;">
-                <div class="profile-row">
-                    <span>Никнейм</span>
-                    <strong id="profile-nick">-</strong>
+            <div id="profile-box" class="profile-dashboard" style="display: none;">
+                <div class="profile-card">
+                    <div class="profile-top">
+                        <div>
+                            <span class="profile-label">ИГРОВОЙ НИК</span>
+                            <h3 id="profile-nick" class="profile-nick">-</h3>
+                        </div>
+                        <span id="profile-rank" class="rank-pill">Игрок</span>
+                    </div>
+
+                    <div class="balance-box">
+                        <div>
+                            <span class="profile-label">БАЛАНС</span>
+                            <div class="balance-value">
+                                <span id="profile-wc">0</span>
+                                <span class="accent">WC</span>
+                            </div>
+                        </div>
+                        <button type="button" id="open-topup-btn" class="plus-btn" title="Пополнить баланс WC">
+                            <i class="fa-solid fa-plus"></i>
+                        </button>
+                    </div>
+
+                    <button type="button" id="logout-btn" class="logout-btn">Выйти</button>
                 </div>
-                <div class="profile-row">
-                    <span>Баланс</span>
-                    <strong><span id="profile-wc">0</span> <span class="accent">WC</span></strong>
+
+                <div class="inventory-card">
+                    <div class="inventory-header">
+                        <h4><i class="fa-solid fa-backpack"></i> ИНВЕНТАРЬ</h4>
+                        <span id="inventory-count" class="inv-count">0 предметов</span>
+                    </div>
+                    <div id="inventory-grid" class="inventory-grid"></div>
                 </div>
-                <div class="profile-row">
-                    <span>Привилегия</span>
-                    <strong id="profile-rank">Игрок</strong>
-                </div>
-                <button type="button" id="logout-btn" class="logout-btn">Выйти</button>
             </div>
         </section>
     </main>
+
+    <!-- Модалка пополнения WC и перехода в техподдержку @bosrut -->
+    <div id="topup-modal" class="modal-backdrop" style="display: none;">
+        <div class="modal-card">
+            <div class="modal-header">
+                <h3>ПОПОЛНЕНИЕ <span class="accent">WC</span></h3>
+                <button type="button" id="close-topup-btn" class="modal-close"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+
+            <p class="modal-subtitle">Минимум 50 WC. Перед любой оплатой обязательно напиши в техподдержку <strong>@bosrut</strong>.</p>
+
+            <div class="pay-methods">
+                <button type="button" class="pay-method active" data-method="stars">
+                    <i class="fa-solid fa-star"></i>
+                    <span>Telegram звёзды</span>
+                </button>
+                <button type="button" class="pay-method" data-method="ua_card">
+                    <i class="fa-solid fa-credit-card"></i>
+                    <span>Укр карты (UA)</span>
+                </button>
+                <button type="button" class="pay-method" data-method="funpay">
+                    <i class="fa-solid fa-gamepad"></i>
+                    <span>FunPay</span>
+                </button>
+            </div>
+
+            <div class="amount-group">
+                <label for="topup-wc-input">Сумма пополнения (минимум 50 WC)</label>
+                <input type="number" id="topup-wc-input" min="50" step="1" value="50">
+                <div class="quick-amounts">
+                    <button type="button" class="quick-amt" data-amt="50">50 WC</button>
+                    <button type="button" class="quick-amt" data-amt="100">100 WC</button>
+                    <button type="button" class="quick-amt" data-amt="250">250 WC</button>
+                    <button type="button" class="quick-amt" data-amt="500">500 WC</button>
+                </div>
+            </div>
+
+            <div class="calc-box">
+                <div class="calc-row">
+                    <span>К зачислению:</span>
+                    <strong id="calc-wc-out">50 WC</strong>
+                </div>
+                <div class="calc-row">
+                    <span>К оплате (<span id="calc-method-label">Telegram звёзды</span>):</span>
+                    <strong id="calc-pay-out" class="accent">50 звёзд</strong>
+                </div>
+                <div id="method-note" class="method-note">
+                    Курс: 50 звёзд = 50 WC (1 звезда = 1 WC).
+                </div>
+            </div>
+
+            <div class="support-box">
+                <div class="support-title">
+                    <i class="fa-solid fa-headset"></i>
+                    <span>Перед оплатой напиши в техподдержку: <strong>@bosrut</strong></span>
+                </div>
+                <textarea id="support-order-preview" class="order-preview" rows="5" readonly></textarea>
+                <div class="modal-actions">
+                    <button type="button" id="copy-order-btn" class="secondary-btn">
+                        <i class="fa-regular fa-copy"></i> Копировать текст
+                    </button>
+                    <a id="go-support-link" href="https://t.me/bosrut" target="_blank" rel="noopener noreferrer" class="support-go-btn">
+                        <i class="fa-brands fa-telegram"></i> Написать @bosrut перед оплатой
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
 
     <div class="floating-socials">
         <a href="https://t.me/MyWolfClan" target="_blank" class="social-btn tg" title="Telegram">
