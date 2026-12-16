@@ -16,6 +16,25 @@ navBtns.forEach(btn => {
     });
 });
 
+// Рамка ошибки справа с автоскрытием через 3 сек
+const errorToast = document.getElementById('error-toast');
+const errorToastText = document.getElementById('error-toast-text');
+let errorToastTimer = null;
+
+function showErrorToast(message) {
+    errorToastText.textContent = message;
+    errorToast.classList.remove('show');
+    void errorToast.offsetWidth;
+    errorToast.classList.add('show');
+
+    if (errorToastTimer) {
+        clearTimeout(errorToastTimer);
+    }
+    errorToastTimer = setTimeout(() => {
+        errorToast.classList.remove('show');
+    }, 3000);
+}
+
 function copyIP() {
     const ipText = document.getElementById('server-ip').innerText;
     navigator.clipboard.writeText(ipText).then(() => {
@@ -84,12 +103,11 @@ registerForm.addEventListener('submit', async (e) => {
     e.preventDefault();
     authMessage.textContent = '';
 
-    // Проверка КД 1 час
     const lastReg = Number(localStorage.getItem(REG_CD_KEY) || 0);
     const elapsed = Date.now() - lastReg;
     if (lastReg && elapsed < REG_COOLDOWN_MS) {
         const minsLeft = Math.ceil((REG_COOLDOWN_MS - elapsed) / 60000);
-        authMessage.textContent = `Повторная регистрация доступна через ${minsLeft} мин.`;
+        showErrorToast(`Повторная регистрация доступна через ${minsLeft} мин.`);
         return;
     }
 
@@ -97,36 +115,23 @@ registerForm.addEventListener('submit', async (e) => {
     const email = document.getElementById('reg-email').value.trim();
     const password = document.getElementById('reg-password').value;
 
-    // Проверка формата ника Minecraft
     if (!/^[a-zA-Z0-9_]{3,16}$/.test(nickname)) {
-        authMessage.textContent = 'Укажите корректный игровой ник Minecraft (3–16 символов: латиница, цифры, _).';
+        showErrorToast('Укажите корректный игровой ник Minecraft (3–16 символов: латиница, цифры, _).');
         return;
     }
 
-    // Проверка сложности пароля: мин. 8 символов, 1 заглавная, 1 спецсимвол
     const hasMinLen = password.length >= 8;
     const hasUpper = /[A-ZА-ЯЁІЇЄҐ]/.test(password);
     const hasSpecial = /[^a-zA-Zа-яА-ЯёЁіІїЇєЄґҐ0-9]/.test(password);
 
     if (!hasMinLen || !hasUpper || !hasSpecial) {
-        authMessage.textContent = 'Пароль должен содержать минимум 8 символов, 1 заглавную букву и 1 специальный символ.';
-        return;
-    }
-
-    // Проверка, занят ли ник в базе
-    const { data: isTaken, error: checkError } = await db.rpc('is_nickname_taken', { nick: nickname });
-    if (checkError) {
-        authMessage.textContent = 'Ошибка проверки ника. Попробуйте позже.';
-        return;
-    }
-    if (isTaken) {
-        authMessage.textContent = 'Этот игровой ник уже занят.';
+        showErrorToast('Пароль должен содержать минимум 8 символов, 1 заглавную букву и 1 специальный символ.');
         return;
     }
 
     const { data, error } = await db.auth.signUp({ email, password });
     if (error) {
-        authMessage.textContent = error.message;
+        showErrorToast(error.message);
         return;
     }
 
@@ -140,15 +145,14 @@ registerForm.addEventListener('submit', async (e) => {
 
         if (profileError) {
             if (profileError.code === '23505') {
-                authMessage.textContent = 'Этот игровой ник уже занят.';
+                showErrorToast('Этот игровой ник уже занят.');
             } else {
-                authMessage.textContent = profileError.message;
+                showErrorToast(profileError.message);
             }
             return;
         }
     }
 
-    // Ставим КД 1 час после успешной регистрации
     localStorage.setItem(REG_CD_KEY, String(Date.now()));
 
     if (data.session) {
@@ -167,7 +171,7 @@ loginForm.addEventListener('submit', async (e) => {
 
     const { data, error } = await db.auth.signInWithPassword({ email, password });
     if (error) {
-        authMessage.textContent = error.message;
+        showErrorToast(error.message);
         return;
     }
 
