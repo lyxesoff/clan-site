@@ -8,6 +8,7 @@
     <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;600;800;900&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <link rel="stylesheet" href="style.css">
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 </head>
 <body>
     <canvas id="mc-canvas"></canvas>
@@ -23,6 +24,7 @@
             <button class="nav-btn" data-tab="donate">Донат</button>
             <button class="nav-btn" data-tab="shop">Магазин</button>
             <button class="nav-btn" data-tab="rules">Правила</button>
+            <button class="nav-btn" data-tab="profile" id="auth-nav-btn">Войти</button>
         </nav>
     </header>
 
@@ -32,7 +34,7 @@
                 <div class="badge">MYWOLFCLAN</div>
                 <h1>СЕРВЕР <span class="accent">MYWOLFCLAN</span></h1>
                 <p>Заходи в игру и присоединяйся к MyWolfClan.</p>
-                
+
                 <div class="ip-box" onclick="copyIP()">
                     <div class="ip-info">
                         <span class="ip-label">IP СЕРВЕРА</span>
@@ -123,6 +125,50 @@
                         <p>Администрация оставляет за собой право выдать наказание за действия, мешающие комфортной игре остальных, даже если они не описаны дословно.</p>
                     </div>
                 </div>
+            </div>
+        </section>
+
+        <section id="profile" class="tab-content">
+            <h2 class="section-title">АККАУНТ <span class="accent">MYWOLFCLAN</span></h2>
+
+            <div id="auth-box" class="auth-box">
+                <div class="auth-tabs">
+                    <button type="button" class="auth-tab active" data-auth="login">Вход</button>
+                    <button type="button" class="auth-tab" data-auth="register">Регистрация</button>
+                </div>
+
+                <form id="login-form" class="auth-form active">
+                    <input type="email" id="login-email" placeholder="Email" required>
+                    <input type="password" id="login-password" placeholder="Пароль" required>
+                    <button type="submit" class="auth-submit">Войти</button>
+                </form>
+
+                <form id="register-form" class="auth-form">
+                    <input type="text" id="reg-nickname" placeholder="Обязательно игровой ник из Minecraft" pattern="[a-zA-Z0-9_]{3,16}" minlength="3" maxlength="16" required>
+                    <small class="form-hint">Указывайте строго свой игровой никнейм из Minecraft (3–16 символов: латиница, цифры, _).</small>
+                    <input type="email" id="reg-email" placeholder="Email" required>
+                    <input type="password" id="reg-password" placeholder="Пароль (мин. 8 символов, 1 заглавная, 1 спецсимвол)" minlength="8" required>
+                    <small class="form-hint warning-hint">Не ставьте пароль от вашего аккаунта Minecraft или почты. Минимум 8 символов, одна заглавная буква и один спецсимвол (!@#$%^&* и т.д.).</small>
+                    <button type="submit" class="auth-submit">Создать аккаунт</button>
+                </form>
+
+                <div id="auth-message" class="auth-message"></div>
+            </div>
+
+            <div id="profile-box" class="profile-box" style="display: none;">
+                <div class="profile-row">
+                    <span>Никнейм</span>
+                    <strong id="profile-nick">-</strong>
+                </div>
+                <div class="profile-row">
+                    <span>Баланс</span>
+                    <strong><span id="profile-wc">0</span> <span class="accent">WC</span></strong>
+                </div>
+                <div class="profile-row">
+                    <span>Привилегия</span>
+                    <strong id="profile-rank">Игрок</strong>
+                </div>
+                <button type="button" id="logout-btn" class="logout-btn">Выйти</button>
             </div>
         </section>
     </main>
