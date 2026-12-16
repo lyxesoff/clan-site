@@ -109,6 +109,9 @@ registerForm.addEventListener('submit', async (e) => {
     e.preventDefault();
     if (authMessage) authMessage.textContent = '';
 
+    const submitBtn = registerForm.querySelector('button[type="submit"]');
+    if (submitBtn && submitBtn.disabled) return;
+
     if (!db) {
         showErrorToast('Supabase не инициализирован.');
         return;
@@ -139,6 +142,8 @@ registerForm.addEventListener('submit', async (e) => {
         showErrorToast('Пароль: мин. 8 символов, 1 заглавная буква и 1 спецсимвол.');
         return;
     }
+
+    if (submitBtn) submitBtn.disabled = true;
 
     try {
         const { data, error } = await db.auth.signUp({ email, password });
@@ -172,14 +177,19 @@ registerForm.addEventListener('submit', async (e) => {
         } else if (authMessage) {
             authMessage.textContent = 'Аккаунт создан. Проверь почту для подтверждения.';
         }
-    } catch (err) {
+    } catch (_err) {
         showErrorToast('Нет соединения с сервером регистрации.');
+    } finally {
+        if (submitBtn) submitBtn.disabled = false;
     }
 });
 
 loginForm.addEventListener('submit', async (e) => {
     e.preventDefault();
     if (authMessage) authMessage.textContent = '';
+
+    const submitBtn = loginForm.querySelector('button[type="submit"]');
+    if (submitBtn && submitBtn.disabled) return;
 
     if (!db) {
         showErrorToast('Supabase не инициализирован.');
@@ -189,6 +199,8 @@ loginForm.addEventListener('submit', async (e) => {
     const email = document.getElementById('login-email').value.trim();
     const password = document.getElementById('login-password').value;
 
+    if (submitBtn) submitBtn.disabled = true;
+
     try {
         const { data, error } = await db.auth.signInWithPassword({ email, password });
         if (error) {
@@ -197,8 +209,10 @@ loginForm.addEventListener('submit', async (e) => {
         }
 
         await loadProfile(data.user);
-    } catch (err) {
+    } catch (_err) {
         showErrorToast('Нет соединения с сервером авторизации.');
+    } finally {
+        if (submitBtn) submitBtn.disabled = false;
     }
 });
 
