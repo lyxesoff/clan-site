@@ -1,14 +1,18 @@
+const SUPABASE_URL = 'https://jwehaemsenzzzfnozgde.supabase.co';
+const SUPABASE_KEY = 'sb_publishable_TNON7lTqycNt_cFI7ul2nA_GLbbEXfE';
+const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
 const navBtns = document.querySelectorAll('.nav-btn');
 const tabContents = document.querySelectorAll('.tab-content');
 
+function openTab(target) {
+    navBtns.forEach(b => b.classList.toggle('active', b.getAttribute('data-tab') === target));
+    tabContents.forEach(c => c.classList.toggle('active', c.id === target));
+}
+
 navBtns.forEach(btn => {
     btn.addEventListener('click', () => {
-        navBtns.forEach(b => b.classList.remove('active'));
-        tabContents.forEach(c => c.classList.remove('active'));
-
-        btn.classList.add('active');
-        const target = btn.getAttribute('data-tab');
-        document.getElementById(target).classList.add('active');
+        openTab(btn.getAttribute('data-tab'));
     });
 });
 
@@ -23,7 +27,168 @@ function copyIP() {
     });
 }
 
-// Динамический майнкрафтерский фон (кубические блоки и пиксельные частицы)
+// Авторизация / Регистрация / Профиль
+const authTabs = document.querySelectorAll('.auth-tab');
+const loginForm = document.getElementById('login-form');
+const registerForm = document.getElementById('register-form');
+const authMessage = document.getElementById('auth-message');
+const authBox = document.getElementById('auth-box');
+const profileBox = document.getElementById('profile-box');
+const authNavBtn = document.getElementById('auth-nav-btn');
+
+const REG_COOLDOWN_MS = 60 * 60 * 1000; // 1 час
+const REG_CD_KEY = 'mwc_last_reg_ts';
+
+authTabs.forEach(tab => {
+    tab.addEventListener('click', () => {
+        authTabs.forEach(t => t.classList.remove('active'));
+        tab.classList.add('active');
+        const mode = tab.getAttribute('data-auth');
+        loginForm.classList.toggle('active', mode === 'login');
+        registerForm.classList.toggle('active', mode === 'register');
+        authMessage.textContent = '';
+    });
+});
+
+async function loadProfile(user) {
+    if (!user) {
+        authBox.style.display = 'block';
+        profileBox.style.display = 'none';
+        authNavBtn.textContent = 'Войти';
+        return;
+    }
+
+    authBox.style.display = 'none';
+    profileBox.style.display = 'block';
+    authNavBtn.textContent = 'Профиль';
+
+    const { data, error } = await db
+        .from('profiles')
+        .select('nickname, wc_balance, rank')
+        .eq('id', user.id)
+        .single();
+
+    if (error || !data) {
+        document.getElementById('profile-nick').textContent = user.email;
+        document.getElementById('profile-wc').textContent = '0';
+        document.getElementById('profile-rank').textContent = 'Игрок';
+        return;
+    }
+
+    document.getElementById('profile-nick').textContent = data.nickname;
+    document.getElementById('profile-wc').textContent = data.wc_balance;
+    document.getElementById('profile-rank').textContent = data.rank;
+}
+
+registerForm.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    authMessage.textContent = '';
+
+    // Проверка КД 1 час
+    const lastReg = Number(localStorage.getItem(REG_CD_KEY) || 0);
+    const elapsed = Date.now() - lastReg;
+    if (lastReg && elapsed < REG_COOLDOWN_MS) {
+        const minsLeft = Math.ceil((REG_COOLDOWN_MS - elapsed) / 60000);
+        authMessage.textContent = `Повторная регистрация доступна через ${minsLeft} мин.`;
+        return;
+    }
+
+    const nickname = document.getElementById('reg-nickname').value.trim();
+    const email = document.getElementById('reg-email').value.trim();
+    const password = document.getElementById('reg-password').value;
+
+    // Проверка формата ника Minecraft
+    if (!/^[a-zA-Z0-9_]{3,16}$/.test(nickname)) {
+        authMessage.textContent = 'Укажите корректный игровой ник Minecraft (3–16 символов: латиница, цифры, _).';
+        return;
+    }
+
+    // Проверка сложности пароля: мин. 8 символов, 1 заглавная, 1 спецсимвол
+    const hasMinLen = password.length >= 8;
+    const hasUpper = /[A-ZА-ЯЁІЇЄҐ]/.test(password);
+    const hasSpecial = /[^a-zA-Zа-яА-ЯёЁіІїЇєЄґҐ0-9]/.test(password);
+
+    if (!hasMinLen || !hasUpper || !hasSpecial) {
+        authMessage.textContent = 'Пароль должен содержать минимум 8 символов, 1 заглавную букву и 1 специальный символ.';
+        return;
+    }
+
+    // Проверка, занят ли ник в базе
+    const { data: isTaken, error: checkError } = await db.rpc('is_nickname_taken', { nick: nickname });
+    if (checkError) {
+        authMessage.textContent = 'Ошибка проверки ника. Попробуйте позже.';
+        return;
+    }
+    if (isTaken) {
+        authMessage.textContent = 'Этот игровой ник уже занят.';
+        return;
+    }
+
+    const { data, error } = await db.auth.signUp({ email, password });
+    if (error) {
+        authMessage.textContent = error.message;
+        return;
+    }
+
+    if (data.user) {
+        const { error: profileError } = await db.from('profiles').insert({
+            id: data.user.id,
+            nickname: nickname,
+            wc_balance: 0,
+            rank: 'Игрок'
+        });
+
+        if (profileError) {
+            if (profileError.code === '23505') {
+                authMessage.textContent = 'Этот игровой ник уже занят.';
+            } else {
+                authMessage.textContent = profileError.message;
+            }
+            return;
+        }
+    }
+
+    // Ставим КД 1 час после успешной регистрации
+    localStorage.setItem(REG_CD_KEY, String(Date.now()));
+
+    if (data.session) {
+        await loadProfile(data.user);
+    } else {
+        authMessage.textContent = 'Аккаунт создан. Проверь почту для подтверждения.';
+    }
+});
+
+loginForm.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    authMessage.textContent = '';
+
+    const email = document.getElementById('login-email').value.trim();
+    const password = document.getElementById('login-password').value;
+
+    const { data, error } = await db.auth.signInWithPassword({ email, password });
+    if (error) {
+        authMessage.textContent = error.message;
+        return;
+    }
+
+    await loadProfile(data.user);
+});
+
+document.getElementById('logout-btn').addEventListener('click', async () => {
+    await db.auth.signOut();
+    await loadProfile(null);
+});
+
+db.auth.onAuthStateChange((_event, session) => {
+    loadProfile(session ? session.user : null);
+});
+
+(async () => {
+    const { data: { session } } = await db.auth.getSession();
+    loadProfile(session ? session.user : null);
+})();
+
+// Динамический майнкрафтерский фон
 const canvas = document.getElementById('mc-canvas');
 const ctx = canvas.getContext('2d');
 
@@ -34,9 +199,9 @@ function resizeCanvas() {
 resizeCanvas();
 
 const blockTypes = [
-    { top: '#4ade80', left: '#22c55e', right: '#15803d', stroke: 'rgba(255,255,255,0.08)' }, // трава/блок
-    { top: '#94a3b8', left: '#64748b', right: '#475569', stroke: 'rgba(255,255,255,0.08)' }, // камень
-    { top: '#ff6b78', left: '#ff4655', right: '#b91c2c', stroke: 'rgba(255,255,255,0.12)' }  // акцентный блок
+    { top: '#4ade80', left: '#22c55e', right: '#15803d', stroke: 'rgba(255,255,255,0.08)' },
+    { top: '#94a3b8', left: '#64748b', right: '#475569', stroke: 'rgba(255,255,255,0.08)' },
+    { top: '#ff6b78', left: '#ff4655', right: '#b91c2c', stroke: 'rgba(255,255,255,0.12)' }
 ];
 
 class VoxelBlock {
@@ -75,15 +240,12 @@ class VoxelBlock {
         const s = this.size;
         const half = s / 2;
 
-        // Основной квадратный блок в стиле Minecraft
         ctx.fillStyle = this.palette.left;
         ctx.fillRect(-half, -half, s, s);
 
-        // Верхняя пиксельная грань
         ctx.fillStyle = this.palette.top;
         ctx.fillRect(-half, -half, s, s * 0.28);
 
-        // Внутренняя рамка
         ctx.strokeStyle = this.palette.stroke;
         ctx.lineWidth = 1;
         ctx.strokeRect(-half, -half, s, s);
