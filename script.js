@@ -62,6 +62,10 @@ const authNavBtn = document.getElementById('auth-nav-btn');
 const REG_COOLDOWN_MS = 60 * 60 * 1000;
 const REG_CD_KEY = 'mwc_last_reg_ts';
 
+function nickToTechEmail(nickname) {
+    return `${nickname.toLowerCase()}@mywolfclan.local`;
+}
+
 authTabs.forEach(tab => {
     tab.addEventListener('click', () => {
         authTabs.forEach(t => t.classList.remove('active'));
@@ -94,7 +98,10 @@ async function loadProfile(user) {
         .single();
 
     if (error || !data) {
-        document.getElementById('profile-nick').textContent = user.email;
+        const fallbackNick = (user.user_metadata && user.user_metadata.nickname)
+            ? user.user_metadata.nickname
+            : user.email.split('@')[0];
+        document.getElementById('profile-nick').textContent = fallbackNick;
         document.getElementById('profile-wc').textContent = '0';
         document.getElementById('profile-rank').textContent = 'Игрок';
         return;
@@ -126,7 +133,6 @@ registerForm.addEventListener('submit', async (e) => {
     }
 
     const nickname = document.getElementById('reg-nickname').value.trim();
-    const email = document.getElementById('reg-email').value.trim();
     const password = document.getElementById('reg-password').value;
 
     if (!/^[a-zA-Z0-9_]{3,16}$/.test(nickname)) {
@@ -146,36 +152,46 @@ registerForm.addEventListener('submit', async (e) => {
     if (submitBtn) submitBtn.disabled = true;
 
     try {
-        const { data, error } = await db.auth.signUp({ email, password });
-        if (error) {
-            showErrorToast(error.message);
+        const { data: isTaken, error: checkError } = await db.rpc('is_nickname_taken', { nick: nickname });
+        if (!checkError && isTaken) {
+            showErrorToast('Этот игровой ник уже занят.');
             return;
         }
 
-        if (data.user) {
-            const { error: profileError } = await db.from('profiles').insert({
-                id: data.user.id,
-                nickname: nickname,
-                wc_balance: 0,
-                rank: 'Игрок'
-            });
-
-            if (profileError) {
-                if (profileError.code === '23505') {
-                    showErrorToast('Этот игровой ник уже занят.');
-                } else {
-                    showErrorToast(profileError.message);
+        const techEmail = nickToTechEmail(nickname);
+        const { data, error } = await db.auth.signUp({
+            email: techEmail,
+            password,
+            options: {
+                data: {
+                    nickname: nickname
                 }
-                return;
             }
+        });
+
+        if (error) {
+            if (error.message && error.message.toLowerCase().includes('already registered')) {
+                showErrorToast('Этот игровой ник уже занят.');
+            } else {
+                showErrorToast(error.message);
+            }
+            return;
         }
 
         localStorage.setItem(REG_CD_KEY, String(Date.now()));
 
         if (data.session) {
             await loadProfile(data.user);
-        } else if (authMessage) {
-            authMessage.textContent = 'Аккаунт создан. Проверь почту для подтверждения.';
+        } else {
+            const { data: signInData, error: signInError } = await db.auth.signInWithPassword({
+                email: techEmail,
+                password
+            });
+            if (signInError) {
+                showErrorToast('Выключи Confirm email в настройках Supabase.');
+                return;
+            }
+            await loadProfile(signInData.user);
         }
     } catch (_err) {
         showErrorToast('Нет соединения с сервером регистрации.');
@@ -196,15 +212,24 @@ loginForm.addEventListener('submit', async (e) => {
         return;
     }
 
-    const email = document.getElementById('login-email').value.trim();
+    const nickname = document.getElementById('login-nickname').value.trim();
     const password = document.getElementById('login-password').value;
+
+    if (!/^[a-zA-Z0-9_]{3,16}$/.test(nickname)) {
+        showErrorToast('Введите корректный игровой ник (3–16 символов).');
+        return;
+    }
 
     if (submitBtn) submitBtn.disabled = true;
 
     try {
-        const { data, error } = await db.auth.signInWithPassword({ email, password });
+        const techEmail = nickToTechEmail(nickname);
+        const { data, error } = await db.auth.signInWithPassword({
+            email: techEmail,
+            password
+        });
         if (error) {
-            showErrorToast(error.message);
+            showErrorToast('Неверный ник или пароль.');
             return;
         }
 
