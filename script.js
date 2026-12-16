@@ -4,6 +4,31 @@ const db = window.supabase && window.supabase.createClient
     ? window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY)
     : null;
 
+const SUPPORT_USERNAME = 'bosrut';
+const MIN_TOPUP_WC = 50;
+
+// Настройки курса оплаты за 1 WC (при необходимости поменяй числа под свой прайс)
+const PAYMENT_METHODS = {
+    stars: {
+        label: 'Telegram звёзды',
+        unitName: 'звёзд',
+        ratePerWc: 1, // 50 звёзд = 50 WC
+        note: '50 звёзд = 50 WC. Перед оплатой напиши @bosrut.'
+    },
+    ua_card: {
+        label: 'Укр карты (UA)',
+        unitName: 'грн',
+        ratePerWc: 1, // при необходимости укажи курс в грн за 1 WC, например 0.5 или 1
+        note: 'Оплата только украинскими картами (UA). Перед оплатой напиши @bosrut.'
+    },
+    funpay: {
+        label: 'FunPay',
+        unitName: 'руб',
+        ratePerWc: 1, // при необходимости укажи цену в рублях за 1 WC
+        note: 'Оформление через FunPay. Перед оплатой напиши @bosrut.'
+    }
+};
+
 const navBtns = document.querySelectorAll('.nav-btn');
 const tabContents = document.querySelectorAll('.tab-content');
 
@@ -51,6 +76,7 @@ function copyIP() {
     });
 }
 
+// Авторизация / Регистрация / Профиль / Инвентарь
 const authTabs = document.querySelectorAll('.auth-tab');
 const loginForm = document.getElementById('login-form');
 const registerForm = document.getElementById('register-form');
@@ -61,6 +87,9 @@ const authNavBtn = document.getElementById('auth-nav-btn');
 
 const REG_COOLDOWN_MS = 60 * 60 * 1000;
 const REG_CD_KEY = 'mwc_last_reg_ts';
+
+let currentNickname = 'Гость';
+let customOrderText = '';
 
 function nickToTechEmail(nickname) {
     return `${nickname.toLowerCase()}@mywolfclan.local`;
@@ -77,11 +106,45 @@ authTabs.forEach(tab => {
     });
 });
 
+function renderInventory(items = []) {
+    const grid = document.getElementById('inventory-grid');
+    const countEl = document.getElementById('inventory-count');
+    if (!grid || !countEl) return;
+
+    const normalized = Array.isArray(items) ? items : [];
+    countEl.textContent = `${normalized.length} предметов`;
+
+    const totalSlots = Math.max(6, normalized.length + (normalized.length % 2 === 0 ? 2 : 1));
+    grid.innerHTML = '';
+
+    for (let i = 0; i < totalSlots; i++) {
+        const item = normalized[i];
+        const slot = document.createElement('div');
+        if (item) {
+            slot.className = 'inv-slot filled';
+            slot.innerHTML = `
+                <i class="fa-solid ${item.icon || 'fa-cube'}"></i>
+                <div class="inv-item-name">${item.name || 'Предмет'}</div>
+                <div class="inv-item-qty">x${item.qty || 1}</div>
+            `;
+        } else {
+            slot.className = 'inv-slot empty';
+            slot.innerHTML = `
+                <i class="fa-solid fa-box"></i>
+                <div class="inv-item-qty">Пусто</div>
+            `;
+        }
+        grid.appendChild(slot);
+    }
+}
+
 async function loadProfile(user) {
     if (!user) {
+        currentNickname = 'Гость';
         authBox.style.display = 'block';
         profileBox.style.display = 'none';
         authNavBtn.textContent = 'Войти';
+        renderInventory([]);
         return;
     }
 
@@ -93,7 +156,7 @@ async function loadProfile(user) {
 
     const { data, error } = await db
         .from('profiles')
-        .select('nickname, wc_balance, rank')
+        .select('*')
         .eq('id', user.id)
         .single();
 
@@ -101,15 +164,31 @@ async function loadProfile(user) {
         const fallbackNick = (user.user_metadata && user.user_metadata.nickname)
             ? user.user_metadata.nickname
             : user.email.split('@')[0];
+        currentNickname = fallbackNick;
         document.getElementById('profile-nick').textContent = fallbackNick;
         document.getElementById('profile-wc').textContent = '0';
         document.getElementById('profile-rank').textContent = 'Игрок';
+        renderInventory([]);
         return;
     }
 
+    currentNickname = data.nickname;
     document.getElementById('profile-nick').textContent = data.nickname;
-    document.getElementById('profile-wc').textContent = data.wc_balance;
-    document.getElementById('profile-rank').textContent = data.rank;
+    document.getElementById('profile-wc').textContent = data.wc_balance ?? 0;
+    document.getElementById('profile-rank').textContent = data.rank || 'Игрок';
+
+    let invItems = [];
+    if (Array.isArray(data.inventory)) {
+        invItems = data.inventory;
+    } else if (typeof data.inventory === 'string' && data.inventory.trim()) {
+        try {
+            const parsed = JSON.parse(data.inventory);
+            if (Array.isArray(parsed)) invItems = parsed;
+        } catch (_e) {
+            invItems = [];
+        }
+    }
+    renderInventory(invItems);
 }
 
 registerForm.addEventListener('submit', async (e) => {
@@ -245,6 +324,120 @@ document.getElementById('logout-btn').addEventListener('click', async () => {
     if (db) await db.auth.signOut();
     await loadProfile(null);
 });
+
+// Модалка пополнения WC и перехода в техподдержку @bosrut
+const topupModal = document.getElementById('topup-modal');
+const openTopupBtn = document.getElementById('open-topup-btn');
+const closeTopupBtn = document.getElementById('close-topup-btn');
+const topupWcInput = document.getElementById('topup-wc-input');
+const payMethodBtns = document.querySelectorAll('.pay-method');
+const quickAmtBtns = document.querySelectorAll('.quick-amt');
+const calcWcOut = document.getElementById('calc-wc-out');
+const calcMethodLabel = document.getElementById('calc-method-label');
+const calcPayOut = document.getElementById('calc-pay-out');
+const methodNoteEl = document.getElementById('method-note');
+const supportOrderPreview = document.getElementById('support-order-preview');
+const copyOrderBtn = document.getElementById('copy-order-btn');
+const goSupportLink = document.getElementById('go-support-link');
+
+let selectedMethod = 'stars';
+
+function updateTopupCalculator() {
+    const rawVal = Number(topupWcInput.value);
+    const wcAmount = Number.isFinite(rawVal) && rawVal > 0 ? Math.floor(rawVal) : MIN_TOPUP_WC;
+    const methodInfo = PAYMENT_METHODS[selectedMethod] || PAYMENT_METHODS.stars;
+    const payTotal = Math.ceil(wcAmount * methodInfo.ratePerWc);
+
+    calcWcOut.textContent = `${wcAmount} WC`;
+    calcMethodLabel.textContent = methodInfo.label;
+    calcPayOut.textContent = `${payTotal} ${methodInfo.unitName}`;
+    methodNoteEl.textContent = methodInfo.note;
+
+    const text = customOrderText ||
+        `Привет @${SUPPORT_USERNAME}! Хочу пополнить баланс на сервере MyWolfClan:\n` +
+        `Ник: ${currentNickname}\n` +
+        `Сумма: ${wcAmount} WC (минимум 50 WC)\n` +
+        `Способ оплаты: ${methodInfo.label} (${payTotal} ${methodInfo.unitName})\n` +
+        `Пишу перед оплатой.`;
+
+    supportOrderPreview.value = text;
+    goSupportLink.href = `https://t.me/${SUPPORT_USERNAME}?text=${encodeURIComponent(text)}`;
+}
+
+function openTopupModal(defaultWc = 50, orderOverride = '') {
+    customOrderText = orderOverride;
+    topupWcInput.value = String(Math.max(MIN_TOPUP_WC, Number(defaultWc) || MIN_TOPUP_WC));
+    updateTopupCalculator();
+    topupModal.style.display = 'flex';
+}
+
+function openDonateSupport(itemName, wcCost) {
+    const methodInfo = PAYMENT_METHODS[selectedMethod] || PAYMENT_METHODS.stars;
+    const msg =
+        `Привет @${SUPPORT_USERNAME}! Хочу купить на сервере MyWolfClan:\n` +
+        `Ник: ${currentNickname}\n` +
+        `Товар: ${itemName} (${wcCost} WC)\n` +
+        `Способ оплаты: ${methodInfo.label}\n` +
+        `Пишу перед оплатой.`;
+    openTopupModal(Math.max(MIN_TOPUP_WC, wcCost), msg);
+}
+
+openTopupBtn.addEventListener('click', () => {
+    openTopupModal(50, '');
+});
+
+closeTopupBtn.addEventListener('click', () => {
+    topupModal.style.display = 'none';
+});
+
+topupModal.addEventListener('click', (e) => {
+    if (e.target === topupModal) {
+        topupModal.style.display = 'none';
+    }
+});
+
+payMethodBtns.forEach(btn => {
+    btn.addEventListener('click', () => {
+        payMethodBtns.forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        selectedMethod = btn.getAttribute('data-method');
+        customOrderText = '';
+        updateTopupCalculator();
+    });
+});
+
+topupWcInput.addEventListener('input', () => {
+    customOrderText = '';
+    updateTopupCalculator();
+});
+
+topupWcInput.addEventListener('change', () => {
+    const val = Number(topupWcInput.value);
+    if (!Number.isFinite(val) || val < MIN_TOPUP_WC) {
+        topupWcInput.value = String(MIN_TOPUP_WC);
+        showErrorToast(`Минимальное пополнение — ${MIN_TOPUP_WC} WC.`);
+    }
+    customOrderText = '';
+    updateTopupCalculator();
+});
+
+quickAmtBtns.forEach(btn => {
+    btn.addEventListener('click', () => {
+        const amt = Number(btn.getAttribute('data-amt')) || MIN_TOPUP_WC;
+        topupWcInput.value = String(Math.max(MIN_TOPUP_WC, amt));
+        customOrderText = '';
+        updateTopupCalculator();
+    });
+});
+
+copyOrderBtn.addEventListener('click', () => {
+    if (!supportOrderPreview.value) return;
+    navigator.clipboard.writeText(supportOrderPreview.value).then(() => {
+        showErrorToast('Текст для @bosrut скопирован.');
+    });
+});
+
+renderInventory([]);
 
 if (db) {
     db.auth.onAuthStateChange((_event, session) => {
