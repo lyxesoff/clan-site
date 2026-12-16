@@ -1,209 +1,113 @@
 <!DOCTYPE html>
-<html lang="uk">
+<html lang="ru">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>MyWolfClan — Офіційний сайт сервера</title>
-    <!-- Підключення іконки у вкладці (favicon) -->
+    <title>MyWolfClan — Официальный сайт сервера</title>
     <link rel="icon" type="image/png" href="favicon.png">
-    <!-- Підключення шрифтів та іконок -->
     <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;600;800;900&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <link rel="stylesheet" href="style.css">
 </head>
 <body>
-    <!-- Анімований фон -->
-    <canvas id="particles-canvas"></canvas>
+    <canvas id="mc-canvas"></canvas>
     <div class="bg-glow"></div>
 
-    <!-- Шапка сайту -->
     <header>
         <div class="logo">
             <img src="favicon.png" alt="Logo" onerror="this.style.display='none'">
             <span>MYWOLF<span class="accent">CLAN</span></span>
         </div>
         <nav>
-            <button class="nav-btn active" data-tab="home">Головна</button>
+            <button class="nav-btn active" data-tab="home">Главная</button>
             <button class="nav-btn" data-tab="donate">Донат</button>
             <button class="nav-btn" data-tab="shop">Магазин</button>
             <button class="nav-btn" data-tab="rules">Правила</button>
         </nav>
     </header>
 
-    <!-- Основний контент -->
     <main>
-        <!-- РОЗДІЛ: ГОЛОВНА -->
         <section id="home" class="tab-content active">
             <div class="hero">
-                <div class="badge">СЕЗОН ВІДКРИТО</div>
-                <h1>ТВОЯ ІСТОРІЯ ПОЧИНАЄТЬСЯ В <span class="accent">MYWOLFCLAN</span></h1>
-                <p>Унікальні механіки, жорсткі кланові війни, стабільний TPS та чесна адміністрація. Приєднуйся до зграї вже зараз.</p>
+                <div class="badge">MYWOLFCLAN</div>
+                <h1>СЕРВЕР <span class="accent">MYWOLFCLAN</span></h1>
+                <p>Заходи в игру и присоединяйся к MyWolfClan.</p>
                 
                 <div class="ip-box" onclick="copyIP()">
                     <div class="ip-info">
-                        <span class="ip-label">IP СЕРВЕРА (JAVA 1.16.5 - 1.20.4)</span>
+                        <span class="ip-label">IP СЕРВЕРА</span>
                         <span class="ip-address" id="server-ip">185.16.38.151:25658</span>
                     </div>
-                    <button class="copy-btn"><i class="fa-regular fa-copy"></i> Скопіювати</button>
+                    <button class="copy-btn"><i class="fa-regular fa-copy"></i> Копировать</button>
                 </div>
-                <div id="copy-toast" class="toast">IP скопійовано в буфер обміну!</div>
-
-                <div class="features-grid">
-                    <div class="feature-card">
-                        <i class="fa-solid fa-shield-halved"></i>
-                        <h3>Захист від читерів</h3>
-                        <p>Сучасний античит та активна модерація 24/7.</p>
-                    </div>
-                    <div class="feature-card">
-                        <i class="fa-solid fa-khanda"></i>
-                        <h3>Кланові битви</h3>
-                        <p>Захоплюй території, прокачуй клан та забирай топи.</p>
-                    </div>
-                    <div class="feature-card">
-                        <i class="fa-solid fa-server"></i>
-                        <h3>Потужне залізо</h3>
-                        <p>Ніяких лагів навіть при максимальному онлайні.</p>
-                    </div>
-                </div>
+                <div id="copy-toast" class="toast">IP скопирован</div>
             </div>
         </section>
 
-        <!-- РОЗДІЛ: ДОНАТ -->
         <section id="donate" class="tab-content">
-            <h2 class="section-title">ПРИВІЛЕЇ <span class="accent">СЕРВЕРА</span></h2>
-            <div class="cards-grid">
-                <div class="card">
-                    <div class="card-header">
-                        <span class="rank-tag tier-1">WOLF</span>
-                        <div class="price">99 <span>₴</span></div>
-                    </div>
-                    <ul class="perks">
-                        <li><i class="fa-solid fa-check"></i> Префікс [WOLF] у чаті</li>
-                        <li><i class="fa-solid fa-check"></i> Набір /kit wolf</li>
-                        <li><i class="fa-solid fa-check"></i> 3 точки дому (/sethome)</li>
-                        <li><i class="fa-solid fa-check"></i> Вхід на повний сервер</li>
-                    </ul>
-                    <button class="buy-btn" onclick="openModal('Привілей WOLF', '99 ₴')">Придбати</button>
-                </div>
-
-                <div class="card popular">
-                    <div class="popular-badge">ТОП ВИБІР</div>
-                    <div class="card-header">
-                        <span class="rank-tag tier-2">ALPHA</span>
-                        <div class="price">249 <span>₴</span></div>
-                    </div>
-                    <ul class="perks">
-                        <li><i class="fa-solid fa-check"></i> Всі можливості WOLF</li>
-                        <li><i class="fa-solid fa-check"></i> Префікс [ALPHA] у чаті</li>
-                        <li><i class="fa-solid fa-check"></i> Політ у лобі та приваті (/fly)</li>
-                        <li><i class="fa-solid fa-check"></i> 6 точок дому (/sethome)</li>
-                        <li><i class="fa-solid fa-check"></i> Збереження інвентарю</li>
-                    </ul>
-                    <button class="buy-btn" onclick="openModal('Привілей ALPHA', '249 ₴')">Придбати</button>
-                </div>
-
-                <div class="card">
-                    <div class="card-header">
-                        <span class="rank-tag tier-3">LEGEND</span>
-                        <div class="price">499 <span>₴</span></div>
-                    </div>
-                    <ul class="perks">
-                        <li><i class="fa-solid fa-check"></i> Всі можливості ALPHA</li>
-                        <li><i class="fa-solid fa-check"></i> Префікс [LEGEND] з градієнтом</li>
-                        <li><i class="fa-solid fa-check"></i> Доступ до /god та /repair</li>
-                        <li><i class="fa-solid fa-check"></i> 15 точок дому (/sethome)</li>
-                        <li><i class="fa-solid fa-check"></i> Особистий бустер монет x2</li>
-                    </ul>
-                    <button class="buy-btn" onclick="openModal('Привілей LEGEND', '499 ₴')">Придбати</button>
-                </div>
-            </div>
+            <h2 class="section-title">ДОНАТ <span class="accent">WC</span></h2>
         </section>
 
-        <!-- РОЗДІЛ: МАГАЗИН -->
         <section id="shop" class="tab-content">
-            <h2 class="section-title">ІГРОВИЙ <span class="accent">МАГАЗИН</span></h2>
-            <div class="cards-grid">
-                <div class="card shop-card">
-                    <i class="fa-solid fa-box-open item-icon"></i>
-                    <h3>Донат-Кейс (x3)</h3>
-                    <p class="item-desc">Шанс вибити привілей від WOLF до LEGEND.</p>
-                    <div class="price">75 <span>₴</span></div>
-                    <button class="buy-btn" onclick="openModal('Донат-Кейс (x3)', '75 ₴')">Купити</button>
-                </div>
-
-                <div class="card shop-card">
-                    <i class="fa-solid fa-coins item-icon"></i>
-                    <h3>10,000 Монет</h3>
-                    <p class="item-desc">Ігрова валюта для торгівлі та прокачки клану.</p>
-                    <div class="price">50 <span>₴</span></div>
-                    <button class="buy-btn" onclick="openModal('10,000 Монет', '50 ₴')">Купити</button>
-                </div>
-
-                <div class="card shop-card">
-                    <i class="fa-solid fa-key item-icon"></i>
-                    <h3>Розбан акаунту</h3>
-                    <p class="item-desc">Миттєве зняття блокування з вашого нікнейму.</p>
-                    <div class="price">150 <span>₴</span></div>
-                    <button class="buy-btn" onclick="openModal('Розбан акаунту', '150 ₴')">Купити</button>
-                </div>
-            </div>
+            <h2 class="section-title">МАГАЗИН <span class="accent">WC</span></h2>
         </section>
 
-        <!-- РОЗДІЛ: ПРАВИЛА -->
         <section id="rules" class="tab-content">
-            <h2 class="section-title">ПРАВИЛА <span class="accent">ПРОЄКТУ</span></h2>
+            <h2 class="section-title">ПРАВИЛА <span class="accent">СЕРВЕРА</span></h2>
             <div class="rules-container">
                 <div class="rule-item">
-                    <span class="rule-num">1.1</span>
+                    <span class="rule-num">1.</span>
                     <div class="rule-text">
-                        <h4>Заборона стороннього ПЗ</h4>
-                        <p>Використання читів, макросів, X-Ray та будь-яких модифікацій, що дають перевагу в грі, карається перманентним баном.</p>
+                        <h4>Без читов и софта</h4>
+                        <p>Запрещены любые чит-клиенты, X-Ray, автокликеры и моды, дающие преимущество в игре (разрешены только миникарты без радара игроков/пещер, Litematica и оптимизация).</p>
                     </div>
                 </div>
                 <div class="rule-item">
-                    <span class="rule-num">1.2</span>
+                    <span class="rule-num">2.</span>
                     <div class="rule-text">
-                        <h4>Поведінка в чаті</h4>
-                        <p>Заборонені образи гравців та адміністрації, розпалювання ворожнечі, спам, флуд та реклама сторонніх ресурсів.</p>
+                        <h4>Уважай чужую территорию</h4>
+                        <p>Гриферство, воровство из чужих сундуков и намеренная порча ландшафта рядом с базами других игроков запрещены.</p>
                     </div>
                 </div>
                 <div class="rule-item">
-                    <span class="rule-num">1.3</span>
+                    <span class="rule-num">3.</span>
                     <div class="rule-text">
-                        <h4>Багоюз та дюпи</h4>
-                        <p>Використання помилок сервера для отримання ресурсів або шкоди економіці суворо заборонено. Про знайдені баги повідомляйте в Discord.</p>
+                        <h4>Честная экономика</h4>
+                        <p>Запрещен обман при обмене/торговле, дюп ресурсов, а также продажа игровых ценностей за реальные деньги (RMT).</p>
                     </div>
                 </div>
                 <div class="rule-item">
-                    <span class="rule-num">1.4</span>
+                    <span class="rule-num">4.</span>
                     <div class="rule-text">
-                        <h4>Торгівля за реальні кошти</h4>
-                        <p>Продаж ігрових цінностей або акаунтів за реальні гроші між гравцями заборонений.</p>
+                        <h4>Адекватное общение</h4>
+                        <p>Без оскорблений, спама, флуда, розжига конфликтов и рекламы сторонних проектов в чате или никах.</p>
+                    </div>
+                </div>
+                <div class="rule-item">
+                    <span class="rule-num">5.</span>
+                    <div class="rule-text">
+                        <h4>Не ломай сервер</h4>
+                        <p>Запрещено строить лаг-машины, намеренно нагружать чанки огромным количеством мобов или использовать баги ядра/плагинов.</p>
+                    </div>
+                </div>
+                <div class="rule-item">
+                    <span class="rule-num">6.</span>
+                    <div class="rule-text">
+                        <h4>Решения администрации</h4>
+                        <p>Администрация оставляет за собой право выдать наказание за действия, мешающие комфортной игре остальных, даже если они не описаны дословно.</p>
                     </div>
                 </div>
             </div>
         </section>
     </main>
 
-    <!-- Фіксовані соцмережі внизу справа -->
     <div class="floating-socials">
-        <a href="https://t.me/MyWolfClan" target="_blank" class="social-btn tg" title="Telegram канал">
+        <a href="https://t.me/MyWolfClan" target="_blank" class="social-btn tg" title="Telegram">
             <i class="fa-brands fa-telegram"></i>
         </a>
-        <a href="https://discord.gg/PKWYweNNd" target="_blank" class="social-btn ds" title="Discord сервер">
+        <a href="https://discord.gg/PKWYweNNd" target="_blank" class="social-btn ds" title="Discord">
             <i class="fa-brands fa-discord"></i>
         </a>
-    </div>
-
-    <!-- Модальне вікно покупки -->
-    <div id="buy-modal" class="modal">
-        <div class="modal-content">
-            <span class="close-modal" onclick="closeModal()">&times;</span>
-            <h3>Оформлення замовлення</h3>
-            <p id="modal-item-name" class="modal-item"></p>
-            <input type="text" id="player-nick" placeholder="Введіть ваш нікнейм у грі" required>
-            <button class="buy-btn" onclick="processPayment()">Перейти до оплати</button>
-        </div>
     </div>
 
     <script src="script.js"></script>
