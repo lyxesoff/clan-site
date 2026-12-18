@@ -1,3 +1,17 @@
+// === НАСТРОЙКА SUPABASE ===
+const SUPABASE_URL = 'https://ntagllppgbsceqhqmhzz.supabase.co';
+const SUPABASE_ANON_KEY = 'sb_publishable_eUF2aV7WWmK_oaWxrgbeSw_7AIiJxuA';
+
+const isSupabaseReady =
+    window.supabase &&
+    SUPABASE_URL.startsWith('http') &&
+    SUPABASE_ANON_KEY.length > 20;
+
+const sb = isSupabaseReady
+    ? window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY)
+    : null;
+
+// === ПЕРЕКЛЮЧЕНИЕ ВКЛАДОК ===
 const navButtons = document.querySelectorAll('.nav-btn');
 const sections = document.querySelectorAll('.tab-section');
 const navLinks = document.getElementById('nav-links');
@@ -116,7 +130,7 @@ function saveUsersDB(db) {
     localStorage.setItem('mwc_users', JSON.stringify(db));
 }
 
-function handleRegister(e) {
+async function handleRegister(e) {
     e.preventDefault();
     const username = document.getElementById('reg-username').value.trim();
     const pass = document.getElementById('reg-password').value;
@@ -128,46 +142,77 @@ function handleRegister(e) {
         return;
     }
 
-    const db = getUsersDB();
-    const lowerKey = username.toLowerCase();
+    if (sb) {
+        const { data: existing } = await sb
+            .from('users')
+            .select('username')
+            .ilike('username', username)
+            .maybeSingle();
 
-    if (db[lowerKey]) {
-        errBox.innerText = 'Этот никнейм уже зарегистрирован!';
-        return;
+        if (existing) {
+            errBox.innerText = 'Этот никнейм уже зарегистрирован!';
+            return;
+        }
+
+        const { error } = await sb
+            .from('users')
+            .insert([{ username, password: pass, wc: 0 }]);
+
+        if (error) {
+            errBox.innerText = 'Ошибка регистрации: ' + error.message;
+            return;
+        }
+    } else {
+        const db = getUsersDB();
+        const lowerKey = username.toLowerCase();
+        if (db[lowerKey]) {
+            errBox.innerText = 'Этот никнейм уже зарегистрирован!';
+            return;
+        }
+        db[lowerKey] = { username, password: pass, wc: 0, createdAt: Date.now() };
+        saveUsersDB(db);
     }
 
-    db[lowerKey] = {
-        username: username,
-        password: pass,
-        wc: 0,
-        createdAt: Date.now()
-    };
-    saveUsersDB(db);
-
     localStorage.setItem('mwc_current_user', username);
-    updateAuthUI();
+    await updateAuthUI();
     closeAuthModal();
     showToast(`Аккаунт ${username} создан!`);
 }
 
-function handleLogin(e) {
+async function handleLogin(e) {
     e.preventDefault();
     const username = document.getElementById('login-username').value.trim();
     const pass = document.getElementById('login-password').value;
     const errBox = document.getElementById('login-error');
 
-    const db = getUsersDB();
-    const userRecord = db[username.toLowerCase()];
+    let loggedName = null;
 
-    if (!userRecord || userRecord.password !== pass) {
-        errBox.innerText = 'Неверный никнейм или пароль!';
-        return;
+    if (sb) {
+        const { data: userRow, error } = await sb
+            .from('users')
+            .select('username, password, wc')
+            .ilike('username', username)
+            .maybeSingle();
+
+        if (error || !userRow || userRow.password !== pass) {
+            errBox.innerText = 'Неверный никнейм или пароль!';
+            return;
+        }
+        loggedName = userRow.username;
+    } else {
+        const db = getUsersDB();
+        const userRecord = db[username.toLowerCase()];
+        if (!userRecord || userRecord.password !== pass) {
+            errBox.innerText = 'Неверный никнейм или пароль!';
+            return;
+        }
+        loggedName = userRecord.username;
     }
 
-    localStorage.setItem('mwc_current_user', userRecord.username);
-    updateAuthUI();
+    localStorage.setItem('mwc_current_user', loggedName);
+    await updateAuthUI();
     closeAuthModal();
-    showToast(`С возвращением, ${userRecord.username}!`);
+    showToast(`С возвращением, ${loggedName}!`);
 }
 
 function logoutUser() {
@@ -176,21 +221,35 @@ function logoutUser() {
     showToast('Вы вышли из аккаунта');
 }
 
-function updateAuthUI() {
+async function fetchUserBalance(username) {
+    if (sb) {
+        const { data } = await sb
+            .from('users')
+            .select('wc')
+            .ilike('username', username)
+            .maybeSingle();
+        return data && typeof data.wc === 'number' ? data.wc : 0;
+    }
+    const db = getUsersDB();
+    const userRecord = db[username.toLowerCase()];
+    return userRecord && typeof userRecord.wc === 'number' ? userRecord.wc : 0;
+}
+
+async function updateAuthUI() {
     const currentUser = localStorage.getItem('mwc_current_user');
     const headerBox = document.getElementById('auth-header-box');
     const wcPill = document.getElementById('wc-pill');
     const wcBalance = document.getElementById('wc-balance');
+    const shopMyBalance = document.getElementById('shop-my-balance');
     const shopHint = document.getElementById('shop-user-hint');
     const chatHint = document.getElementById('chat-user-hint');
 
     if (currentUser) {
-        const db = getUsersDB();
-        const userRecord = db[currentUser.toLowerCase()];
-        const balance = userRecord && typeof userRecord.wc === 'number' ? userRecord.wc : 0;
+        const balance = await fetchUserBalance(currentUser);
 
         wcPill.style.display = 'flex';
         wcBalance.innerText = balance;
+        if (shopMyBalance) shopMyBalance.innerHTML = `Баланс: <strong>${balance} WC</strong>`;
 
         headerBox.innerHTML = `
             <div class="user-profile-pill">
@@ -203,6 +262,7 @@ function updateAuthUI() {
         if (chatHint) chatHint.innerText = `Вы вошли в чат как ${currentUser}`;
     } else {
         wcPill.style.display = 'none';
+        if (shopMyBalance) shopMyBalance.innerHTML = `Баланс: <strong>0 WC</strong>`;
         headerBox.innerHTML = `<button class="auth-open-btn" onclick="openAuthModal('login')">Войти</button>`;
         if (shopHint) shopHint.innerText = 'Авторизуйтесь, чтобы привязать покупки к вашему нику.';
         if (chatHint) chatHint.innerText = 'Войдите в аккаунт, чтобы писать сообщения в общий чат MyWolfClan.';
