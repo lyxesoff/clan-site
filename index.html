@@ -145,41 +145,50 @@
                 <div class="shop-wc-bar">
                     <span>Валюта сервера: <strong class="neon-text">WC</strong></span>
                     <span class="shop-my-balance" id="shop-my-balance">Баланс: <strong>0 WC</strong></span>
-                    <button class="wc-topup-inline-btn" onclick="openTopupModal()">+ Пополнить</button>
+                    <button class="wc-topup-inline-btn" onclick="openTopupModal()">+ Пополнить WC</button>
                 </div>
 
-                <div class="shop-grid-two">
-                    <!-- КОЛОНКА СЛЕВА: VIP -->
-                    <div class="donate-column">
-                        <div class="donate-top-label vip-top-label">VIP</div>
-                        <div class="donate-card vip-card">
-                            <ul class="donate-list">
-                                <li>Жёлтый префикс <strong>[VIP]</strong> в чате и табе</li>
-                                <li>Зачарованный алмазный сет с подписью VIP и вашим ником</li>
-                                <li>Зачарованные алмазные инструменты с подписью</li>
-                                <li>Поддержка проекта MyWolfClan</li>
-                            </ul>
+                <!-- 3 карточки: VIP, Premium, Разбан -->
+                <div class="shop-catalog-grid">
+                    <!-- VIP -->
+                    <div class="item-card vip-item" onclick="openProductModal('vip')">
+                        <div class="item-img-box">
+                            <img src="fotki/vip.png" alt="VIP" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';">
+                            <div class="img-fallback vip-fallback" style="display: none;">VIP</div>
                         </div>
-                        <button class="donate-buy-btn vip-btn" onclick="openTopupModal('VIP')">Купить</button>
+                        <div class="item-info">
+                            <h3 class="item-title vip-color">VIP</h3>
+                            <div class="item-price">299 <span class="wc-tag">WC</span></div>
+                        </div>
                     </div>
 
-                    <!-- КОЛОНКА СПРАВА: PREMIUM -->
-                    <div class="donate-column">
-                        <div class="donate-top-label premium-top-label">PREMIUM</div>
-                        <div class="donate-card premium-card">
-                            <ul class="donate-list">
-                                <li>Всё из привилегии <strong>VIP</strong></li>
-                                <li>Зачарованный незеритовый сет с подписью и ником</li>
-                                <li>Возможность кикать из войс-чата в Discord</li>
-                                <li>Уникальные плюшки без лишних команд</li>
-                            </ul>
+                    <!-- PREMIUM -->
+                    <div class="item-card premium-item" onclick="openProductModal('premium')">
+                        <div class="item-img-box">
+                            <img src="fotki/premium.png" alt="Premium" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';">
+                            <div class="img-fallback premium-fallback" style="display: none;">PREMIUM</div>
                         </div>
-                        <button class="donate-buy-btn premium-btn" onclick="openTopupModal('Premium')">Купить</button>
+                        <div class="item-info">
+                            <h3 class="item-title premium-color">Premium</h3>
+                            <div class="item-price">400 <span class="wc-tag">WC</span></div>
+                        </div>
+                    </div>
+
+                    <!-- РАЗБАН -->
+                    <div class="item-card rozban-item" onclick="openProductModal('rozban')">
+                        <div class="item-img-box">
+                            <img src="fotki/rozban.png" alt="Разбан" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';">
+                            <div class="img-fallback rozban-fallback" style="display: none;">РАЗБАН</div>
+                        </div>
+                        <div class="item-info">
+                            <h3 class="item-title rozban-color">Разбан</h3>
+                            <div class="item-price">120 <span class="wc-tag">WC</span></div>
+                        </div>
                     </div>
                 </div>
 
                 <div class="shop-contact-note">
-                    Перед любой покупкой привилегий или пополнением <strong>WC</strong> обязательно напишите: 
+                    Пополнение <strong>WC</strong> только через модера в Telegram: 
                     <a href="https://t.me/bosrut" target="_blank" class="tg-link">@bosrut</a>
                 </div>
             </div>
@@ -194,12 +203,46 @@
         </section>
     </main>
 
+    <!-- МОДАЛЬНОЕ ОКНО ТОВАРА -->
+    <div class="modal-overlay" id="product-modal">
+        <div class="product-modal-card" id="product-modal-card">
+            <button class="modal-close" onclick="closeProductModal()">✕</button>
+            
+            <div class="product-modal-grid">
+                <div class="product-modal-left">
+                    <h2 class="pm-title" id="pm-title">VIP</h2>
+                    <div class="pm-price" id="pm-price">299 WC</div>
+                    
+                    <button class="pm-buy-btn" id="pm-buy-btn" onclick="openTopupFromProduct()">КУПИТЬ</button>
+
+                    <div class="pm-meta" id="pm-meta">
+                        <p>Название: <strong id="pm-name">VIP</strong></p>
+                        <p>Цена: <strong id="pm-price-text">299 WC</strong></p>
+                        <p>Срок: <strong id="pm-duration">Навсегда</strong></p>
+                    </div>
+
+                    <div class="pm-features-title">Возможности:</div>
+                    <ul class="pm-features-list" id="pm-features">
+                        <!-- Заполняется из script.js -->
+                    </ul>
+                </div>
+
+                <div class="product-modal-right">
+                    <div class="pm-img-frame" id="pm-img-frame">
+                        <img id="pm-img" src="fotki/vip.png" alt="Товар" onerror="this.style.display='none'; document.getElementById('pm-img-fallback').style.display='flex';">
+                        <div class="pm-img-fallback" id="pm-img-fallback" style="display: none;">VIP</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
     <!-- МОДАЛЬНОЕ ОКНО ПОПОЛНЕНИЯ WC -->
     <div class="modal-overlay" id="topup-modal">
         <div class="auth-modal-card topup-modal-card">
             <button class="modal-close" onclick="closeTopupModal()">✕</button>
             <h3 class="modal-title">ПОПОЛНЕНИЕ <span class="neon-text">WC</span></h3>
-            <p class="topup-sub" id="topup-selected-item">Минимальное пополнение: <strong>50 WC</strong></p>
+            <p class="topup-sub" id="topup-selected-item">Пополнение <strong>WC</strong> только через модера в Telegram</p>
 
             <div class="pay-methods">
                 <div class="pay-method-card">
@@ -228,7 +271,7 @@
             </div>
 
             <div class="topup-alert">
-                В любом случае для покупки или пополнения пишите в Telegram: <strong>@bosrut</strong>
+                В любом случае для покупки или пополнения пишите модеру в Telegram: <strong>@bosrut</strong>
             </div>
 
             <a href="https://t.me/bosrut" target="_blank" class="auth-submit-btn topup-tg-btn">
