@@ -140,7 +140,7 @@
         <section id="tab-shop" class="tab-section">
             <div class="glass-panel shop-panel">
                 <h2 class="section-title">ДОНАТ МАГАЗИН</h2>
-                <p class="section-desc" id="shop-user-hint">Авторизуйтесь, чтобы привязать покупки к вашему нику.</p>
+                <p class="section-desc" id="shop-user-hint">Авторизуйтесь, чтобы покупать привилегии с баланса WC.</p>
 
                 <div class="shop-wc-bar">
                     <span>Валюта сервера: <strong class="neon-text">WC</strong></span>
@@ -188,7 +188,7 @@
                 </div>
 
                 <div class="shop-contact-note">
-                    Пополнение <strong>WC</strong> только через модера в Telegram: 
+                    Пополнение <strong>WC</strong> через модера в Telegram: 
                     <a href="https://t.me/bosrut" target="_blank" class="tg-link">@bosrut</a>
                 </div>
             </div>
@@ -213,7 +213,7 @@
                     <h2 class="pm-title" id="pm-title">VIP</h2>
                     <div class="pm-price" id="pm-price">299 WC</div>
                     
-                    <button class="pm-buy-btn" id="pm-buy-btn" onclick="openTopupFromProduct()">КУПИТЬ</button>
+                    <button class="pm-buy-btn" id="pm-buy-btn" onclick="openConfirmBuyModal()">КУПИТЬ</button>
 
                     <div class="pm-meta" id="pm-meta">
                         <p>Название: <strong id="pm-name">VIP</strong></p>
@@ -222,9 +222,7 @@
                     </div>
 
                     <div class="pm-features-title">Возможности:</div>
-                    <ul class="pm-features-list" id="pm-features">
-                        <!-- Заполняется из script.js -->
-                    </ul>
+                    <ul class="pm-features-list" id="pm-features"></ul>
                 </div>
 
                 <div class="product-modal-right">
@@ -232,6 +230,48 @@
                         <img id="pm-img" src="fotki/vip.png" alt="Товар" onerror="this.style.display='none'; document.getElementById('pm-img-fallback').style.display='flex';">
                         <div class="pm-img-fallback" id="pm-img-fallback" style="display: none;">VIP</div>
                     </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- МОДАЛЬНОЕ ОКНО ПОДТВЕРЖДЕНИЯ ПОКУПКИ -->
+    <div class="modal-overlay" id="confirm-buy-modal">
+        <div class="auth-modal-card confirm-modal-card">
+            <button class="modal-close" onclick="closeConfirmBuyModal()">✕</button>
+            <h3 class="modal-title">ПОДТВЕРЖДЕНИЕ</h3>
+            <p class="confirm-text" id="confirm-buy-text">Вы уверены, что хотите купить VIP за 299 WC?</p>
+            <div class="confirm-balance-info" id="confirm-balance-info">Ваш баланс: 0 WC</div>
+            <div class="auth-error" id="confirm-buy-error"></div>
+            <div class="confirm-btns">
+                <button class="confirm-cancel-btn" onclick="closeConfirmBuyModal()">Отмена</button>
+                <button class="auth-submit-btn confirm-ok-btn" id="confirm-ok-btn" onclick="executePurchase()">Подтвердить</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- МОДАЛЬНОЕ ОКНО ПРОФИЛЯ И ИНВЕНТАРЯ -->
+    <div class="modal-overlay" id="profile-modal">
+        <div class="profile-modal-card">
+            <button class="modal-close" onclick="closeProfileModal()">✕</button>
+            <div class="profile-header">
+                <img class="profile-big-avatar" id="profile-big-avatar" src="https://minotar.net/avatar/Steve/64.png" alt="skin">
+                <div class="profile-info">
+                    <div class="profile-nick-row">
+                        <span id="profile-rank-badge" class="rank-badge" style="display: none;"></span>
+                        <h3 id="profile-username">Player</h3>
+                    </div>
+                    <div class="profile-stats">
+                        <span>Баланс: <strong class="neon-text" id="profile-wc">0 WC</strong></span>
+                    </div>
+                </div>
+                <button class="logout-btn profile-logout-btn" onclick="logoutUser()">Выйти</button>
+            </div>
+
+            <div class="profile-inv-section">
+                <h4 class="profile-inv-title">🎒 ВАШ ИНВЕНТАРЬ И ПОКУПКИ</h4>
+                <div class="inventory-list" id="inventory-list">
+                    <div class="inv-empty">У вас пока нет покупок.</div>
                 </div>
             </div>
         </div>
@@ -271,7 +311,7 @@
             </div>
 
             <div class="topup-alert">
-                В любом случае для покупки или пополнения пишите модеру в Telegram: <strong>@bosrut</strong>
+                Для пополнения баланса WC пишите модеру в Telegram: <strong>@bosrut</strong>
             </div>
 
             <a href="https://t.me/bosrut" target="_blank" class="auth-submit-btn topup-tg-btn">
