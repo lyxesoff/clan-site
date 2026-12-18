@@ -68,7 +68,6 @@ body {
     pointer-events: none;
 }
 
-/* === NAVBAR === */
 .navbar {
     position: fixed;
     top: 20px;
@@ -160,26 +159,28 @@ body {
     gap: 10px;
 }
 
-/* === ВАЛЮТА WC === */
 .wc-pill {
     display: flex;
     align-items: center;
-    gap: 6px;
-    background: rgba(0, 255, 136, 0.1);
-    border: 1px solid rgba(0, 255, 136, 0.4);
+    gap: 7px;
+    background: linear-gradient(135deg, rgba(0, 255, 136, 0.14), rgba(0, 184, 255, 0.12));
+    border: 1px solid rgba(0, 255, 136, 0.45);
     padding: 5px 6px 5px 12px;
     border-radius: 12px;
     font-weight: 800;
     font-size: 14px;
+    box-shadow: 0 0 14px rgba(0, 255, 136, 0.15);
 }
 
 .wc-amount {
     color: #fff;
+    font-variant-numeric: tabular-nums;
 }
 
 .wc-label {
     color: var(--primary);
     font-size: 12px;
+    font-weight: 900;
 }
 
 .wc-add-btn {
@@ -200,11 +201,10 @@ body {
 }
 
 .wc-add-btn:hover {
-    transform: scale(1.08);
-    box-shadow: 0 0 12px var(--primary-glow);
+    transform: scale(1.1);
+    box-shadow: 0 0 14px var(--primary-glow);
 }
 
-/* === АВТОРИЗАЦИЯ В ШАПКЕ === */
 .auth-open-btn {
     background: rgba(0, 255, 136, 0.12);
     border: 1px solid var(--primary);
@@ -263,7 +263,6 @@ body {
     color: #fff;
 }
 
-/* === ОСНОВНОЙ КОНТЕНТ === */
 .content-area {
     flex: 1;
     display: flex;
@@ -423,7 +422,6 @@ body {
     margin-bottom: 24px;
 }
 
-/* === ПРАВИЛА === */
 .rules-grid {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
@@ -474,17 +472,25 @@ body {
     color: var(--text-muted);
 }
 
-/* === МАГАЗИН === */
 .shop-wc-bar {
     display: inline-flex;
+    flex-wrap: wrap;
     align-items: center;
+    justify-content: center;
     gap: 16px;
     background: rgba(255, 255, 255, 0.05);
-    border: 1px solid rgba(0, 255, 136, 0.3);
+    border: 1px solid rgba(0, 255, 136, 0.35);
     padding: 10px 20px;
     border-radius: 14px;
-    margin-bottom: 28px;
+    margin-bottom: 30px;
     font-weight: 700;
+    font-size: 14px;
+}
+
+.shop-my-balance {
+    color: #d6e4f0;
+    padding-left: 12px;
+    border-left: 1px solid rgba(255, 255, 255, 0.15);
 }
 
 .wc-topup-inline-btn {
@@ -504,91 +510,82 @@ body {
     transform: translateY(-2px);
 }
 
-.shop-grid {
+.shop-grid-two {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(290px, 1fr));
-    gap: 22px;
-    margin-bottom: 26px;
+    grid-template-columns: 1fr 1fr;
+    gap: 28px;
+    margin-bottom: 28px;
+    align-items: stretch;
+}
+
+.donate-column {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.donate-top-label {
+    font-family: 'Press Start 2P', cursive;
+    font-size: 18px;
+    letter-spacing: 2px;
+    text-align: center;
+    padding: 6px 0;
+}
+
+.vip-top-label {
+    color: var(--vip);
+    text-shadow: 0 0 18px var(--vip-glow);
+}
+
+.premium-top-label {
+    color: var(--premium);
+    text-shadow: 0 0 18px var(--premium-glow);
 }
 
 .donate-card {
-    background: rgba(255, 255, 255, 0.04);
-    border: 1px solid rgba(255, 255, 255, 0.12);
+    flex: 1;
+    background: rgba(12, 16, 24, 0.72);
     border-radius: 22px;
     padding: 28px 24px;
     text-align: left;
     display: flex;
     flex-direction: column;
+    justify-content: center;
     transition: 0.25s ease;
 }
 
 .vip-card {
-    border-color: rgba(255, 215, 0, 0.4);
+    border: 2px solid rgba(255, 215, 0, 0.65);
+    box-shadow: 0 10px 30px rgba(255, 215, 0, 0.12), inset 0 0 24px rgba(255, 215, 0, 0.05);
 }
 
 .vip-card:hover {
-    transform: translateY(-5px);
+    transform: translateY(-4px);
     box-shadow: 0 18px 40px var(--vip-glow);
 }
 
 .premium-card {
-    border-color: rgba(184, 77, 255, 0.45);
+    border: 2px solid rgba(184, 77, 255, 0.7);
+    box-shadow: 0 10px 30px rgba(184, 77, 255, 0.14), inset 0 0 24px rgba(184, 77, 255, 0.06);
 }
 
 .premium-card:hover {
-    transform: translateY(-5px);
+    transform: translateY(-4px);
     box-shadow: 0 18px 40px var(--premium-glow);
-}
-
-.donate-badge {
-    align-self: flex-start;
-    font-family: 'Press Start 2P', cursive;
-    font-size: 11px;
-    padding: 7px 14px;
-    border-radius: 10px;
-    margin-bottom: 14px;
-}
-
-.vip-badge {
-    background: rgba(255, 215, 0, 0.15);
-    color: var(--vip);
-    border: 1px solid var(--vip);
-}
-
-.premium-badge {
-    background: rgba(184, 77, 255, 0.15);
-    color: var(--premium);
-    border: 1px solid var(--premium);
-}
-
-.donate-title {
-    font-size: 22px;
-    font-weight: 900;
-    margin-bottom: 16px;
-}
-
-.vip-text {
-    color: var(--vip);
-}
-
-.premium-text {
-    color: var(--premium);
 }
 
 .donate-list {
     list-style: none;
     display: flex;
     flex-direction: column;
-    gap: 10px;
-    margin-bottom: 24px;
-    flex: 1;
+    gap: 14px;
 }
 
 .donate-list li {
-    font-size: 14px;
-    color: var(--text-muted);
-    line-height: 1.45;
-    padding-left: 20px;
+    font-size: 14.5px;
+    color: #cfd8e8;
+    line-height: 1.5;
+    padding-left: 24px;
     position: relative;
 }
 
@@ -604,29 +601,34 @@ body {
     width: 100%;
     border: none;
     font-weight: 900;
-    font-size: 14px;
-    padding: 13px;
-    border-radius: 12px;
+    font-size: 15px;
+    padding: 15px;
+    border-radius: 14px;
     cursor: pointer;
-    transition: 0.2s;
+    letter-spacing: 0.5px;
+    transition: 0.22s ease;
 }
 
 .vip-btn {
     background: var(--vip);
     color: #090b10;
+    box-shadow: 0 6px 20px rgba(255, 215, 0, 0.25);
 }
 
 .vip-btn:hover {
-    box-shadow: 0 0 20px var(--vip-glow);
+    transform: translateY(-2px);
+    box-shadow: 0 10px 28px var(--vip-glow);
 }
 
 .premium-btn {
     background: var(--premium);
     color: #fff;
+    box-shadow: 0 6px 20px rgba(184, 77, 255, 0.3);
 }
 
 .premium-btn:hover {
-    box-shadow: 0 0 20px var(--premium-glow);
+    transform: translateY(-2px);
+    box-shadow: 0 10px 28px var(--premium-glow);
 }
 
 .shop-contact-note {
@@ -648,7 +650,6 @@ body {
     text-decoration: underline;
 }
 
-/* === МОДАЛЬНЫЕ ОКНА === */
 .modal-overlay {
     position: fixed;
     inset: 0;
@@ -913,7 +914,55 @@ body {
         display: flex;
     }
 
+    .shop-grid-two {
+        grid-template-columns: 1fr;
+    }
+
     .ip-address {
         font-size: 11px;
     }
 }
+script.js (with your Supabase URL and Publishable key):
+
+
+script
+// === НАСТРОЙКА SUPABASE ===
+const SUPABASE_URL = 'https://ntagllppgbsceqhqmhzz.supabase.co';
+const SUPABASE_ANON_KEY = 'sb_publishable_eUF2aV7WWmK_oaWxrgbeSw_7AIiJxuA';
+
+const isSupabaseReady =
+    window.supabase &&
+    SUPABASE_URL.startsWith('http') &&
+    SUPABASE_ANON_KEY.length > 20;
+
+const sb = isSupabaseReady
+    ? window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY)
+    : null;
+
+// === ПЕРЕКЛЮЧЕНИЕ ВКЛАДОК ===
+const navButtons = document.querySelectorAll('.nav-btn');
+const sections = document.querySelectorAll('.tab-section');
+const navLinks = document.getElementById('nav-links');
+const burger = document.getElementById('burger');
+
+function switchTab(tabName) {
+    navButtons.forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.tab === tabName);
+    });
+
+    sections.forEach(sec => {
+        sec.classList.toggle('active', sec.id === `tab-${tabName}`);
+    });
+
+    navLinks.classList.remove('open');
+}
+
+navButtons.forEach(btn => {
+    btn.addEventListener('click', () => {
+        switchTab(btn.dataset.tab);
+    });
+});
+
+burger.addEventListener('click', () => {
+    navLinks.classList.toggle('open');
+});
