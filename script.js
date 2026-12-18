@@ -188,7 +188,7 @@ topupModal.addEventListener('click', (e) => {
     if (e.target === topupModal) closeTopupModal();
 });
 
-// === АВТОРИЗАЦИЯ И РЕГИСТРАЦИЯ ===
+// === АВТОРИЗАЦИЯ И РЕГИСТРАЦИЯ (БЕЗОПАСНАЯ ЧЕРЕЗ RPC) ===
 const authModal = document.getElementById('auth-modal');
 const loginForm = document.getElementById('login-form');
 const registerForm = document.getElementById('register-form');
@@ -227,14 +227,6 @@ function switchAuthMode(mode) {
     }
 }
 
-function getUsersDB() {
-    return JSON.parse(localStorage.getItem('mwc_users') || '{}');
-}
-
-function saveUsersDB(db) {
-    localStorage.setItem('mwc_users', JSON.stringify(db));
-}
-
 async function handleRegister(e) {
     e.preventDefault();
     const username = document.getElementById('reg-username').value.trim();
@@ -247,41 +239,25 @@ async function handleRegister(e) {
         return;
     }
 
-    if (sb) {
-        const { data: existing } = await sb
-            .from('users')
-            .select('username')
-            .ilike('username', username)
-            .maybeSingle();
-
-        if (existing) {
-            errBox.innerText = 'Этот никнейм уже зарегистрирован!';
-            return;
-        }
-
-        const { error } = await sb
-            .from('users')
-            .insert([{ username, password: pass, wc: 0 }]);
-
-        if (error) {
-            errBox.innerText = 'Ошибка регистрации: ' + error.message;
-            return;
-        }
-    } else {
-        const db = getUsersDB();
-        const lowerKey = username.toLowerCase();
-        if (db[lowerKey]) {
-            errBox.innerText = 'Этот никнейм уже зарегистрирован!';
-            return;
-        }
-        db[lowerKey] = { username, password: pass, wc: 0, createdAt: Date.now() };
-        saveUsersDB(db);
+    if (!sb) {
+        errBox.innerText = 'Ошибка подключения к базе данных!';
+        return;
     }
 
-    localStorage.setItem('mwc_current_user', username);
+    const { data, error } = await sb.rpc('mwc_register', {
+        p_username: username,
+        p_password: pass
+    });
+
+    if (error || !data || !data.ok) {
+        errBox.innerText = (data && data.error) ? data.error : 'Ошибка регистрации!';
+        return;
+    }
+
+    localStorage.setItem('mwc_current_user', data.username);
     await updateAuthUI();
     closeAuthModal();
-    showToast(`Аккаунт ${username} создан!`);
+    showToast(`Аккаунт ${data.username} создан!`);
 }
 
 async function handleLogin(e) {
@@ -290,34 +266,25 @@ async function handleLogin(e) {
     const pass = document.getElementById('login-password').value;
     const errBox = document.getElementById('login-error');
 
-    let loggedName = null;
-
-    if (sb) {
-        const { data: userRow, error } = await sb
-            .from('users')
-            .select('username, password, wc')
-            .ilike('username', username)
-            .maybeSingle();
-
-        if (error || !userRow || userRow.password !== pass) {
-            errBox.innerText = 'Неверный никнейм или пароль!';
-            return;
-        }
-        loggedName = userRow.username;
-    } else {
-        const db = getUsersDB();
-        const userRecord = db[username.toLowerCase()];
-        if (!userRecord || userRecord.password !== pass) {
-            errBox.innerText = 'Неверный никнейм или пароль!';
-            return;
-        }
-        loggedName = userRecord.username;
+    if (!sb) {
+        errBox.innerText = 'Ошибка подключения к базе данных!';
+        return;
     }
 
-    localStorage.setItem('mwc_current_user', loggedName);
+    const { data, error } = await sb.rpc('mwc_login', {
+        p_username: username,
+        p_password: pass
+    });
+
+    if (error || !data || !data.ok) {
+        errBox.innerText = (data && data.error) ? data.error : 'Неверный никнейм или пароль!';
+        return;
+    }
+
+    localStorage.setItem('mwc_current_user', data.username);
     await updateAuthUI();
     closeAuthModal();
-    showToast(`С возвращением, ${loggedName}!`);
+    showToast(`С возвращением, ${data.username}!`);
 }
 
 function logoutUser() {
@@ -327,17 +294,12 @@ function logoutUser() {
 }
 
 async function fetchUserBalance(username) {
-    if (sb) {
-        const { data } = await sb
-            .from('users')
-            .select('wc')
-            .ilike('username', username)
-            .maybeSingle();
-        return data && typeof data.wc === 'number' ? data.wc : 0;
-    }
-    const db = getUsersDB();
-    const userRecord = db[username.toLowerCase()];
-    return userRecord && typeof userRecord.wc === 'number' ? userRecord.wc : 0;
+    if (!sb) return 0;
+    const { data, error } = await sb.rpc('mwc_get_balance', {
+        p_username: username
+    });
+    if (error || typeof data !== 'number') return 0;
+    return data;
 }
 
 async function updateAuthUI() {
@@ -447,3 +409,11 @@ function animateParticles() {
 }
 
 animateParticles();
+
+// === БАЗОВАЯ ЗАЩИТА ОТ СЛУЧАЙНОГО КОПИРОВАНИЯ ===
+document.addEventListener('contextmenu', (e) => e.preventDefault());
+document.addEventListener('keydown', (e) => {
+    if (e.key === 'F12') e.preventDefault();
+    if (e.ctrlKey && e.shiftKey && ['I', 'i', 'J', 'j', 'C', 'c'].includes(e.key)) e.preventDefault();
+    if (e.ctrlKey && ['U', 'u', 'S', 's'].includes(e.key)) e.preventDefault();
+});
