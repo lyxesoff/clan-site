@@ -34,8 +34,17 @@
                 <button class="nav-btn" data-tab="chat">Чат</button>
             </nav>
 
-            <div class="auth-header-box" id="auth-header-box">
-                <button class="auth-open-btn" onclick="openAuthModal('login')">Войти</button>
+            <div class="header-right">
+                <div class="wc-pill" id="wc-pill" style="display: none;">
+                    <span class="wc-icon">💎</span>
+                    <span class="wc-amount" id="wc-balance">0</span>
+                    <span class="wc-label">WC</span>
+                    <button class="wc-add-btn" onclick="openTopupModal()" title="Пополнить WC">+</button>
+                </div>
+
+                <div class="auth-header-box" id="auth-header-box">
+                    <button class="auth-open-btn" onclick="openAuthModal('login')">Войти</button>
+                </div>
             </div>
 
             <div class="burger" id="burger">
@@ -47,6 +56,7 @@
     </header>
 
     <main class="content-area">
+        <!-- ГЛАВНАЯ -->
         <section id="tab-home" class="tab-section active">
             <div class="hero-card">
                 <div class="status-badge">
@@ -66,20 +76,111 @@
             </div>
         </section>
 
+        <!-- ПОМОЩЬ / ПРАВИЛА СЕРВЕРА -->
         <section id="tab-help" class="tab-section">
-            <div class="glass-panel">
-                <h2 class="section-title">ПОМОЩЬ И ПРАВИЛА</h2>
-                <p class="section-desc">Раздел в разработке. Сюда добавим FAQ, команды сервера, правила MyWolfClan и ссылки на соцсети.</p>
+            <div class="glass-panel rules-panel">
+                <h2 class="section-title">ПРАВИЛА СЕРВЕРА</h2>
+                <p class="section-desc">Соблюдение правил обязательно для всех игроков MyWolfClan Server.</p>
+
+                <div class="rules-grid">
+                    <div class="rule-card">
+                        <div class="rule-num">1</div>
+                        <div class="rule-body">
+                            <h3>Без читов и софта</h3>
+                            <p>Запрещены любые чит-клиенты, X-Ray, автокликеры и моды, дающие преимущество в игре (разрешены только миникарты без радара игроков/пещер, Litematica и оптимизация).</p>
+                        </div>
+                    </div>
+
+                    <div class="rule-card">
+                        <div class="rule-num">2</div>
+                        <div class="rule-body">
+                            <h3>Уважай чужую территорию</h3>
+                            <p>Гриферство, воровство из чужих сундуков и намеренная порча ландшафта рядом с базами других игроков запрещены.</p>
+                        </div>
+                    </div>
+
+                    <div class="rule-card">
+                        <div class="rule-num">3</div>
+                        <div class="rule-body">
+                            <h3>Честная экономика</h3>
+                            <p>Запрещен обман при обмене/торговле, дюп ресурсов, а также продажа игровых ценностей за реальные деньги (RMT).</p>
+                        </div>
+                    </div>
+
+                    <div class="rule-card">
+                        <div class="rule-num">4</div>
+                        <div class="rule-body">
+                            <h3>Адекватное общение</h3>
+                            <p>Без оскорблений, спама, флуда, розжига конфликтов и рекламы сторонних проектов в чате или никах.</p>
+                        </div>
+                    </div>
+
+                    <div class="rule-card">
+                        <div class="rule-num">5</div>
+                        <div class="rule-body">
+                            <h3>Не ломай сервер</h3>
+                            <p>Запрещено строить лаг-машины, намеренно нагружать чанки огромным количеством мобов или использовать баги ядра/плагинов.</p>
+                        </div>
+                    </div>
+
+                    <div class="rule-card">
+                        <div class="rule-num">6</div>
+                        <div class="rule-body">
+                            <h3>Решения администрации</h3>
+                            <p>Администрация оставляет за собой право выдать наказание за действия, мешающие комфортной игре остальных, даже если они не описаны дословно.</p>
+                        </div>
+                    </div>
+                </div>
             </div>
         </section>
 
+        <!-- МАГАЗИН -->
         <section id="tab-shop" class="tab-section">
-            <div class="glass-panel">
+            <div class="glass-panel shop-panel">
                 <h2 class="section-title">ДОНАТ МАГАЗИН</h2>
                 <p class="section-desc" id="shop-user-hint">Авторизуйтесь, чтобы привязать покупки к вашему нику.</p>
+
+                <div class="shop-wc-bar">
+                    <span>Валюта сервера: <strong class="neon-text">WC</strong></span>
+                    <button class="wc-topup-inline-btn" onclick="openTopupModal()">+ Пополнить WC</button>
+                </div>
+
+                <div class="shop-grid">
+                    <!-- VIP -->
+                    <div class="donate-card vip-card">
+                        <div class="donate-badge vip-badge">VIP</div>
+                        <h3 class="donate-title">Привилегия <span class="vip-text">VIP</span></h3>
+                        <ul class="donate-list">
+                            <li>Жёлтый префикс <strong>[VIP]</strong> в чате и табе</li>
+                            <li>Зачарованный алмазный сет с подписью VIP и вашим ником</li>
+                            <li>Зачарованные алмазные инструменты с подписью</li>
+                            <li>Поддержка проекта MyWolfClan</li>
+                        </ul>
+                        <button class="donate-buy-btn vip-btn" onclick="openTopupModal('VIP')">Купить / Написать @bosrut</button>
+                    </div>
+
+                    <!-- PREMIUM -->
+                    <div class="donate-card premium-card">
+                        <div class="donate-badge premium-badge">PREMIUM</div>
+                        <h3 class="donate-title">Привилегия <span class="premium-text">PREMIUM</span></h3>
+                        <ul class="donate-list">
+                            <li>Всё из привилегии <strong>VIP</strong></li>
+                            <li>Зачарованный незеритовый сет с подписью и ником</li>
+                            <li>Возможность кикать из войс-чата в Discord</li>
+                            <li>Уникальные плюшки без лишних команд</li>
+                        </ul>
+                        <button class="donate-buy-btn premium-btn" onclick="openTopupModal('Premium')">Купить / Написать @bosrut</button>
+                    </div>
+                </div>
+
+                <div class="shop-contact-note">
+                    Перед любой покупкой привилегий или пополнением <strong>WC</strong> обязательно напишите: 
+                    <a href="https://t.me/bosrut" target="_blank" class="tg-link">@bosrut</a>
+                </div>
             </div>
         </section>
 
+        <!-- ЧАТ -->
         <section id="tab-chat" class="tab-section">
             <div class="glass-panel">
                 <h2 class="section-title">ЧАТ ИГРОКОВ</h2>
@@ -88,6 +189,50 @@
         </section>
     </main>
 
+    <!-- МОДАЛЬНОЕ ОКНО ПОПОЛНЕНИЯ WC -->
+    <div class="modal-overlay" id="topup-modal">
+        <div class="auth-modal-card topup-modal-card">
+            <button class="modal-close" onclick="closeTopupModal()">✕</button>
+            <h3 class="modal-title">ПОПОЛНЕНИЕ <span class="neon-text">WC</span></h3>
+            <p class="topup-sub" id="topup-selected-item">Минимальное пополнение: <strong>50 WC</strong></p>
+
+            <div class="pay-methods">
+                <div class="pay-method-card">
+                    <div class="pay-icon">⭐</div>
+                    <div class="pay-info">
+                        <h4>Звёзды Telegram</h4>
+                        <p>50 Telegram Stars = <strong>50 WC</strong></p>
+                    </div>
+                </div>
+
+                <div class="pay-method-card">
+                    <div class="pay-icon">💳</div>
+                    <div class="pay-info">
+                        <h4>Банковская карта (только Укр)</h4>
+                        <p>Перевод на украинскую карту</p>
+                    </div>
+                </div>
+
+                <div class="pay-method-card">
+                    <div class="pay-icon">🛒</div>
+                    <div class="pay-info">
+                        <h4>FunPay</h4>
+                        <p>Оплата через лот на FunPay</p>
+                    </div>
+                </div>
+            </div>
+
+            <div class="topup-alert">
+                В любом случае для покупки или пополнения пишите в Telegram: <strong>@bosrut</strong>
+            </div>
+
+            <a href="https://t.me/bosrut" target="_blank" class="auth-submit-btn topup-tg-btn">
+                Написать @bosrut в Telegram
+            </a>
+        </div>
+    </div>
+
+    <!-- МОДАЛЬНОЕ ОКНО АВТОРИЗАЦИИ -->
     <div class="modal-overlay" id="auth-modal">
         <div class="auth-modal-card">
             <button class="modal-close" onclick="closeAuthModal()">✕</button>
