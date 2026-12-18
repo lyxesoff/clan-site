@@ -4,14 +4,13 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>MyWolfClan Server — Официальный сайт</title>
-    <!-- Иконка во вкладке браузера (favicon) -->
     <link rel="icon" type="image/png" href="fotki/favicon.png">
     <link rel="shortcut icon" href="fotki/favicon.png">
     <link rel="apple-touch-icon" href="fotki/favicon.png">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@500;700;900&family=Press+Start+2P&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="css/style.css">
+    <link rel="stylesheet" href="style.css">
 </head>
 <body>
 
@@ -60,7 +59,7 @@
                 <div class="ip-box" onclick="copyIP()">
                     <div class="ip-info">
                         <span class="ip-label">НАЖМИ, ЧТОБЫ СКОПИРОВАТЬ IP</span>
-                        <span class="ip-address" id="server-ip">PLAY.MYWOLFCLAN.NET</span>
+                        <span class="ip-address" id="server-ip">185.16.38.151:25658</span>
                     </div>
                     <div class="copy-icon" id="copy-status">📋</div>
                 </div>
@@ -89,7 +88,6 @@
         </section>
     </main>
 
-    <!-- МОДАЛЬНОЕ ОКНО АВТОРИЗАЦИИ -->
     <div class="modal-overlay" id="auth-modal">
         <div class="auth-modal-card">
             <button class="modal-close" onclick="closeAuthModal()">✕</button>
@@ -133,6 +131,6 @@
 
     <div id="toast" class="toast">Уведомление</div>
 
-    <script src="js/script.js"></script>
+    <script src="script.js"></script>
 </body>
 </html>
