@@ -31,7 +31,7 @@ function showToast(message) {
     toast.classList.add('show');
     setTimeout(() => {
         toast.classList.remove('show');
-    }, 2500);
+    }, 3000);
 }
 
 function copyIP() {
@@ -48,6 +48,28 @@ function copyIP() {
     });
 }
 
+// === МОДАЛЬНОЕ ОКНО ПОПОЛНЕНИЯ WC ===
+const topupModal = document.getElementById('topup-modal');
+const topupSelectedItem = document.getElementById('topup-selected-item');
+
+function openTopupModal(itemName = null) {
+    if (itemName) {
+        topupSelectedItem.innerHTML = `Покупка: <strong>${itemName}</strong> • Минимальное пополнение: <strong>50 WC</strong>`;
+    } else {
+        topupSelectedItem.innerHTML = `Минимальное пополнение: <strong>50 WC</strong>`;
+    }
+    topupModal.classList.add('open');
+}
+
+function closeTopupModal() {
+    topupModal.classList.remove('open');
+}
+
+topupModal.addEventListener('click', (e) => {
+    if (e.target === topupModal) closeTopupModal();
+});
+
+// === АВТОРИЗАЦИЯ И РЕГИСТРАЦИЯ ===
 const authModal = document.getElementById('auth-modal');
 const loginForm = document.getElementById('login-form');
 const registerForm = document.getElementById('register-form');
@@ -117,6 +139,7 @@ function handleRegister(e) {
     db[lowerKey] = {
         username: username,
         password: pass,
+        wc: 0,
         createdAt: Date.now()
     };
     saveUsersDB(db);
@@ -156,10 +179,19 @@ function logoutUser() {
 function updateAuthUI() {
     const currentUser = localStorage.getItem('mwc_current_user');
     const headerBox = document.getElementById('auth-header-box');
+    const wcPill = document.getElementById('wc-pill');
+    const wcBalance = document.getElementById('wc-balance');
     const shopHint = document.getElementById('shop-user-hint');
     const chatHint = document.getElementById('chat-user-hint');
 
     if (currentUser) {
+        const db = getUsersDB();
+        const userRecord = db[currentUser.toLowerCase()];
+        const balance = userRecord && typeof userRecord.wc === 'number' ? userRecord.wc : 0;
+
+        wcPill.style.display = 'flex';
+        wcBalance.innerText = balance;
+
         headerBox.innerHTML = `
             <div class="user-profile-pill">
                 <img class="user-avatar" src="https://minotar.net/avatar/${currentUser}/32.png" alt="skin">
@@ -170,6 +202,7 @@ function updateAuthUI() {
         if (shopHint) shopHint.innerText = `Покупки будут выданы на ник: ${currentUser}`;
         if (chatHint) chatHint.innerText = `Вы вошли в чат как ${currentUser}`;
     } else {
+        wcPill.style.display = 'none';
         headerBox.innerHTML = `<button class="auth-open-btn" onclick="openAuthModal('login')">Войти</button>`;
         if (shopHint) shopHint.innerText = 'Авторизуйтесь, чтобы привязать покупки к вашему нику.';
         if (chatHint) chatHint.innerText = 'Войдите в аккаунт, чтобы писать сообщения в общий чат MyWolfClan.';
@@ -178,6 +211,7 @@ function updateAuthUI() {
 
 updateAuthUI();
 
+// === ПАРАЛЛАКС ФОНА ===
 const bgLayer = document.getElementById('parallax-bg');
 
 document.addEventListener('mousemove', (e) => {
@@ -186,6 +220,7 @@ document.addEventListener('mousemove', (e) => {
     bgLayer.style.transform = `scale(1.06) translate(${x}px, ${y}px)`;
 });
 
+// === ЧАСТИЦЫ ===
 const canvas = document.getElementById('mc-particles');
 const ctx = canvas.getContext('2d');
 
