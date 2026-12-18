@@ -3,305 +3,136 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>MyWolfClan — Официальный сайт сервера</title>
-    <link rel="icon" type="image/png" sizes="32x32" href="favicon.png">
-    <link rel="shortcut icon" href="favicon.png">
-    <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;600;800;900&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-    <link rel="stylesheet" href="style.css">
-    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <title>MyWolfClan Server — Официальный сайт</title>
+    <!-- Иконка во вкладке браузера (favicon) -->
+    <link rel="icon" type="image/png" href="fotki/favicon.png">
+    <link rel="shortcut icon" href="fotki/favicon.png">
+    <link rel="apple-touch-icon" href="fotki/favicon.png">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@500;700;900&family=Press+Start+2P&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
-    <canvas id="mc-canvas"></canvas>
-    <div class="bg-glow"></div>
 
-    <div id="error-toast" class="error-toast" role="alert" aria-live="assertive">
-        <i class="fa-solid fa-circle-exclamation"></i>
-        <span id="error-toast-text"></span>
+    <div class="bg-wrapper">
+        <div class="bg-layer" id="parallax-bg"></div>
+        <div class="bg-vignette"></div>
+        <canvas id="mc-particles"></canvas>
     </div>
 
-    <header>
-        <div class="logo">
-            <img src="favicon.png" alt="Logo" onerror="this.style.display='none'">
-            <span>MYWOLF<span class="accent">CLAN</span></span>
+    <header class="navbar">
+        <div class="nav-container">
+            <div class="logo" onclick="switchTab('home')">
+                <span class="logo-cube"></span>
+                <span class="logo-text">MYWOLF<span class="accent">CLAN</span></span>
+            </div>
+
+            <nav class="nav-links" id="nav-links">
+                <button class="nav-btn active" data-tab="home">Главная</button>
+                <button class="nav-btn" data-tab="help">Помощь</button>
+                <button class="nav-btn" data-tab="shop">Магазин</button>
+                <button class="nav-btn" data-tab="chat">Чат</button>
+            </nav>
+
+            <div class="auth-header-box" id="auth-header-box">
+                <button class="auth-open-btn" onclick="openAuthModal('login')">Войти</button>
+            </div>
+
+            <div class="burger" id="burger">
+                <span></span>
+                <span></span>
+                <span></span>
+            </div>
         </div>
-        <nav>
-            <button class="nav-btn active" data-tab="home">Главная</button>
-            <button class="nav-btn" data-tab="donate">Донат</button>
-            <button class="nav-btn" data-tab="shop">Магазин</button>
-            <button class="nav-btn" data-tab="rules">Правила</button>
-            <button class="nav-btn" data-tab="profile" id="auth-nav-btn">Войти</button>
-        </nav>
     </header>
 
-    <main>
-        <section id="home" class="tab-content active">
-            <div class="hero">
-                <div class="badge">MYWOLFCLAN</div>
-                <h1>СЕРВЕР <span class="accent">MYWOLFCLAN</span></h1>
-                <p>Заходи в игру и присоединяйся к MyWolfClan.</p>
-
+    <main class="content-area">
+        <section id="tab-home" class="tab-section active">
+            <div class="hero-card">
+                <div class="status-badge">
+                    <span class="pulse-dot"></span>
+                    <span>MYWOLFCLAN SERVER • ОНЛАЙН</span>
+                </div>
+                <h1 class="hero-title">ДОБРО ПОЖАЛОВАТЬ НА <br><span class="neon-text">MYWOLFCLAN</span> SERVER</h1>
+                <p class="hero-subtitle">Уникальные механики, стабильный TPS, честное PvP и регулярные ивенты. Залетай прямо сейчас!</p>
+                
                 <div class="ip-box" onclick="copyIP()">
                     <div class="ip-info">
-                        <span class="ip-label">IP СЕРВЕРА</span>
-                        <span class="ip-address" id="server-ip">185.16.38.151:25658</span>
+                        <span class="ip-label">НАЖМИ, ЧТОБЫ СКОПИРОВАТЬ IP</span>
+                        <span class="ip-address" id="server-ip">PLAY.MYWOLFCLAN.NET</span>
                     </div>
-                    <button class="copy-btn"><i class="fa-regular fa-copy"></i> Копировать</button>
-                </div>
-                <div id="copy-toast" class="toast">IP скопирован</div>
-            </div>
-        </section>
-
-        <section id="donate" class="tab-content">
-            <h2 class="section-title">ДОНАТ <span class="accent">WC</span></h2>
-            <div class="cards-grid">
-                <div class="card">
-                    <div class="donate-banner vip-banner">
-                        <i class="fa-solid fa-gem"></i>
-                    </div>
-                    <div class="card-header">
-                        <span class="rank-tag vip-tag">VIP</span>
-                        <div class="price">100 <span>WC</span></div>
-                    </div>
-                    <ul class="perks">
-                        <li><i class="fa-solid fa-check"></i> Желтый префикс [VIP]</li>
-                        <li><i class="fa-solid fa-check"></i> Полный алмазный сет на чарах, меч, кирка, топор и т.д.</li>
-                        <li><i class="fa-solid fa-check"></i> Подписано VIP и твой ник</li>
-                    </ul>
-                    <button type="button" class="buy-rank-btn" onclick="openDonateSupport('VIP', 100)">Купить VIP (100 WC)</button>
-                </div>
-
-                <div class="card">
-                    <div class="donate-banner premium-banner">
-                        <i class="fa-solid fa-crown"></i>
-                    </div>
-                    <div class="card-header">
-                        <span class="rank-tag premium-tag">PREMIUM</span>
-                        <div class="price">250 <span>WC</span></div>
-                    </div>
-                    <ul class="perks">
-                        <li><i class="fa-solid fa-check"></i> Все возможности VIP</li>
-                        <li><i class="fa-solid fa-check"></i> Незеритовая броня и набор на чарах</li>
-                        <li><i class="fa-solid fa-check"></i> Подписано PREMIUM и твой ник</li>
-                        <li><i class="fa-solid fa-check"></i> Кик из голосовых каналов в Discord и другие плюсы (без команд)</li>
-                    </ul>
-                    <button type="button" class="buy-rank-btn" onclick="openDonateSupport('PREMIUM', 250)">Купить PREMIUM (250 WC)</button>
+                    <div class="copy-icon" id="copy-status">📋</div>
                 </div>
             </div>
         </section>
 
-        <section id="shop" class="tab-content">
-            <h2 class="section-title">МАГАЗИН <span class="accent">WC</span></h2>
-            <div class="shop-grid">
-                <div class="shop-card">
-                    <div class="shop-icon"><i class="fa-solid fa-shield-halved"></i></div>
-                    <h3>Набор выживальщика</h3>
-                    <p>Стартовые ресурсы, еда и инструменты для быстрого развития на сервере.</p>
-                    <div class="shop-footer">
-                        <span class="shop-price">75 <span>WC</span></span>
-                        <button type="button" class="buy-rank-btn small-btn" onclick="openDonateSupport('Набор выживальщика', 75)">Купить</button>
-                    </div>
-                </div>
-                <div class="shop-card">
-                    <div class="shop-icon"><i class="fa-solid fa-box-open"></i></div>
-                    <h3>Кейс клана</h3>
-                    <p>Шанс получить редкие предметы, ресурсы и бонусы для игры с кланом.</p>
-                    <div class="shop-footer">
-                        <span class="shop-price">120 <span>WC</span></span>
-                        <button type="button" class="buy-rank-btn small-btn" onclick="openDonateSupport('Кейс клана', 120)">Купить</button>
-                    </div>
-                </div>
+        <section id="tab-help" class="tab-section">
+            <div class="glass-panel">
+                <h2 class="section-title">ПОМОЩЬ И ПРАВИЛА</h2>
+                <p class="section-desc">Раздел в разработке. Сюда добавим FAQ, команды сервера, правила MyWolfClan и ссылки на соцсети.</p>
             </div>
         </section>
 
-        <section id="rules" class="tab-content">
-            <h2 class="section-title">ПРАВИЛА <span class="accent">СЕРВЕРА</span></h2>
-            <div class="rules-container">
-                <div class="rule-item">
-                    <span class="rule-num">1.</span>
-                    <div class="rule-text">
-                        <h4>Без читов и софта</h4>
-                        <p>Запрещены любые чит-клиенты, X-Ray, автокликеры и моды, дающие преимущество в игре (разрешены только миникарты без радара игроков/пещер, Litematica и оптимизация).</p>
-                    </div>
-                </div>
-                <div class="rule-item">
-                    <span class="rule-num">2.</span>
-                    <div class="rule-text">
-                        <h4>Уважай чужую территорию</h4>
-                        <p>Гриферство, воровство из чужих сундуков и намеренная порча ландшафта рядом с базами других игроков запрещены.</p>
-                    </div>
-                </div>
-                <div class="rule-item">
-                    <span class="rule-num">3.</span>
-                    <div class="rule-text">
-                        <h4>Честная экономика</h4>
-                        <p>Запрещен обман при обмене/торговле, дюп ресурсов, а также продажа игровых ценностей за реальные деньги (RMT).</p>
-                    </div>
-                </div>
-                <div class="rule-item">
-                    <span class="rule-num">4.</span>
-                    <div class="rule-text">
-                        <h4>Адекватное общение</h4>
-                        <p>Без оскорблений, спама, флуда, розжига конфликтов и рекламы сторонних проектов в чате или никах.</p>
-                    </div>
-                </div>
-                <div class="rule-item">
-                    <span class="rule-num">5.</span>
-                    <div class="rule-text">
-                        <h4>Не ломай сервер</h4>
-                        <p>Запрещено строить лаг-машины, намеренно нагружать чанки огромным количеством мобов или использовать баги ядра/плагинов.</p>
-                    </div>
-                </div>
-                <div class="rule-item">
-                    <span class="rule-num">6.</span>
-                    <div class="rule-text">
-                        <h4>Решения администрации</h4>
-                        <p>Администрация оставляет за собой право выдать наказание за действия, мешающие комфортной игре остальных, даже если они не описаны дословно.</p>
-                    </div>
-                </div>
+        <section id="tab-shop" class="tab-section">
+            <div class="glass-panel">
+                <h2 class="section-title">ДОНАТ МАГАЗИН</h2>
+                <p class="section-desc" id="shop-user-hint">Авторизуйтесь, чтобы привязать покупки к вашему нику.</p>
             </div>
         </section>
 
-        <section id="profile" class="tab-content">
-            <h2 class="section-title">АККАУНТ <span class="accent">MYWOLFCLAN</span></h2>
-
-            <div id="auth-box" class="auth-box">
-                <div class="auth-tabs">
-                    <button type="button" class="auth-tab active" data-auth="login">Вход</button>
-                    <button type="button" class="auth-tab" data-auth="register">Регистрация</button>
-                </div>
-
-                <form id="login-form" class="auth-form active">
-                    <input type="text" id="login-nickname" placeholder="Игровой ник из Minecraft" pattern="[a-zA-Z0-9_]{3,16}" minlength="3" maxlength="16" required>
-                    <input type="password" id="login-password" placeholder="Пароль" required>
-                    <button type="submit" class="auth-submit">Войти</button>
-                </form>
-
-                <form id="register-form" class="auth-form">
-                    <input type="text" id="reg-nickname" placeholder="Обязательно игровой ник из Minecraft" pattern="[a-zA-Z0-9_]{3,16}" minlength="3" maxlength="16" required>
-                    <small class="form-hint">Указывайте строго свой игровой никнейм из Minecraft (3–16 символов: латиница, цифры, _).</small>
-                    <input type="password" id="reg-password" placeholder="Пароль (мин. 8 символов, 1 заглавная, 1 спецсимвол)" minlength="8" required>
-                    <small class="form-hint warning-hint">Не ставьте пароль от вашего аккаунта Minecraft. Минимум 8 символов, одна заглавная буква и один спецсимвол (!@#$%^&* и т.д.).</small>
-                    <button type="submit" class="auth-submit">Создать аккаунт</button>
-                </form>
-
-                <div id="auth-message" class="auth-message"></div>
-            </div>
-
-            <div id="profile-box" class="profile-dashboard" style="display: none;">
-                <div class="profile-card">
-                    <div class="profile-top">
-                        <div>
-                            <span class="profile-label">ИГРОВОЙ НИК</span>
-                            <h3 id="profile-nick" class="profile-nick">-</h3>
-                        </div>
-                        <span id="profile-rank" class="rank-pill">Игрок</span>
-                    </div>
-
-                    <div class="balance-box">
-                        <div>
-                            <span class="profile-label">БАЛАНС</span>
-                            <div class="balance-value">
-                                <span id="profile-wc">0</span>
-                                <span class="accent">WC</span>
-                            </div>
-                        </div>
-                        <button type="button" id="open-topup-btn" class="plus-btn" title="Пополнить баланс WC">
-                            <i class="fa-solid fa-plus"></i>
-                        </button>
-                    </div>
-
-                    <button type="button" id="logout-btn" class="logout-btn">Выйти</button>
-                </div>
-
-                <div class="inventory-card">
-                    <div class="inventory-header">
-                        <h4><i class="fa-solid fa-backpack"></i> ИНВЕНТАРЬ</h4>
-                        <span id="inventory-count" class="inv-count">0 предметов</span>
-                    </div>
-                    <div id="inventory-grid" class="inventory-grid"></div>
-                </div>
+        <section id="tab-chat" class="tab-section">
+            <div class="glass-panel">
+                <h2 class="section-title">ЧАТ ИГРОКОВ</h2>
+                <p class="section-desc" id="chat-user-hint">Войдите в аккаунт, чтобы писать сообщения в общий чат MyWolfClan.</p>
             </div>
         </section>
     </main>
 
-    <!-- Модалка пополнения WC и перехода в техподдержку @bosrut -->
-    <div id="topup-modal" class="modal-backdrop" style="display: none;">
-        <div class="modal-card">
-            <div class="modal-header">
-                <h3>ПОПОЛНЕНИЕ <span class="accent">WC</span></h3>
-                <button type="button" id="close-topup-btn" class="modal-close"><i class="fa-solid fa-xmark"></i></button>
+    <!-- МОДАЛЬНОЕ ОКНО АВТОРИЗАЦИИ -->
+    <div class="modal-overlay" id="auth-modal">
+        <div class="auth-modal-card">
+            <button class="modal-close" onclick="closeAuthModal()">✕</button>
+            
+            <div class="auth-tabs">
+                <button class="auth-tab-btn active" id="tab-btn-login" onclick="switchAuthMode('login')">ВХОД</button>
+                <button class="auth-tab-btn" id="tab-btn-register" onclick="switchAuthMode('register')">РЕГИСТРАЦИЯ</button>
             </div>
 
-            <p class="modal-subtitle">Минимум 50 WC. Перед любой оплатой обязательно напиши в техподдержку <strong>@bosrut</strong>.</p>
+            <form id="login-form" class="auth-form active" onsubmit="handleLogin(event)">
+                <div class="input-group">
+                    <label>Никнейм в Minecraft</label>
+                    <input type="text" id="login-username" placeholder="Например: Steve" required minlength="3" maxlength="16">
+                </div>
+                <div class="input-group">
+                    <label>Пароль</label>
+                    <input type="password" id="login-password" placeholder="Введите пароль" required minlength="4">
+                </div>
+                <div class="auth-error" id="login-error"></div>
+                <button type="submit" class="auth-submit-btn">ВОЙТИ В АККАУНТ</button>
+            </form>
 
-            <div class="pay-methods">
-                <button type="button" class="pay-method active" data-method="stars">
-                    <i class="fa-solid fa-star"></i>
-                    <span>Telegram звёзды</span>
-                </button>
-                <button type="button" class="pay-method" data-method="ua_card">
-                    <i class="fa-solid fa-credit-card"></i>
-                    <span>Укр карты (UA)</span>
-                </button>
-                <button type="button" class="pay-method" data-method="funpay">
-                    <i class="fa-solid fa-gamepad"></i>
-                    <span>FunPay</span>
-                </button>
-            </div>
-
-            <div class="amount-group">
-                <label for="topup-wc-input">Сумма пополнения (минимум 50 WC)</label>
-                <input type="number" id="topup-wc-input" min="50" step="1" value="50">
-                <div class="quick-amounts">
-                    <button type="button" class="quick-amt" data-amt="50">50 WC</button>
-                    <button type="button" class="quick-amt" data-amt="100">100 WC</button>
-                    <button type="button" class="quick-amt" data-amt="250">250 WC</button>
-                    <button type="button" class="quick-amt" data-amt="500">500 WC</button>
+            <form id="register-form" class="auth-form" onsubmit="handleRegister(event)">
+                <div class="input-group">
+                    <label>Никнейм в Minecraft</label>
+                    <input type="text" id="reg-username" placeholder="Ваш игровой ник" required minlength="3" maxlength="16" pattern="[A-Za-z0-9_]+">
                 </div>
-            </div>
-
-            <div class="calc-box">
-                <div class="calc-row">
-                    <span>К зачислению:</span>
-                    <strong id="calc-wc-out">50 WC</strong>
+                <div class="input-group">
+                    <label>Пароль</label>
+                    <input type="password" id="reg-password" placeholder="Минимум 4 символа" required minlength="4">
                 </div>
-                <div class="calc-row">
-                    <span>К оплате (<span id="calc-method-label">Telegram звёзды</span>):</span>
-                    <strong id="calc-pay-out" class="accent">50 звёзд</strong>
+                <div class="input-group">
+                    <label>Повторите пароль</label>
+                    <input type="password" id="reg-password-confirm" placeholder="Повторите пароль" required minlength="4">
                 </div>
-                <div id="method-note" class="method-note">
-                    Курс: 50 звёзд = 50 WC (1 звезда = 1 WC).
-                </div>
-            </div>
-
-            <div class="support-box">
-                <div class="support-title">
-                    <i class="fa-solid fa-headset"></i>
-                    <span>Перед оплатой напиши в техподдержку: <strong>@bosrut</strong></span>
-                </div>
-                <textarea id="support-order-preview" class="order-preview" rows="5" readonly></textarea>
-                <div class="modal-actions">
-                    <button type="button" id="copy-order-btn" class="secondary-btn">
-                        <i class="fa-regular fa-copy"></i> Копировать текст
-                    </button>
-                    <a id="go-support-link" href="https://t.me/bosrut" target="_blank" rel="noopener noreferrer" class="support-go-btn">
-                        <i class="fa-brands fa-telegram"></i> Написать @bosrut перед оплатой
-                    </a>
-                </div>
-            </div>
+                <div class="auth-error" id="reg-error"></div>
+                <button type="submit" class="auth-submit-btn">СОЗДАТЬ АККАУНТ</button>
+            </form>
         </div>
     </div>
 
-    <div class="floating-socials">
-        <a href="https://t.me/MyWolfClan" target="_blank" class="social-btn tg" title="Telegram">
-            <i class="fa-brands fa-telegram"></i>
-        </a>
-        <a href="https://discord.gg/PKWYweNNd" target="_blank" class="social-btn ds" title="Discord">
-            <i class="fa-brands fa-discord"></i>
-        </a>
-    </div>
+    <div id="toast" class="toast">Уведомление</div>
 
-    <script src="script.js"></script>
+    <script src="js/script.js"></script>
 </body>
 </html>
