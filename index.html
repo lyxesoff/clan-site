@@ -11,6 +11,8 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@500;700;900&family=Press+Start+2P&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="style.css">
+    <!-- Supabase JS SDK -->
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 </head>
 <body>
 
@@ -142,34 +144,37 @@
 
                 <div class="shop-wc-bar">
                     <span>Валюта сервера: <strong class="neon-text">WC</strong></span>
-                    <button class="wc-topup-inline-btn" onclick="openTopupModal()">+ Пополнить WC</button>
+                    <span class="shop-my-balance" id="shop-my-balance">Баланс: <strong>0 WC</strong></span>
+                    <button class="wc-topup-inline-btn" onclick="openTopupModal()">+ Пополнить</button>
                 </div>
 
-                <div class="shop-grid">
-                    <!-- VIP -->
-                    <div class="donate-card vip-card">
-                        <div class="donate-badge vip-badge">VIP</div>
-                        <h3 class="donate-title">Привилегия <span class="vip-text">VIP</span></h3>
-                        <ul class="donate-list">
-                            <li>Жёлтый префикс <strong>[VIP]</strong> в чате и табе</li>
-                            <li>Зачарованный алмазный сет с подписью VIP и вашим ником</li>
-                            <li>Зачарованные алмазные инструменты с подписью</li>
-                            <li>Поддержка проекта MyWolfClan</li>
-                        </ul>
-                        <button class="donate-buy-btn vip-btn" onclick="openTopupModal('VIP')">Купить / Написать @bosrut</button>
+                <div class="shop-grid-two">
+                    <!-- КОЛОНКА СЛЕВА: VIP -->
+                    <div class="donate-column">
+                        <div class="donate-top-label vip-top-label">VIP</div>
+                        <div class="donate-card vip-card">
+                            <ul class="donate-list">
+                                <li>Жёлтый префикс <strong>[VIP]</strong> в чате и табе</li>
+                                <li>Зачарованный алмазный сет с подписью VIP и вашим ником</li>
+                                <li>Зачарованные алмазные инструменты с подписью</li>
+                                <li>Поддержка проекта MyWolfClan</li>
+                            </ul>
+                        </div>
+                        <button class="donate-buy-btn vip-btn" onclick="openTopupModal('VIP')">Купить</button>
                     </div>
 
-                    <!-- PREMIUM -->
-                    <div class="donate-card premium-card">
-                        <div class="donate-badge premium-badge">PREMIUM</div>
-                        <h3 class="donate-title">Привилегия <span class="premium-text">PREMIUM</span></h3>
-                        <ul class="donate-list">
-                            <li>Всё из привилегии <strong>VIP</strong></li>
-                            <li>Зачарованный незеритовый сет с подписью и ником</li>
-                            <li>Возможность кикать из войс-чата в Discord</li>
-                            <li>Уникальные плюшки без лишних команд</li>
-                        </ul>
-                        <button class="donate-buy-btn premium-btn" onclick="openTopupModal('Premium')">Купить / Написать @bosrut</button>
+                    <!-- КОЛОНКА СПРАВА: PREMIUM -->
+                    <div class="donate-column">
+                        <div class="donate-top-label premium-top-label">PREMIUM</div>
+                        <div class="donate-card premium-card">
+                            <ul class="donate-list">
+                                <li>Всё из привилегии <strong>VIP</strong></li>
+                                <li>Зачарованный незеритовый сет с подписью и ником</li>
+                                <li>Возможность кикать из войс-чата в Discord</li>
+                                <li>Уникальные плюшки без лишних команд</li>
+                            </ul>
+                        </div>
+                        <button class="donate-buy-btn premium-btn" onclick="openTopupModal('Premium')">Купить</button>
                     </div>
                 </div>
 
