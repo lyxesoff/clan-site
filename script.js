@@ -11,6 +11,57 @@ const sb = isSupabaseReady
     ? window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY)
     : null;
 
+// === ДАННЫЕ ТОВАРОВ ===
+const SHOP_PRODUCTS = {
+    vip: {
+        id: 'vip',
+        name: 'VIP',
+        price: 299,
+        duration: 'Навсегда',
+        img: 'fotki/vip.png',
+        color: '#ffd700',
+        glow: 'rgba(255, 215, 0, 0.35)',
+        features: [
+            'Приписка [VIP] на Minecraft-сервере и в Discord-канале',
+            'Больше преимуществ и доверенности, чем у простого игрока',
+            'Скидка 5% при следующих пополнениях',
+            'Команда /sethome: 1 дом (у обычных игроков её нет)',
+            'КД на телепорт /home — 2 минуты'
+        ]
+    },
+    premium: {
+        id: 'premium',
+        name: 'Premium',
+        price: 400,
+        duration: 'Навсегда',
+        img: 'fotki/premium.png',
+        color: '#b84dff',
+        glow: 'rgba(184, 77, 255, 0.35)',
+        features: [
+            'Всё из привилегии VIP (приписка на сервере и в Discord)',
+            'Ещё больше функций в Discord-канале (можно кикать с ГС)',
+            'Больше фичей и ещё больше доверенности',
+            'Скидка 15% при следующих пополнениях',
+            'Команда /sethome: 2 дома (у обычных игроков её нет)',
+            'КД на телепорт /home — 30 секунд'
+        ]
+    },
+    rozban: {
+        id: 'rozban',
+        name: 'Разбан',
+        price: 120,
+        duration: 'Разовая услуга',
+        img: 'fotki/rozban.png',
+        color: '#ff5757',
+        glow: 'rgba(255, 87, 87, 0.35)',
+        features: [
+            'Просто разбан вашего аккаунта на сервере MyWolfClan'
+        ]
+    }
+};
+
+let currentSelectedProduct = null;
+
 // === ПЕРЕКЛЮЧЕНИЕ ВКЛАДОК ===
 const navButtons = document.querySelectorAll('.nav-btn');
 const sections = document.querySelectorAll('.tab-section');
@@ -62,15 +113,69 @@ function copyIP() {
     });
 }
 
+// === МОДАЛЬНОЕ ОКНО ТОВАРА ===
+const productModal = document.getElementById('product-modal');
+
+function openProductModal(productKey) {
+    const item = SHOP_PRODUCTS[productKey];
+    if (!item) return;
+    currentSelectedProduct = item;
+
+    const card = document.getElementById('product-modal-card');
+    card.style.borderColor = item.color;
+    card.style.boxShadow = `0 25px 70px rgba(0, 0, 0, 0.85), 0 0 35px ${item.glow}`;
+
+    const titleEl = document.getElementById('pm-title');
+    titleEl.innerText = item.name;
+    titleEl.style.color = item.color;
+
+    document.getElementById('pm-price').innerText = `${item.price} WC`;
+    document.getElementById('pm-name').innerText = item.name;
+    document.getElementById('pm-price-text').innerText = `${item.price} WC`;
+    document.getElementById('pm-duration').innerText = item.duration;
+
+    const buyBtn = document.getElementById('pm-buy-btn');
+    buyBtn.style.background = item.color;
+    buyBtn.style.color = productKey === 'vip' ? '#090b10' : '#ffffff';
+    buyBtn.style.boxShadow = `0 0 22px ${item.glow}`;
+
+    const listEl = document.getElementById('pm-features');
+    listEl.innerHTML = item.features.map(f => `<li>${f}</li>`).join('');
+
+    const imgEl = document.getElementById('pm-img');
+    const fallbackEl = document.getElementById('pm-img-fallback');
+    imgEl.style.display = 'block';
+    fallbackEl.style.display = 'none';
+    fallbackEl.innerText = item.name.toUpperCase();
+    fallbackEl.style.color = item.color;
+    imgEl.src = item.img;
+
+    productModal.classList.add('open');
+}
+
+function closeProductModal() {
+    productModal.classList.remove('open');
+}
+
+productModal.addEventListener('click', (e) => {
+    if (e.target === productModal) closeProductModal();
+});
+
+function openTopupFromProduct() {
+    const name = currentSelectedProduct ? `${currentSelectedProduct.name} (${currentSelectedProduct.price} WC)` : null;
+    closeProductModal();
+    openTopupModal(name);
+}
+
 // === МОДАЛЬНОЕ ОКНО ПОПОЛНЕНИЯ WC ===
 const topupModal = document.getElementById('topup-modal');
 const topupSelectedItem = document.getElementById('topup-selected-item');
 
 function openTopupModal(itemName = null) {
     if (itemName) {
-        topupSelectedItem.innerHTML = `Покупка: <strong>${itemName}</strong> • Минимальное пополнение: <strong>50 WC</strong>`;
+        topupSelectedItem.innerHTML = `Покупка: <strong>${itemName}</strong> • Пополнение WC через модера в TG`;
     } else {
-        topupSelectedItem.innerHTML = `Минимальное пополнение: <strong>50 WC</strong>`;
+        topupSelectedItem.innerHTML = `Пополнение <strong>WC</strong> только через модера в Telegram`;
     }
     topupModal.classList.add('open');
 }
