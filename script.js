@@ -111,6 +111,35 @@ function copyIP() {
     });
 }
 
+// === ОЧЕРЕДЬ ВЫДАЧИ ДЛЯ MYWOLFDDONATE ===
+async function enqueueServerPurchase(username, itemId, price) {
+    if (!sb) return { ok: false, error: 'Supabase не инициализирован' };
+
+    const rpcRes = await sb.rpc('mwc_queue_purchase', {
+        p_username: username,
+        p_item_id: itemId,
+        p_price: Number(price)
+    });
+
+    if (!rpcRes.error && rpcRes.data) {
+        return { ok: true };
+    }
+
+    const insertRes = await sb
+        .from('purchases')
+        .insert({
+            minecraft_nick: username,
+            item_id: itemId,
+            price: Number(price),
+            status: 'pending'
+        });
+
+    if (insertRes.error) {
+        return { ok: false, error: insertRes.error.message };
+    }
+    return { ok: true };
+}
+
 // === МОДАЛЬНОЕ ОКНО ТОВАРА ===
 const productModal = document.getElementById('product-modal');
 
@@ -243,6 +272,8 @@ async function executePurchase(replace = false) {
         return;
     }
 
+    const queueRes = await enqueueServerPurchase(currentUser, currentSelectedProduct.id, currentSelectedProduct.price);
+
     currentProfile.wc = data.wc;
     currentProfile.rank = data.rank || '';
     currentProfile.inventory = Array.isArray(data.inventory) ? data.inventory : [];
@@ -250,7 +281,12 @@ async function executePurchase(replace = false) {
     renderAuthAndProfileUI(currentUser);
     closeConfirmBuyModal();
     closeReplaceModal();
-    showToast(`Вы успешно купили ${data.bought_name}!`);
+
+    if (queueRes.ok) {
+        showToast(`Куплено: ${data.bought_name}. Заказ добавлен в очередь сервера!`);
+    } else {
+        showToast(`Куплено: ${data.bought_name}, но очередь сервера проверьте у @bosrut`);
+    }
     openProfileModal();
 }
 
@@ -693,11 +729,3 @@ function animateParticles() {
     requestAnimationFrame(animateParticles);
 }
 animateParticles();
-
-// === БАЗОВАЯ ЗАЩИТА ОТ СЛУЧАЙНОГО КОПИРОВАНИЯ ===
-document.addEventListener('contextmenu', (e) => e.preventDefault());
-document.addEventListener('keydown', (e) => {
-    if (e.key === 'F12') e.preventDefault();
-    if (e.ctrlKey && e.shiftKey && ['I', 'i', 'J', 'j', 'C', 'c'].includes(e.key)) e.preventDefault();
-    if (e.ctrlKey && ['U', 'u', 'S', 's'].includes(e.key)) e.preventDefault();
-});
