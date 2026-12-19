@@ -312,14 +312,15 @@
 
             <div class="topup-calc-box">
                 <div class="input-group">
-                    <label>Сколько WC хотите пополнить?</label>
-                    <input type="number" id="topup-wc-input" min="1" max="100000" value="200" oninput="updateTopupCalc()" placeholder="Например: 200">
+                    <label>Сколько WC хотите пополнить? (мин. 50 WC)</label>
+                    <input type="number" id="topup-wc-input" min="50" max="100000" step="1" value="200" oninput="updateTopupCalc()" placeholder="Например: 200">
+                    <span class="topup-rule-hint">До 500 WC — только круглые числа (50, 60, 100...). От 501 WC — любое число (501, 599...).</span>
                 </div>
 
                 <div class="topup-presets">
+                    <button type="button" onclick="setTopupAmount(50)">50 WC</button>
                     <button type="button" onclick="setTopupAmount(100)">100 WC</button>
                     <button type="button" onclick="setTopupAmount(200)">200 WC</button>
-                    <button type="button" onclick="setTopupAmount(300)">300 WC</button>
                     <button type="button" onclick="setTopupAmount(500)">500 WC</button>
                 </div>
 
@@ -327,13 +328,15 @@
                     <span>К оплате:</span>
                     <strong id="topup-total-price">100 ⭐ Telegram Stars</strong>
                 </div>
+
+                <div class="auth-error topup-error" id="topup-error"></div>
             </div>
 
             <div class="topup-alert">
                 После нажатия текст заявки скопируется — просто отправь его модеру <strong>@bosrut</strong> в Telegram.
             </div>
 
-            <button type="button" class="auth-submit-btn topup-tg-btn" onclick="sendTopupToTelegram()">
+            <button type="button" class="auth-submit-btn topup-tg-btn" id="topup-submit-btn" onclick="sendTopupToTelegram()">
                 Скопировать заявку и написать @bosrut
             </button>
         </div>
