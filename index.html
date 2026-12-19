@@ -38,6 +38,8 @@
             </nav>
 
             <div class="header-right">
+                <button type="button" class="report-nav-btn" onclick="openReportModal()">🚨 Пожаловаться</button>
+
                 <div class="wc-pill" id="wc-pill" style="display: none;">
                     <span class="wc-icon">💎</span>
                     <span class="wc-amount" id="wc-balance">0</span>
@@ -298,6 +300,48 @@
         </section>
     </main>
 
+    <!-- Модалка жалобы на игрока -->
+    <div class="modal-overlay" id="report-modal">
+        <div class="auth-modal-card report-modal-card">
+            <button class="modal-close" onclick="closeReportModal()">✕</button>
+            <h3 class="modal-title">🚨 ПОЖАЛОВАТЬСЯ</h3>
+            <p class="topup-sub">Жалоба с фото/видео придёт напрямую в Telegram-бота администратору.</p>
+
+            <form id="report-form" class="auth-form active" onsubmit="handleSubmitReport(event)">
+                <div class="input-group">
+                    <label for="report-target-nick">На кого жалоба (ник в Minecraft)</label>
+                    <input type="text" id="report-target-nick" maxlength="16" required placeholder="Например: GriefPlayer">
+                </div>
+
+                <div class="input-group">
+                    <label for="report-reason">Причина</label>
+                    <select id="report-reason" class="dark-select" required>
+                        <option value="Читы / софт">Читы / софт</option>
+                        <option value="Гриферство">Гриферство</option>
+                        <option value="Скам на маркете / RMT">Скам на маркете / RMT</option>
+                        <option value="Оскорбления / спам">Оскорбления / спам</option>
+                        <option value="Багоюз">Багоюз</option>
+                        <option value="Другое">Другое</option>
+                    </select>
+                </div>
+
+                <div class="input-group">
+                    <label for="report-desc">Описание ситуации</label>
+                    <textarea id="report-desc" class="dark-textarea" rows="4" maxlength="1000" required placeholder="Координаты, время, что произошло..."></textarea>
+                </div>
+
+                <div class="input-group">
+                    <label for="report-files">Фото / видео доказательства (до 5 файлов)</label>
+                    <input type="file" id="report-files" accept="image/*,video/*" multiple onchange="renderReportFilesPreview()">
+                    <div id="report-files-preview" class="report-files-preview"></div>
+                </div>
+
+                <div class="auth-error" id="report-error"></div>
+                <button type="submit" class="auth-submit-btn" id="report-submit-btn">Отправить жалобу в ТГ</button>
+            </form>
+        </div>
+    </div>
+
     <!-- Модалка кейса -->
     <div class="modal-overlay" id="case-modal">
         <div class="case-modal-card">
@@ -365,7 +409,7 @@
         </div>
     </div>
 
-    <!-- Действие с предметом инвентаря: Вывести или Продать -->
+    <!-- Действие с предметом инвентаря -->
     <div class="modal-overlay" id="inv-item-modal">
         <div class="auth-modal-card confirm-modal-card">
             <button class="modal-close" onclick="closeInvItemModal()">✕</button>
