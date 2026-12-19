@@ -32,7 +32,9 @@
                 <button class="nav-btn active" data-tab="home">Главная</button>
                 <button class="nav-btn" data-tab="help">Помощь</button>
                 <button class="nav-btn" data-tab="shop">Магазин</button>
+                <button class="nav-btn" data-tab="market">Маркет</button>
                 <button class="nav-btn" data-tab="chat">Чат</button>
+                <button class="nav-btn admin-nav-btn" id="admin-nav-btn" data-tab="admin" style="display: none;">Админка</button>
             </nav>
 
             <div class="header-right">
@@ -80,53 +82,26 @@
             <div class="glass-panel rules-panel">
                 <h2 class="section-title">ПРАВИЛА СЕРВЕРА</h2>
                 <p class="section-desc">Соблюдение правил обязательно для всех игроков MyWolfClan Server.</p>
-
                 <div class="rules-grid">
                     <div class="rule-card">
                         <div class="rule-num">1</div>
                         <div class="rule-body">
                             <h3>Без читов и софта</h3>
-                            <p>Запрещены любые чит-клиенты, X-Ray, автокликеры и моды, дающие преимущество в игре (разрешены только миникарты без радара игроков/пещер, Litematica и оптимизация).</p>
+                            <p>Запрещены любые чит-клиенты, X-Ray, автокликеры и моды, дающие преимущество в игре.</p>
                         </div>
                     </div>
-
                     <div class="rule-card">
                         <div class="rule-num">2</div>
                         <div class="rule-body">
                             <h3>Уважай чужую территорию</h3>
-                            <p>Гриферство, воровство из чужих сундуков и намеренная порча ландшафта рядом с базами других игроков запрещены.</p>
+                            <p>Гриферство, воровство из чужих сундуков и намеренная порча ландшафта запрещены.</p>
                         </div>
                     </div>
-
                     <div class="rule-card">
                         <div class="rule-num">3</div>
                         <div class="rule-body">
-                            <h3>Честная экономика</h3>
-                            <p>Запрещен обман при обмене/торговле, дюп ресурсов, а также продажа игровых ценностей за реальные деньги (RMT).</p>
-                        </div>
-                    </div>
-
-                    <div class="rule-card">
-                        <div class="rule-num">4</div>
-                        <div class="rule-body">
-                            <h3>Адекватное общение</h3>
-                            <p>Без оскорблений, спама, флуда, розжига конфликтов и рекламы сторонних проектов в чате или никах.</p>
-                        </div>
-                    </div>
-
-                    <div class="rule-card">
-                        <div class="rule-num">5</div>
-                        <div class="rule-body">
-                            <h3>Не ломай сервер</h3>
-                            <p>Запрещено строить лаг-машины, намеренно нагружать чанки огромным количеством мобов или использовать баги ядра/плагинов.</p>
-                        </div>
-                    </div>
-
-                    <div class="rule-card">
-                        <div class="rule-num">6</div>
-                        <div class="rule-body">
-                            <h3>Решения администрации</h3>
-                            <p>Администрация оставляет за собой право выдать наказание за действия, мешающие комфортной игре остальных, даже если они не описаны дословно.</p>
+                            <h3>Честная экономика и Маркет</h3>
+                            <p>Запрещена продажа за реал (RMT), скам и обход холда сделок.</p>
                         </div>
                     </div>
                 </div>
@@ -136,7 +111,7 @@
         <section id="tab-shop" class="tab-section">
             <div class="glass-panel shop-panel">
                 <h2 class="section-title">ДОНАТ МАГАЗИН</h2>
-                <p class="section-desc" id="shop-user-hint">Авторизуйтесь, чтобы покупать привилегии, команды и кейсы с баланса WC.</p>
+                <p class="section-desc" id="shop-user-hint">Команды, приписки и кейсы попадают в инвентарь сайта — выдача в MC по кнопке «Вывести».</p>
 
                 <div class="shop-wc-bar">
                     <span>Валюта сервера: <strong class="neon-text">WC</strong></span>
@@ -146,44 +121,35 @@
 
                 <div class="shop-cat-tabs" id="shop-cat-tabs">
                     <button type="button" class="shop-cat-btn active" data-cat="all" onclick="selectShopCategory('all', true)">Все</button>
-                    <button type="button" class="shop-cat-btn" data-cat="privileges" onclick="selectShopCategory('privileges', true)">👑 Привилегии</button>
+                    <button type="button" class="shop-cat-btn" data-cat="prefixes" onclick="selectShopCategory('prefixes', true)">🏷️ Приписки</button>
                     <button type="button" class="shop-cat-btn" data-cat="commands" onclick="selectShopCategory('commands', true)">⌨️ Команды</button>
                     <button type="button" class="shop-cat-btn" data-cat="cases" onclick="selectShopCategory('cases', true)">📦 Кейсы</button>
                 </div>
 
-                <div id="shop-sec-privileges" class="shop-category-block" data-cat="privileges">
-                    <h3 class="shop-cat-heading">👑 Привилегии и разбан</h3>
+                <div id="shop-sec-prefixes" class="shop-category-block" data-cat="prefixes">
+                    <h3 class="shop-cat-heading">🏷️ Приписки</h3>
                     <div class="shop-catalog-grid">
-                        <div class="item-card vip-item" onclick="openProductModal('vip')">
-                            <div class="item-img-box">
-                                <img src="fotki/vip.png" alt="VIP" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';">
-                                <div class="img-fallback vip-fallback" style="display: none;">VIP</div>
-                            </div>
+                        <div class="item-card vip-item" onclick="openProductModal('tag_wolf')">
+                            <div class="item-img-box"><div class="img-fallback vip-fallback">[WOLF]</div></div>
                             <div class="item-info">
-                                <h3 class="item-title vip-color">VIP</h3>
-                                <div class="item-price">299 <span class="wc-tag">WC</span></div>
+                                <h3 class="item-title vip-color">Приписка [WOLF]</h3>
+                                <div class="item-price">149 <span class="wc-tag">WC</span></div>
                             </div>
                         </div>
 
-                        <div class="item-card premium-item" onclick="openProductModal('premium')">
-                            <div class="item-img-box">
-                                <img src="fotki/premium.png" alt="Premium" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';">
-                                <div class="img-fallback premium-fallback" style="display: none;">PREMIUM</div>
-                            </div>
+                        <div class="item-card premium-item" onclick="openProductModal('tag_shadow')">
+                            <div class="item-img-box"><div class="img-fallback premium-fallback">[SHADOW]</div></div>
                             <div class="item-info">
-                                <h3 class="item-title premium-color">Premium</h3>
-                                <div class="item-price">400 <span class="wc-tag">WC</span></div>
+                                <h3 class="item-title premium-color">Приписка [SHADOW]</h3>
+                                <div class="item-price">249 <span class="wc-tag">WC</span></div>
                             </div>
                         </div>
 
-                        <div class="item-card rozban-item" onclick="openProductModal('rozban')">
-                            <div class="item-img-box">
-                                <img src="fotki/rozban.png" alt="Разбан" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';">
-                                <div class="img-fallback rozban-fallback" style="display: none;">РАЗБАН</div>
-                            </div>
+                        <div class="item-card rozban-item" onclick="openProductModal('tag_og')">
+                            <div class="item-img-box"><div class="img-fallback rozban-fallback">[OG]</div></div>
                             <div class="item-info">
-                                <h3 class="item-title rozban-color">Разбан</h3>
-                                <div class="item-price">120 <span class="wc-tag">WC</span></div>
+                                <h3 class="item-title rozban-color">Приписка [OG]</h3>
+                                <div class="item-price">349 <span class="wc-tag">WC</span></div>
                             </div>
                         </div>
                     </div>
@@ -193,9 +159,7 @@
                     <h3 class="shop-cat-heading">⌨️ Команды</h3>
                     <div class="shop-catalog-grid">
                         <div class="item-card cmd-item" onclick="openProductModal('cmd_heal')">
-                            <div class="item-img-box">
-                                <div class="img-fallback cmd-fallback">/HEAL</div>
-                            </div>
+                            <div class="item-img-box"><div class="img-fallback cmd-fallback">/HEAL</div></div>
                             <div class="item-info">
                                 <h3 class="item-title cmd-color">/heal</h3>
                                 <div class="item-price">79 <span class="wc-tag">WC</span></div>
@@ -203,9 +167,7 @@
                         </div>
 
                         <div class="item-card cmd-item" onclick="openProductModal('cmd_enderchest')">
-                            <div class="item-img-box">
-                                <div class="img-fallback cmd-fallback">/EC</div>
-                            </div>
+                            <div class="item-img-box"><div class="img-fallback cmd-fallback">/EC</div></div>
                             <div class="item-info">
                                 <h3 class="item-title cmd-color">/enderchest</h3>
                                 <div class="item-price">119 <span class="wc-tag">WC</span></div>
@@ -213,9 +175,7 @@
                         </div>
 
                         <div class="item-card cmd-item" onclick="openProductModal('cmd_nick')">
-                            <div class="item-img-box">
-                                <div class="img-fallback cmd-fallback">/NICK</div>
-                            </div>
+                            <div class="item-img-box"><div class="img-fallback cmd-fallback">/NICK</div></div>
                             <div class="item-info">
                                 <h3 class="item-title cmd-color">/nick</h3>
                                 <div class="item-price">149 <span class="wc-tag">WC</span></div>
@@ -228,9 +188,7 @@
                     <h3 class="shop-cat-heading">📦 Кейсы</h3>
                     <div class="shop-catalog-grid">
                         <div class="item-card case-item" onclick="openCaseModal('starter')">
-                            <div class="item-img-box">
-                                <div class="img-fallback case-fallback">STARTER</div>
-                            </div>
+                            <div class="item-img-box"><div class="img-fallback case-fallback">STARTER</div></div>
                             <div class="item-info">
                                 <h3 class="item-title case-color">Кейс Стартовый</h3>
                                 <div class="item-price">99 <span class="wc-tag">WC</span></div>
@@ -238,9 +196,7 @@
                         </div>
 
                         <div class="item-card case-item" onclick="openCaseModal('wolf')">
-                            <div class="item-img-box">
-                                <div class="img-fallback case-fallback">WOLF</div>
-                            </div>
+                            <div class="item-img-box"><div class="img-fallback case-fallback">WOLF</div></div>
                             <div class="item-info">
                                 <h3 class="item-title case-color">Кейс Волка</h3>
                                 <div class="item-price">249 <span class="wc-tag">WC</span></div>
@@ -248,9 +204,7 @@
                         </div>
 
                         <div class="item-card case-item" onclick="openCaseModal('royal')">
-                            <div class="item-img-box">
-                                <div class="img-fallback case-fallback">ROYAL</div>
-                            </div>
+                            <div class="item-img-box"><div class="img-fallback case-fallback">ROYAL</div></div>
                             <div class="item-info">
                                 <h3 class="item-title case-color">Королевский кейс</h3>
                                 <div class="item-price">499 <span class="wc-tag">WC</span></div>
@@ -258,10 +212,35 @@
                         </div>
                     </div>
                 </div>
+            </div>
+        </section>
 
-                <div class="shop-contact-note">
-                    Пополнение <strong>WC</strong> через модера в Telegram:
-                    <a href="https://t.me/bosrut" target="_blank" class="tg-link">@bosrut</a>
+        <section id="tab-market" class="tab-section">
+            <div class="glass-panel market-panel">
+                <div class="market-top-bar">
+                    <div>
+                        <h2 class="section-title" style="text-align:left; margin-bottom:6px;">МАРКЕТ ИГРОКОВ</h2>
+                        <p class="section-desc" style="text-align:left; margin-bottom:0;">
+                            Покупка и перепродажа за <strong>WC</strong>. ⛔ <strong>ЗАПРЕЩЕНА ПРОДАЖА ЗА РЕАЛ</strong>.
+                        </p>
+                    </div>
+                    <button type="button" class="auth-submit-btn market-create-btn" onclick="openCreateListingModal()">
+                        + Выставить лот
+                    </button>
+                </div>
+
+                <div class="market-filter-row">
+                    <button type="button" class="shop-cat-btn active" data-mfilter="all" onclick="setMarketFilter('all')">Все лоты</button>
+                    <button type="button" class="shop-cat-btn" data-mfilter="inventory" onclick="setMarketFilter('inventory')">Из инвентаря</button>
+                    <button type="button" class="shop-cat-btn" data-mfilter="service" onclick="setMarketFilter('service')">Услуги</button>
+                    <button type="button" class="shop-cat-btn" data-mfilter="deals" onclick="setMarketFilter('deals')">Мои сделки / Чаты</button>
+                </div>
+
+                <div class="market-grid" id="market-listings-grid"></div>
+
+                <div class="market-deals-box" id="market-deals-box" style="display: none;">
+                    <h3 class="market-sub-title">💬 Активные сделки и чаты покупатель ↔ продавец</h3>
+                    <div id="market-deals-list" class="deals-list"></div>
                 </div>
             </div>
         </section>
@@ -272,94 +251,97 @@
                 <p class="section-desc" id="chat-user-hint">Войдите в аккаунт, чтобы писать сообщения в общий чат MyWolfClan.</p>
             </div>
         </section>
+
+        <section id="tab-admin" class="tab-section">
+            <div class="glass-panel admin-panel">
+                <div class="market-top-bar">
+                    <div>
+                        <h2 class="section-title" style="text-align:left; margin-bottom:6px;">🛡️ АДМИН-ПАНЕЛЬ</h2>
+                        <p class="section-desc" style="text-align:left; margin-bottom:0;">
+                            Мониторинг маркета, трейдов, покупок, возврат WC и бан скамеров.
+                        </p>
+                    </div>
+                    <div class="admin-stats-row">
+                        <span class="admin-chip" id="admin-stat-trades">Трейдов: 0</span>
+                        <span class="admin-chip" id="admin-stat-bans">Банов: 0</span>
+                    </div>
+                </div>
+
+                <div class="admin-ban-bar">
+                    <input type="text" id="admin-ban-nick-input" placeholder="Ник скамера для бана (например: Scammer123)">
+                    <input type="text" id="admin-ban-reason-input" placeholder="Причина (например: скам на маркете)">
+                    <button type="button" class="inv-remove-btn admin-ban-btn" onclick="adminBanUser()">🔨 Забанить</button>
+                </div>
+
+                <h3 class="market-sub-title">📜 История маркет-трейдов и актуальные покупки</h3>
+                <div class="admin-table-wrap">
+                    <table class="admin-table">
+                        <thead>
+                            <tr>
+                                <th>ID</th>
+                                <th>Тип</th>
+                                <th>Покупатель</th>
+                                <th>Продавец</th>
+                                <th>Лот / Товар</th>
+                                <th>Сумма</th>
+                                <th>Статус</th>
+                                <th>Действия</th>
+                            </tr>
+                        </thead>
+                        <tbody id="admin-trades-tbody"></tbody>
+                    </table>
+                </div>
+
+                <h3 class="market-sub-title" style="margin-top: 24px;">🚫 Забаненные аккаунты</h3>
+                <div id="admin-bans-list" class="bans-list"></div>
+            </div>
+        </section>
     </main>
 
+    <!-- Модалка кейса -->
     <div class="modal-overlay" id="case-modal">
         <div class="case-modal-card">
             <button class="modal-close" onclick="closeCaseModal()">✕</button>
             <h2 class="section-title" id="case-modal-title">КЕЙС</h2>
             <p class="section-desc" id="case-modal-price">99 WC</p>
-
             <div class="case-reel-wrap">
                 <div class="case-pointer">▼</div>
                 <div class="case-reel" id="case-reel"></div>
             </div>
-
             <div class="case-result-box" id="case-result-box" style="display: none;">
                 <span id="case-result-text"></span>
             </div>
-
-            <button type="button" class="auth-submit-btn case-spin-btn" id="case-spin-btn" onclick="spinCase()">
-                Открыть кейс
-            </button>
+            <button type="button" class="auth-submit-btn case-spin-btn" id="case-spin-btn" onclick="spinCase()">Открыть кейс</button>
         </div>
     </div>
 
+    <!-- Модалка товара магазина -->
     <div class="modal-overlay" id="product-modal">
         <div class="product-modal-card" id="product-modal-card">
             <button class="modal-close" onclick="closeProductModal()">✕</button>
-
             <div class="product-modal-grid">
                 <div class="product-modal-left">
-                    <h2 class="pm-title" id="pm-title">VIP</h2>
-                    <div class="pm-price" id="pm-price">299 WC</div>
-
-                    <button class="pm-buy-btn" id="pm-buy-btn" onclick="openConfirmBuyModal()">КУПИТЬ</button>
-
-                    <div class="pm-meta" id="pm-meta">
-                        <p>Название: <strong id="pm-name">VIP</strong></p>
-                        <p>Цена: <strong id="pm-price-text">299 WC</strong></p>
-                        <p>Срок: <strong id="pm-duration">Навсегда</strong></p>
+                    <h2 class="pm-title" id="pm-title">КОМАНДА</h2>
+                    <div class="pm-price" id="pm-price">79 WC</div>
+                    <button class="pm-buy-btn" id="pm-buy-btn" onclick="buyShopItemToInventory()">КУПИТЬ В ИНВЕНТАРЬ</button>
+                    <div class="pm-meta">
+                        <p>Название: <strong id="pm-name">—</strong></p>
+                        <p>Цена: <strong id="pm-price-text">—</strong></p>
+                        <p>Формат: <strong id="pm-duration">В инвентарь сайта</strong></p>
                     </div>
-
-                    <div class="pm-features-title">Возможности:</div>
+                    <div class="pm-features-title">Описание:</div>
                     <ul class="pm-features-list" id="pm-features"></ul>
                 </div>
-
                 <div class="product-modal-right">
-                    <div class="pm-img-frame" id="pm-img-frame">
-                        <img id="pm-img" src="fotki/vip.png" alt="Товар" onerror="this.style.display='none'; document.getElementById('pm-img-fallback').style.display='flex';">
-                        <div class="pm-img-fallback" id="pm-img-fallback" style="display: none;">VIP</div>
+                    <div class="pm-img-frame">
+                        <div class="pm-img-fallback" id="pm-img-fallback">/HEAL</div>
                     </div>
                 </div>
             </div>
         </div>
     </div>
 
-    <div class="modal-overlay" id="confirm-buy-modal">
-        <div class="auth-modal-card confirm-modal-card">
-            <button class="modal-close" onclick="closeConfirmBuyModal()">✕</button>
-            <h3 class="modal-title">ПОДТВЕРЖДЕНИЕ</h3>
-            <p class="confirm-text" id="confirm-buy-text">Вы уверены, что хотите купить VIP за 299 WC?</p>
-
-            <div class="input-group" style="margin-bottom: 12px;">
-                <label for="confirm-mc-nick">Игровой никнейм Minecraft</label>
-                <input type="text" id="confirm-mc-nick" maxlength="16" pattern="[A-Za-z0-9_]{3,16}" placeholder="Введите ник для выдачи">
-            </div>
-
-            <div class="confirm-balance-info" id="confirm-balance-info">Ваш баланс: 0 WC</div>
-            <div class="delivery-note" id="confirm-delivery-note">Заявка отправится в Telegram-бот для выдачи на сервер.</div>
-            <div class="auth-error" id="confirm-buy-error"></div>
-            <div class="confirm-btns">
-                <button class="confirm-cancel-btn" onclick="closeConfirmBuyModal()">Отмена</button>
-                <button class="auth-submit-btn confirm-ok-btn" id="confirm-ok-btn" onclick="executePurchase(false)">Подтвердить</button>
-            </div>
-        </div>
-    </div>
-
-    <div class="modal-overlay" id="confirm-replace-modal">
-        <div class="auth-modal-card confirm-modal-card">
-            <button class="modal-close" onclick="closeReplaceModal()">✕</button>
-            <h3 class="modal-title" style="color: #ffd700;">ВНИМАНИЕ!</h3>
-            <p class="confirm-text" id="confirm-replace-text">У вас уже есть активная привилегия!</p>
-            <div class="auth-error" id="confirm-replace-error"></div>
-            <div class="confirm-btns">
-                <button class="confirm-cancel-btn" onclick="goToInventoryToFreeze()">В инвентарь (заморозить)</button>
-                <button class="auth-submit-btn confirm-ok-btn" id="confirm-replace-btn" onclick="executePurchase(true)">Заменить и купить</button>
-            </div>
-        </div>
-    </div>
-
+    <!-- Профиль и инвентарь -->
     <div class="modal-overlay" id="profile-modal">
         <div class="profile-modal-card">
             <button class="modal-close" onclick="closeProfileModal()">✕</button>
@@ -367,7 +349,6 @@
                 <img class="profile-big-avatar" id="profile-big-avatar" src="https://minotar.net/avatar/Steve/64.png" alt="skin">
                 <div class="profile-info">
                     <div class="profile-nick-row">
-                        <span id="profile-rank-badge" class="rank-badge" style="display: none;"></span>
                         <h3 id="profile-username">Player</h3>
                     </div>
                     <div class="profile-stats">
@@ -378,40 +359,92 @@
             </div>
 
             <div class="profile-inv-section">
-                <h4 class="profile-inv-title">🎒 ВАШ ИНВЕНТАРЬ И ПОКУПКИ (нажмите на привилегию)</h4>
-                <div class="inventory-list" id="inventory-list">
-                    <div class="inv-empty">У вас пока нет покупок.</div>
-                </div>
+                <h4 class="profile-inv-title">🎒 ИНВЕНТАРЬ САЙТА (команды, приписки и дроп — нажмите для действия)</h4>
+                <div class="inventory-list" id="inventory-list"></div>
             </div>
         </div>
     </div>
 
-    <div class="modal-overlay" id="inv-action-modal">
+    <!-- Действие с предметом инвентаря: Вывести или Продать -->
+    <div class="modal-overlay" id="inv-item-modal">
         <div class="auth-modal-card confirm-modal-card">
-            <button class="modal-close" onclick="closeInvActionModal()">✕</button>
-            <h3 class="modal-title" id="inv-action-title">ПРИВИЛЕГИЯ</h3>
-            <p class="confirm-text" id="inv-action-desc">Выберите действие с этой привилегией:</p>
-            <div class="auth-error" id="inv-action-error"></div>
+            <button class="modal-close" onclick="closeInvItemModal()">✕</button>
+            <h3 class="modal-title" id="inv-item-title">ПРЕДМЕТ</h3>
+            <p class="confirm-text" id="inv-item-desc">Выберите действие с предметом:</p>
+            <div class="input-group" style="margin-bottom: 12px;">
+                <label for="inv-withdraw-nick">Никнейм Minecraft для вывода</label>
+                <input type="text" id="inv-withdraw-nick" maxlength="16" placeholder="Ваш ник в Minecraft">
+            </div>
+            <div class="auth-error" id="inv-item-error"></div>
             <div class="inv-action-btns">
-                <button class="inv-freeze-btn" id="inv-freeze-btn" onclick="askInvConfirm('freeze')">❄️ Заморозить</button>
-                <button class="inv-remove-btn" id="inv-remove-btn" onclick="askInvConfirm('remove')">🗑️ Убрать</button>
+                <button type="button" class="auth-submit-btn" onclick="withdrawInventoryItem()">📤 Вывести в Minecraft (бот получит заявку)</button>
+                <button type="button" class="inv-freeze-btn" onclick="sellInventoryItemQuick()">💰 Продать за WC</button>
+                <button type="button" class="inv-remove-btn" onclick="listInventoryItemOnMarket()">🛒 Выставить на Маркет</button>
             </div>
         </div>
     </div>
 
-    <div class="modal-overlay" id="inv-confirm-modal">
-        <div class="auth-modal-card confirm-modal-card">
-            <button class="modal-close" onclick="closeInvConfirmModal()">✕</button>
-            <h3 class="modal-title">ПОДТВЕРЖДЕНИЕ</h3>
-            <p class="confirm-text" id="inv-confirm-text">Вы уверены?</p>
-            <div class="auth-error" id="inv-confirm-error"></div>
-            <div class="confirm-btns">
-                <button class="confirm-cancel-btn" onclick="closeInvConfirmModal()">Отмена</button>
-                <button class="auth-submit-btn confirm-ok-btn" id="inv-confirm-ok-btn" onclick="executeInvAction()">Подтвердить</button>
+    <!-- Выставить лот на Маркет -->
+    <div class="modal-overlay" id="create-listing-modal">
+        <div class="auth-modal-card">
+            <button class="modal-close" onclick="closeCreateListingModal()">✕</button>
+            <h3 class="modal-title">ВЫСТАВИТЬ ЛОТ</h3>
+            <div class="topup-alert">⛔ ЗАПРЕЩЕНА ПРОДАЖА ЗА РЕАЛ. Только валюта сервера <strong>WC</strong>.</div>
+
+            <form class="auth-form active" onsubmit="handleCreateListing(event)">
+                <div class="input-group">
+                    <label>Тип лота</label>
+                    <select id="listing-type" class="dark-select" onchange="toggleListingSource()">
+                        <option value="inventory">Выбрать из вашего инвентаря</option>
+                        <option value="service">Предоставить услугу</option>
+                    </select>
+                </div>
+
+                <div class="input-group" id="listing-inv-wrap">
+                    <label>Предмет из инвентаря</label>
+                    <select id="listing-inv-select" class="dark-select"></select>
+                </div>
+
+                <div class="input-group" id="listing-title-wrap" style="display: none;">
+                    <label>Название услуги</label>
+                    <input type="text" id="listing-title" maxlength="60" placeholder="Например: Охрана базы / Строительство фермы">
+                </div>
+
+                <div class="input-group">
+                    <label>Описание и условия выдачи</label>
+                    <input type="text" id="listing-desc" maxlength="160" required placeholder="Опишите товар или как будет передана услуга">
+                </div>
+
+                <div class="input-group">
+                    <label>Цена (WC)</label>
+                    <input type="number" id="listing-price" min="10" max="100000" required placeholder="Например: 150">
+                </div>
+
+                <div class="auth-error" id="listing-error"></div>
+                <button type="submit" class="auth-submit-btn">Опубликовать лот</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Чат сделки Маркета -->
+    <div class="modal-overlay" id="deal-chat-modal">
+        <div class="deal-chat-card">
+            <button class="modal-close" onclick="closeDealChatModal()">✕</button>
+            <h3 class="modal-title" id="deal-chat-title">СДЕЛКА</h3>
+            <p class="topup-sub" id="deal-chat-meta"></p>
+            <div class="deal-messages" id="deal-messages"></div>
+            <form class="deal-chat-form" onsubmit="sendDealMessage(event)">
+                <input type="text" id="deal-chat-input" placeholder="Написать сообщение продавцу/покупателю..." required>
+                <button type="submit" class="auth-submit-btn">Отправить</button>
+            </form>
+            <div class="deal-actions-row">
+                <button type="button" class="wc-topup-inline-btn" onclick="confirmDealDelivered()">✅ Подтвердить выдачу</button>
+                <button type="button" class="inv-remove-btn" style="width:auto; padding:8px 14px;" onclick="reportScamFromDeal()">🚨 Пожаловаться на скам</button>
             </div>
         </div>
     </div>
 
+    <!-- Пополнение WC -->
     <div class="modal-overlay" id="topup-modal">
         <div class="auth-modal-card topup-modal-card">
             <button class="modal-close" onclick="closeTopupModal()">✕</button>
@@ -421,53 +454,28 @@
             <div class="pay-methods" id="pay-methods">
                 <div class="pay-method-card active" data-method="stars" onclick="selectPayMethod('stars')">
                     <div class="pay-icon">⭐</div>
-                    <div class="pay-info">
-                        <h4>Звёзды Telegram</h4>
-                        <p>200 WC = <strong>100 Stars</strong></p>
-                    </div>
+                    <div class="pay-info"><h4>Звёзды Telegram</h4><p>200 WC = <strong>100 Stars</strong></p></div>
                 </div>
-
                 <div class="pay-method-card" data-method="card" onclick="selectPayMethod('card')">
                     <div class="pay-icon">💳</div>
-                    <div class="pay-info">
-                        <h4>Банковская карта (только Укр)</h4>
-                        <p>200 WC = <strong>75 грн</strong></p>
-                    </div>
+                    <div class="pay-info"><h4>Банковская карта (только Укр)</h4><p>200 WC = <strong>75 грн</strong></p></div>
                 </div>
-
                 <div class="pay-method-card" data-method="funpay" onclick="selectPayMethod('funpay')">
                     <div class="pay-icon">🛒</div>
-                    <div class="pay-info">
-                        <h4>FunPay</h4>
-                        <p>200 WC = <strong>175 руб</strong></p>
-                    </div>
+                    <div class="pay-info"><h4>FunPay</h4><p>200 WC = <strong>175 руб</strong></p></div>
                 </div>
             </div>
 
             <div class="topup-calc-box">
                 <div class="input-group">
                     <label>Сколько WC хотите пополнить? (мин. 50 WC)</label>
-                    <input type="number" id="topup-wc-input" min="50" max="100000" step="1" value="200" oninput="updateTopupCalc()" placeholder="Например: 200">
-                    <span class="topup-rule-hint">До 500 WC — только круглые числа (50, 60, 100...). От 501 WC — любое число (501, 599...).</span>
+                    <input type="number" id="topup-wc-input" min="50" max="100000" step="1" value="200" oninput="updateTopupCalc()">
                 </div>
-
-                <div class="topup-presets">
-                    <button type="button" onclick="setTopupAmount(50)">50 WC</button>
-                    <button type="button" onclick="setTopupAmount(100)">100 WC</button>
-                    <button type="button" onclick="setTopupAmount(200)">200 WC</button>
-                    <button type="button" onclick="setTopupAmount(500)">500 WC</button>
-                </div>
-
                 <div class="topup-result-box">
                     <span>К оплате:</span>
                     <strong id="topup-total-price">100 ⭐ Telegram Stars</strong>
                 </div>
-
                 <div class="auth-error topup-error" id="topup-error"></div>
-            </div>
-
-            <div class="topup-alert">
-                После нажатия текст заявки скопируется — просто отправь его модеру <strong>@bosrut</strong> в Telegram.
             </div>
 
             <button type="button" class="auth-submit-btn topup-tg-btn" id="topup-submit-btn" onclick="sendTopupToTelegram()">
@@ -476,10 +484,10 @@
         </div>
     </div>
 
+    <!-- Вход / Регистрация -->
     <div class="modal-overlay" id="auth-modal">
         <div class="auth-modal-card">
             <button class="modal-close" onclick="closeAuthModal()">✕</button>
-
             <div class="auth-tabs">
                 <button class="auth-tab-btn active" id="tab-btn-login" onclick="switchAuthMode('login')">ВХОД</button>
                 <button class="auth-tab-btn" id="tab-btn-register" onclick="switchAuthMode('register')">РЕГИСТРАЦИЯ</button>
@@ -488,7 +496,7 @@
             <form id="login-form" class="auth-form active" onsubmit="handleLogin(event)">
                 <div class="input-group">
                     <label>Никнейм в Minecraft</label>
-                    <input type="text" id="login-username" placeholder="Например: Steve" required minlength="3" maxlength="16">
+                    <input type="text" id="login-username" placeholder="Например: Steve (админ: Timoshka)" required minlength="3" maxlength="16">
                 </div>
                 <div class="input-group">
                     <label>Пароль</label>
@@ -518,7 +526,6 @@
     </div>
 
     <div id="toast" class="toast">Уведомление</div>
-
     <script src="script.js"></script>
 </body>
 </html>
