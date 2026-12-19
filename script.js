@@ -59,12 +59,13 @@ const SHOP_PRODUCTS = {
         id: 'rozban',
         name: 'Разбан',
         price: 120,
-        duration: 'Разовая услуга',
+        duration: '1 раз на аккаунт',
         img: 'fotki/rozban.png',
         color: '#ff5757',
         glow: 'rgba(255, 87, 87, 0.35)',
         features: [
-            'Просто разбан вашего аккаунта на сервере MyWolfClan'
+            'Просто разбан вашего аккаунта на сервере MyWolfClan',
+            'Можно купить только 1 раз (остаётся в инвентаре навсегда)'
         ]
     }
 };
@@ -73,6 +74,10 @@ let currentSelectedProduct = null;
 let currentProfile = { wc: 0, rank: '', inventory: [] };
 let selectedInvIndex = null;
 let pendingInvAction = null;
+
+function hasRozban() {
+    return Array.isArray(currentProfile.inventory) && currentProfile.inventory.some(item => item.id === 'rozban');
+}
 
 // === ПЕРЕКЛЮЧЕНИЕ ВКЛАДОК ===
 const navButtons = document.querySelectorAll('.nav-btn');
@@ -128,9 +133,19 @@ function openProductModal(productKey) {
     document.getElementById('pm-duration').innerText = item.duration;
 
     const buyBtn = document.getElementById('pm-buy-btn');
-    buyBtn.style.background = item.color;
-    buyBtn.style.color = productKey === 'vip' ? '#090b10' : '#ffffff';
-    buyBtn.style.boxShadow = `0 0 22px ${item.glow}`;
+    if (productKey === 'rozban' && hasRozban()) {
+        buyBtn.disabled = true;
+        buyBtn.innerText = 'УЖЕ КУПЛЕНО';
+        buyBtn.style.background = '#3a4152';
+        buyBtn.style.color = '#9aa5b8';
+        buyBtn.style.boxShadow = 'none';
+    } else {
+        buyBtn.disabled = false;
+        buyBtn.innerText = 'КУПИТЬ';
+        buyBtn.style.background = item.color;
+        buyBtn.style.color = productKey === 'vip' ? '#090b10' : '#ffffff';
+        buyBtn.style.boxShadow = `0 0 22px ${item.glow}`;
+    }
 
     document.getElementById('pm-features').innerHTML = item.features.map(f => `<li>${f}</li>`).join('');
 
@@ -161,6 +176,11 @@ function openConfirmBuyModal() {
         return;
     }
     if (!currentSelectedProduct) return;
+
+    if (currentSelectedProduct.id === 'rozban' && hasRozban()) {
+        showToast('Разбан можно купить только 1 раз!');
+        return;
+    }
 
     document.getElementById('confirm-buy-error').innerText = '';
     document.getElementById('confirm-buy-text').innerHTML =
@@ -275,12 +295,16 @@ function renderProfileModal(username) {
             .reverse()
             .map(({ item, idx }) => {
                 const isPriv = item.id === 'vip' || item.id === 'premium';
+                const isRozban = item.id === 'rozban';
                 const isFrozen = Boolean(item.frozen);
                 const statusTag = isPriv
                     ? (isFrozen
                         ? `<span class="inv-frozen-tag">❄️ ЗАМОРОЖЕНО</span>`
                         : `<span class="inv-active-tag">АКТИВНА</span>`)
-                    : '';
+                    : (isRozban ? `<span class="inv-active-tag">НАВСЕГДА</span>` : '');
+                const subText = isPriv
+                    ? `${item.date || 'Куплено на сайте'} • Нажмите для действий`
+                    : (isRozban ? `${item.date || 'Куплено на сайте'} • Куплено (1/1)` : (item.date || 'Куплено на сайте'));
                 const clickAttr = isPriv ? `onclick="openInvActionModal(${idx})"` : '';
                 return `
                     <div class="inv-item ${item.id || ''} ${isFrozen ? 'frozen' : ''} ${isPriv ? 'clickable' : ''}" ${clickAttr}>
@@ -289,7 +313,7 @@ function renderProfileModal(username) {
                                 <span class="inv-item-name ${item.id ? item.id + '-color' : ''}">${item.name}</span>
                                 ${statusTag}
                             </div>
-                            <span class="inv-item-date">${item.date || 'Куплено на сайте'}${isPriv ? ' • Нажмите для действий' : ''}</span>
+                            <span class="inv-item-date">${subText}</span>
                         </div>
                         <div class="inv-item-price">${item.price} WC</div>
                     </div>
