@@ -1,7 +1,7 @@
 // === НАСТРОЙКА SUPABASE И WEBHOOK ===
 const SUPABASE_URL = 'https://ntagllppgbsceqhqmhzz.supabase.co';
 const SUPABASE_ANON_KEY = 'sb_publishable_eUF2aV7WWmK_oaWxrgbeSw_7AIiJxuA';
-const BOT_WEBHOOK_URL = 'https://ТВОЙ-СЕРВІС.onrender.com/api/donate-notify';
+const BOT_WEBHOOK_URL = 'https://clansitebot.onrender.com/api/donate-notify';
 
 const isSupabaseReady =
     window.supabase &&
@@ -114,9 +114,6 @@ function copyIP() {
 }
 
 async function sendPurchaseToTgBot(payload) {
-    if (!BOT_WEBHOOK_URL || BOT_WEBHOOK_URL.includes('ТВОЙ-СЕРВІС')) {
-        return { ok: false, error: 'Webhook не настроен' };
-    }
     const res = await fetch(BOT_WEBHOOK_URL, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
