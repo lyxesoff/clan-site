@@ -1,13 +1,17 @@
-const SUPABASE_URL = window.MWC_SUPABASE_URL || '';
-const SUPABASE_ANON_KEY = window.MWC_SUPABASE_ANON_KEY || '';
-const sbClient = (window.supabase && SUPABASE_URL && SUPABASE_ANON_KEY && !SUPABASE_URL.includes('YOUR_PROJECT'))
+// === НАСТРОЙКА SUPABASE ===
+const SUPABASE_URL = 'https://ntagllppgbsceqhqmhzz.supabase.co';
+const SUPABASE_ANON_KEY = 'sb_publishable_eUF2aV7WWmK_oaWxrgbeSw_7AIiJxuA';
+
+const isSupabaseReady =
+    window.supabase &&
+    SUPABASE_URL.startsWith('http') &&
+    SUPABASE_ANON_KEY.length > 20;
+
+const sb = isSupabaseReady
     ? window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY)
     : null;
 
-const BOT_WEBHOOK_URL = 'https://clansitebot.onrender.com/api/donate-notify';
-const BOT_REPORT_URL = 'https://clansitebot.onrender.com/api/report';
-const ADMIN_NICKS = ['timoshka', 'lyxesoff', 'admin'];
-
+// === КУРСЫ ПОПОЛНЕНИЯ (за 200 WC) ===
 const PAY_METHODS = {
     stars: { name: 'Звёзды Telegram', ratePer200: 100, unit: '⭐ Telegram Stars' },
     card: { name: 'Банковская карта (только Укр)', ratePer200: 75, unit: 'грн' },
@@ -16,1123 +20,685 @@ const PAY_METHODS = {
 
 let selectedPayMethod = 'stars';
 
+// === ДАННЫЕ ТОВАРОВ ===
 const SHOP_PRODUCTS = {
-    vip: { id: 'vip', name: 'VIP', price: 299, once: false, color: '#ffd700', features: ['Привилегия VIP в инвентарь сайта', 'Выдача в Minecraft по кнопке «Вывести»'] },
-    premium: { id: 'premium', name: 'PREMIUM', price: 400, once: false, color: '#b84dff', features: ['Привилегия PREMIUM в инвентарь сайта', 'Выдача в Minecraft по кнопке «Вывести»'] },
-    rozban: { id: 'rozban', name: 'Разбан', price: 120, once: true, color: '#ff5757', features: ['Разблокировка аккаунта на сервере', 'Покупается 1 раз, заявка уходит боту'] },
-    tag_wolf: { id: 'tag_wolf', name: 'Приписка [WOLF]', price: 149, once: false, color: '#ffd700', features: ['Попадает в инвентарь сайта', 'Выводится в Minecraft по кнопке «Вывести»'] },
-    tag_shadow: { id: 'tag_shadow', name: 'Приписка [SHADOW]', price: 249, once: false, color: '#b84dff', features: ['Попадает в инвентарь сайта', 'Можно продать или вывести в Minecraft'] },
-    tag_og: { id: 'tag_og', name: 'Приписка [OG]', price: 349, once: false, color: '#ff5757', features: ['Редкая приписка в инвентарь сайта', 'Выдача боту при нажатии «Вывести»'] }
-};
-
-const SHOP_CASES = {
-    novice: {
-        id: 'case_novice',
-        name: 'Кейс Новичок',
-        price: 75,
-        coinsMin: 5,
-        coinsMax: 120,
-        coinChance: 80,
-        topChance: 0.0001, // 0.01%
-        drops: ['Монеты WC (5–120)', 'Приписка [WOLF]', 'Разбан', 'VIP', 'PREMIUM']
+    vip: {
+        id: 'vip',
+        name: 'VIP',
+        price: 299,
+        duration: 'Навсегда',
+        img: 'fotki/vip.png',
+        color: '#ffd700',
+        glow: 'rgba(255, 215, 0, 0.35)',
+        features: [
+            'Приписка [VIP] на Minecraft-сервере, сайте и в Discord',
+            'Больше преимуществ и доверенности, чем у простого игрока',
+            'Скидка 5% при следующих пополнениях',
+            'Команда /sethome: 1 дом (у обычных игроков её нет)',
+            'КД на телепорт /home — 2 минуты'
+        ]
     },
-    pro: {
-        id: 'case_pro',
-        name: 'Кейс Про',
-        price: 125,
-        coinsMin: 25,
-        coinsMax: 150,
-        coinChance: 65,
-        topChance: 0.02, // 2%
-        drops: ['Монеты WC (25–150)', 'Приписка [SHADOW]', 'Приписка [OG]', 'VIP', 'PREMIUM']
+    premium: {
+        id: 'premium',
+        name: 'Premium',
+        price: 400,
+        duration: 'Навсегда',
+        img: 'fotki/premium.png',
+        color: '#b84dff',
+        glow: 'rgba(184, 77, 255, 0.35)',
+        features: [
+            'Всё из привилегии VIP (приписка на сервере, сайте и в Discord)',
+            'Ещё больше функций в Discord-канале (можно кикать с ГС)',
+            'Больше фичей и ещё больше доверенности',
+            'Скидка 15% при следующих пополнениях',
+            'Команда /sethome: 2 дома (у обычных игроков её нет)',
+            'КД на телепорт /home — 30 секунд'
+        ]
     },
-    hacker: {
-        id: 'case_hacker',
-        name: 'Кейс Хакер',
-        price: 200,
-        coinsMin: 300,
-        coinsMax: 550,
-        coinChance: 40,
-        topChance: 0.10, // 10%
-        drops: ['Монеты WC (300–550)', 'Приписка [OG]', 'Разбан', 'VIP', 'PREMIUM']
+    rozban: {
+        id: 'rozban',
+        name: 'Разбан',
+        price: 120,
+        duration: '1 раз на аккаунт',
+        img: 'fotki/rozban.png',
+        color: '#ff5757',
+        glow: 'rgba(255, 87, 87, 0.35)',
+        features: [
+            'Просто разбан вашего аккаунта на сервере MyWolfClan',
+            'Можно купить только 1 раз (остаётся в инвентаре навсегда)'
+        ]
     }
 };
 
-const STORAGE_KEY = 'mwc_state_v4';
-
-function defaultState() {
-    return {
-        wc: 0,
-        inventory: [],
-        ownedOnce: [],
-        listings: [],
-        trades: [],
-        bannedUsers: {}
-    };
-}
-
-let state = loadState();
 let currentSelectedProduct = null;
-let currentCaseKey = null;
-let isCaseSpinning = false;
-let selectedInvUid = null;
-let activeDealId = null;
-let marketFilter = 'all';
+let currentProfile = { wc: 0, rank: '', inventory: [] };
+let selectedInvIndex = null;
+let pendingInvAction = null;
 
-function loadState() {
-    try {
-        const raw = localStorage.getItem(STORAGE_KEY);
-        if (!raw) return defaultState();
-        const parsed = JSON.parse(raw);
-        const base = defaultState();
-        return {
-            ...base,
-            ...parsed,
-            wc: Number.isFinite(Number(parsed.wc)) ? Math.max(0, Number(parsed.wc)) : 0,
-            inventory: Array.isArray(parsed.inventory) ? parsed.inventory : [],
-            ownedOnce: Array.isArray(parsed.ownedOnce) ? parsed.ownedOnce : [],
-            listings: Array.isArray(parsed.listings) ? parsed.listings : [],
-            trades: Array.isArray(parsed.trades) ? parsed.trades : [],
-            bannedUsers: (parsed.bannedUsers && typeof parsed.bannedUsers === 'object') ? parsed.bannedUsers : {}
-        };
-    } catch (_) {
-        return defaultState();
-    }
+function hasRozban() {
+    return Array.isArray(currentProfile.inventory) && currentProfile.inventory.some(item => item.id === 'rozban');
 }
 
-function saveState() {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+// === ПЕРЕКЛЮЧЕНИЕ ВКЛАДОК ===
+const navButtons = document.querySelectorAll('.nav-btn');
+const sections = document.querySelectorAll('.tab-section');
+const navLinks = document.getElementById('nav-links');
+const burger = document.getElementById('burger');
+
+function switchTab(tabName) {
+    navButtons.forEach(btn => btn.classList.toggle('active', btn.dataset.tab === tabName));
+    sections.forEach(sec => sec.classList.toggle('active', sec.id === `tab-${tabName}`));
+    navLinks.classList.remove('open');
 }
 
-function currentUser() {
-    return localStorage.getItem('mwc_current_user') || '';
+navButtons.forEach(btn => btn.addEventListener('click', () => switchTab(btn.dataset.tab)));
+burger.addEventListener('click', () => navLinks.classList.toggle('open'));
+
+function showToast(message) {
+    const toast = document.getElementById('toast');
+    toast.innerText = message;
+    toast.classList.add('show');
+    setTimeout(() => toast.classList.remove('show'), 3000);
 }
-
-function isAdmin(user = currentUser()) {
-    return ADMIN_NICKS.includes(String(user).trim().toLowerCase());
-}
-
-function isBanned(user = currentUser()) {
-    return Boolean(state.bannedUsers[String(user).trim().toLowerCase()]);
-}
-
-function createId(prefix) {
-    return `${prefix}_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 6)}`;
-}
-
-function showToast(msg) {
-    const t = document.getElementById('toast');
-    if (!t) return;
-    t.innerText = msg;
-    t.classList.add('show');
-    setTimeout(() => t.classList.remove('show'), 3000);
-}
-
-// === SUPABASE СИНХРОНИЗАЦИЯ ===
-async function syncMarketFromCloud() {
-    if (!sbClient) return;
-    try {
-        const [{ data: lots, error: lotErr }, { data: trades, error: trErr }] = await Promise.all([
-            sbClient.from('market_listings').select('*').order('created_at', { ascending: false }),
-            sbClient.from('market_trades').select('*').order('created_at', { ascending: false }).limit(100)
-        ]);
-        if (!lotErr && Array.isArray(lots)) {
-            state.listings = lots.map(r => ({
-                id: r.id,
-                seller: r.seller,
-                type: r.type || 'service',
-                itemId: r.item_id || null,
-                title: r.title,
-                desc: r.description || '',
-                price: Number(r.price) || 0
-            }));
-        }
-        if (!trErr && Array.isArray(trades)) {
-            const byId = new Map(state.trades.map(t => [t.id, t]));
-            trades.forEach(r => {
-                byId.set(r.id, {
-                    id: r.id,
-                    kind: r.kind || 'MARKET',
-                    buyer: r.buyer,
-                    seller: r.seller,
-                    item: r.item,
-                    price: Number(r.price) || 0,
-                    status: r.status || 'В холде',
-                    messages: Array.isArray(r.messages) ? r.messages : []
-                });
-            });
-            state.trades = Array.from(byId.values());
-        }
-        saveState();
-        renderMarket();
-        if (isAdmin()) renderAdmin();
-    } catch (_) {}
-}
-
-async function upsertListingCloud(lot) {
-    if (!sbClient) return;
-    await sbClient.from('market_listings').upsert({
-        id: lot.id,
-        seller: lot.seller,
-        type: lot.type,
-        item_id: lot.itemId || null,
-        title: lot.title,
-        description: lot.desc || '',
-        price: Number(lot.price) || 0
-    });
-}
-
-async function deleteListingCloud(lotId) {
-    if (!sbClient) return;
-    await sbClient.from('market_listings').delete().eq('id', lotId);
-}
-
-async function upsertTradeCloud(trade) {
-    if (!sbClient) return;
-    await sbClient.from('market_trades').upsert({
-        id: trade.id,
-        kind: trade.kind || 'MARKET',
-        buyer: trade.buyer,
-        seller: trade.seller,
-        item: trade.item,
-        price: Number(trade.price) || 0,
-        status: trade.status || 'В холде',
-        messages: trade.messages || []
-    });
-}
-
-async function syncProfileFromSupabase(username) {
-    if (!sbClient || !username) return;
-    try {
-        const { data, error } = await sbClient.rpc('mwc_get_profile', { p_username: username });
-        if (!error && data && data.ok) {
-            state.wc = Math.max(0, Number(data.wc) || 0);
-            if (Array.isArray(data.inventory)) {
-                state.inventory = data.inventory;
-            }
-            saveState();
-            updateAuthUI();
-        }
-    } catch (_) {}
-}
-
-// === ОТПРАВКА В ТГ-БОТА ===
-async function sendBotEvent(payload) {
-    try {
-        const res = await fetch(BOT_WEBHOOK_URL, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify(payload)
-        });
-        return res.ok;
-    } catch (_) {
-        return false;
-    }
-}
-
-// === ЖАЛОБА ===
-const reportModal = document.getElementById('report-modal');
-function openReportModal(prefillNick = '', prefillReason = '') {
-    if (!reportModal) return;
-    if (prefillNick) document.getElementById('report-target-nick').value = prefillNick;
-    if (prefillReason) document.getElementById('report-reason').value = prefillReason;
-    document.getElementById('report-error').innerText = '';
-    renderReportFilesPreview();
-    reportModal.classList.add('open');
-}
-function closeReportModal() { reportModal?.classList.remove('open'); }
-reportModal?.addEventListener('click', e => { if (e.target === reportModal) closeReportModal(); });
-
-function renderReportFilesPreview() {
-    const input = document.getElementById('report-files');
-    const preview = document.getElementById('report-files-preview');
-    if (!input || !preview) return;
-    const files = Array.from(input.files || []).slice(0, 5);
-    preview.innerHTML = files.map(f => {
-        const mb = (f.size / (1024 * 1024)).toFixed(1);
-        return `<span class="report-file-chip">${f.name} (${mb} МБ)</span>`;
-    }).join('');
-}
-
-async function handleSubmitReport(e) {
-    e.preventDefault();
-    const errEl = document.getElementById('report-error');
-    const btn = document.getElementById('report-submit-btn');
-    const targetNick = document.getElementById('report-target-nick').value.trim();
-    const reason = document.getElementById('report-reason').value;
-    const desc = document.getElementById('report-desc').value.trim();
-    const files = Array.from(document.getElementById('report-files').files || []).slice(0, 5);
-
-    if (!targetNick || !desc) {
-        errEl.innerText = 'Укажите ник игрока и описание.';
-        return;
-    }
-
-    const maxBytes = 48 * 1024 * 1024;
-    for (const f of files) {
-        if (f.size > maxBytes) {
-            errEl.innerText = `Файл "${f.name}" слишком большой (лимит ~48 МБ).`;
-            return;
-        }
-    }
-
-    btn.disabled = true;
-    btn.innerText = 'Отправка...';
-    errEl.innerText = '';
-
-    const reportId = createId('rep');
-    const reporter = currentUser() || 'Гость';
-
-    const fd = new FormData();
-    fd.append('report_id', reportId);
-    fd.append('reporter', reporter);
-    fd.append('target_nick', targetNick);
-    fd.append('reason', reason);
-    fd.append('description', desc);
-    files.forEach(f => fd.append('files', f, f.name));
-
-    try {
-        const res = await fetch(BOT_REPORT_URL, { method: 'POST', body: fd });
-        const data = await res.json().catch(() => ({}));
-        if (!res.ok || !data.ok) {
-            throw new Error(data.error || 'Ошибка отправки в бота');
-        }
-
-        const trade = {
-            id: reportId,
-            kind: 'REPORT',
-            buyer: reporter,
-            seller: targetNick,
-            item: `${reason}: ${desc.slice(0, 50)}`,
-            price: 0,
-            status: `Отправлено в ТГ (${data.files_sent || 0} файл.)`,
-            messages: []
-        };
-        state.trades.unshift(trade);
-        saveState();
-        await upsertTradeCloud(trade);
-
-        document.getElementById('report-form').reset();
-        renderReportFilesPreview();
-        closeReportModal();
-        showToast(`Жалоба #${reportId} отправлена в ТГ-бота!`);
-    } catch (err) {
-        errEl.innerText = err.message || 'Не удалось отправить жалобу.';
-    } finally {
-        btn.disabled = false;
-        btn.innerText = 'Отправить жалобу в ТГ';
-    }
-}
-
-// === НАВИГАЦИЯ ===
-function hasOwnedOnce(itemId) {
-    if (!itemId || !SHOP_PRODUCTS[itemId]?.once) return false;
-    return state.ownedOnce.includes(itemId) || state.inventory.some(i => i.id === itemId);
-}
-
-function refreshShopCardsUI() {
-    document.querySelectorAll('#tab-shop .item-card').forEach(card => {
-        const onclickAttr = card.getAttribute('onclick') || '';
-        const match = onclickAttr.match(/openProductModal\('([^']+)'\)/);
-        if (!match) return;
-        const key = match[1];
-        const owned = currentUser() && hasOwnedOnce(key);
-        let badge = card.querySelector('.owned-badge');
-        if (owned && !badge) {
-            badge = document.createElement('div');
-            badge.className = 'owned-badge';
-            badge.innerText = 'Уже куплено';
-            card.appendChild(badge);
-        } else if (!owned && badge) {
-            badge.remove();
-        }
-    });
-}
-
-function switchTab(tab) {
-    if (tab === 'admin' && !isAdmin()) {
-        showToast('Доступ только для администратора!');
-        return;
-    }
-    document.querySelectorAll('.nav-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === tab));
-    document.querySelectorAll('.tab-section').forEach(s => s.classList.toggle('active', s.id === `tab-${tab}`));
-    document.getElementById('nav-links')?.classList.remove('open');
-    if (tab === 'shop') refreshShopCardsUI();
-    if (tab === 'market') {
-        renderMarket();
-        syncMarketFromCloud();
-    }
-    if (tab === 'admin') {
-        renderAdmin();
-        syncMarketFromCloud();
-    }
-}
-
-document.querySelectorAll('.nav-btn').forEach(btn => btn.addEventListener('click', () => switchTab(btn.dataset.tab)));
-document.getElementById('burger')?.addEventListener('click', () => document.getElementById('nav-links')?.classList.toggle('open'));
 
 function copyIP() {
-    navigator.clipboard.writeText(document.getElementById('server-ip').innerText).then(() => {
-        document.getElementById('copy-status').innerText = '✅';
-        showToast('IP скопирован!');
-        setTimeout(() => { document.getElementById('copy-status').innerText = '📋'; }, 2000);
+    const ipText = document.getElementById('server-ip').innerText;
+    const statusIcon = document.getElementById('copy-status');
+    navigator.clipboard.writeText(ipText).then(() => {
+        statusIcon.innerText = '✅';
+        showToast('IP скопирован в буфер обмена!');
+        setTimeout(() => { statusIcon.innerText = '📋'; }, 2500);
     });
 }
 
-function selectShopCategory(cat, scroll = false) {
-    document.querySelectorAll('#shop-cat-tabs .shop-cat-btn').forEach(b => b.classList.toggle('active', b.dataset.cat === cat));
-    document.querySelectorAll('.shop-category-block').forEach(block => {
-        block.classList.toggle('hidden', cat !== 'all' && block.dataset.cat !== cat);
-    });
-    refreshShopCardsUI();
-    if (scroll && cat !== 'all') {
-        const el = document.getElementById(`shop-sec-${cat}`);
-        if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
-    }
-}
-
-// === МАГАЗИН + ПОДТВЕРЖДЕНИЕ ПОКУПКИ ===
+// === МОДАЛЬНОЕ ОКНО ТОВАРА ===
 const productModal = document.getElementById('product-modal');
-const confirmBuyModal = document.getElementById('confirm-buy-modal');
 
-function openProductModal(key) {
-    const item = SHOP_PRODUCTS[key];
-    if (!item || !productModal) return;
+function openProductModal(productKey) {
+    const item = SHOP_PRODUCTS[productKey];
+    if (!item) return;
     currentSelectedProduct = item;
-    document.getElementById('pm-title').innerText = item.name;
-    document.getElementById('pm-title').style.color = item.color;
+
+    const card = document.getElementById('product-modal-card');
+    card.style.borderColor = item.color;
+    card.style.boxShadow = `0 25px 70px rgba(0, 0, 0, 0.85), 0 0 35px ${item.glow}`;
+
+    const titleEl = document.getElementById('pm-title');
+    titleEl.innerText = item.name;
+    titleEl.style.color = item.color;
+
     document.getElementById('pm-price').innerText = `${item.price} WC`;
     document.getElementById('pm-name').innerText = item.name;
     document.getElementById('pm-price-text').innerText = `${item.price} WC`;
-    document.getElementById('pm-img-fallback').innerText = item.name.split(' ').pop();
-    document.getElementById('pm-img-fallback').style.color = item.color;
-    document.getElementById('pm-features').innerHTML = item.features.map(f => `<li>✔ ${f}</li>`).join('');
+    document.getElementById('pm-duration').innerText = item.duration;
 
     const buyBtn = document.getElementById('pm-buy-btn');
-    const alreadyOwned = currentUser() && hasOwnedOnce(item.id);
-    buyBtn.disabled = Boolean(alreadyOwned);
-    buyBtn.innerText = alreadyOwned ? 'УЖЕ В ИНВЕНТАРЕ' : 'КУПИТЬ В ИНВЕНТАРЬ';
+    if (productKey === 'rozban' && hasRozban()) {
+        buyBtn.disabled = true;
+        buyBtn.innerText = 'УЖЕ КУПЛЕНО';
+        buyBtn.style.background = '#3a4152';
+        buyBtn.style.color = '#9aa5b8';
+        buyBtn.style.boxShadow = 'none';
+    } else {
+        buyBtn.disabled = false;
+        buyBtn.innerText = 'КУПИТЬ';
+        buyBtn.style.background = item.color;
+        buyBtn.style.color = productKey === 'vip' ? '#090b10' : '#ffffff';
+        buyBtn.style.boxShadow = `0 0 22px ${item.glow}`;
+    }
+
+    document.getElementById('pm-features').innerHTML = item.features.map(f => `<li>${f}</li>`).join('');
+
+    const imgEl = document.getElementById('pm-img');
+    const fallbackEl = document.getElementById('pm-img-fallback');
+    imgEl.style.display = 'block';
+    fallbackEl.style.display = 'none';
+    fallbackEl.innerText = item.name.toUpperCase();
+    fallbackEl.style.color = item.color;
+    imgEl.src = item.img;
+
     productModal.classList.add('open');
 }
-function closeProductModal() { productModal?.classList.remove('open'); }
-productModal?.addEventListener('click', e => { if (e.target === productModal) closeProductModal(); });
+
+function closeProductModal() { productModal.classList.remove('open'); }
+productModal.addEventListener('click', (e) => { if (e.target === productModal) closeProductModal(); });
+
+// === ПОКУПКА С БАЛАНСА И ВТОРОЕ ПОДТВЕРЖДЕНИЕ ПРИ ЗАМЕНЕ ===
+const confirmBuyModal = document.getElementById('confirm-buy-modal');
+const confirmReplaceModal = document.getElementById('confirm-replace-modal');
 
 function openConfirmBuyModal() {
-    const user = currentUser();
-    if (!user) { closeProductModal(); openAuthModal('login'); return; }
-    if (isBanned(user)) { showToast('Ваш аккаунт забанен!'); return; }
-    const item = currentSelectedProduct;
-    if (!item || !confirmBuyModal) return;
-    if (item.once && hasOwnedOnce(item.id)) {
-        showToast('Этот товар можно купить только 1 раз.');
+    const currentUser = localStorage.getItem('mwc_current_user');
+    if (!currentUser) {
+        closeProductModal();
+        openAuthModal('login');
+        showToast('Сначала войдите в аккаунт!');
         return;
     }
-    document.getElementById('confirm-buy-summary').innerText = `Товар: ${item.name} • Цена: ${item.price} WC • Баланс: ${state.wc} WC`;
-    document.getElementById('confirm-mc-nick').value = user;
+    if (!currentSelectedProduct) return;
+
+    if (currentSelectedProduct.id === 'rozban' && hasRozban()) {
+        showToast('Разбан можно купить только 1 раз!');
+        return;
+    }
+
     document.getElementById('confirm-buy-error').innerText = '';
+    document.getElementById('confirm-buy-text').innerHTML =
+        `Вы уверены, что хотите купить <strong>${currentSelectedProduct.name}</strong> за <strong>${currentSelectedProduct.price} WC</strong>?`;
+    document.getElementById('confirm-balance-info').innerHTML =
+        `Ваш текущий баланс: <strong>${currentProfile.wc} WC</strong>`;
+
+    closeProductModal();
     confirmBuyModal.classList.add('open');
 }
-function closeConfirmBuyModal() { confirmBuyModal?.classList.remove('open'); }
-confirmBuyModal?.addEventListener('click', e => { if (e.target === confirmBuyModal) closeConfirmBuyModal(); });
 
-async function confirmBuyNow() {
-    const user = currentUser();
-    const item = currentSelectedProduct;
-    const mcNick = document.getElementById('confirm-mc-nick').value.trim();
-    const errEl = document.getElementById('confirm-buy-error');
+function closeConfirmBuyModal() { confirmBuyModal.classList.remove('open'); }
+confirmBuyModal.addEventListener('click', (e) => { if (e.target === confirmBuyModal) closeConfirmBuyModal(); });
 
-    if (!user || !item) return;
-    if (!/^[A-Za-z0-9_]{3,16}$/.test(mcNick)) {
-        errEl.innerText = 'Ник в Minecraft: 3–16 символов (латиница, цифры, _).';
-        return;
-    }
-    if (item.once && hasOwnedOnce(item.id)) {
-        errEl.innerText = 'Этот товар уже куплен.';
-        return;
-    }
-    if (state.wc < item.price) {
-        errEl.innerText = `Недостаточно WC (нужно ${item.price} WC, у вас ${state.wc} WC).`;
-        return;
-    }
+function closeReplaceModal() { confirmReplaceModal.classList.remove('open'); }
+confirmReplaceModal.addEventListener('click', (e) => { if (e.target === confirmReplaceModal) closeReplaceModal(); });
 
-    if (sbClient && ['vip', 'premium', 'rozban'].includes(item.id)) {
-        const { data, error } = await sbClient.rpc('mwc_buy_item', {
-            p_username: user,
-            p_item_id: item.id,
-            p_replace: true,
-            p_minecraft_nick: mcNick
-        });
-        if (error || !data?.ok) {
-            errEl.innerText = data?.error || error?.message || 'Ошибка покупки в базе.';
-            return;
-        }
-        state.wc = Math.max(0, Number(data.wc) || 0);
-        if (Array.isArray(data.inventory)) state.inventory = data.inventory;
-    } else {
-        state.wc -= item.price;
-        state.inventory.push({
-            uid: createId('inv'),
-            id: item.id,
-            name: item.name,
-            price: item.price,
-            date: new Date().toLocaleDateString('ru-RU'),
-            status: 'in_inventory'
-        });
-    }
-
-    if (item.once && !state.ownedOnce.includes(item.id)) state.ownedOnce.push(item.id);
-
-    const orderId = createId('ord');
-    const trade = {
-        id: orderId,
-        kind: 'SHOP',
-        buyer: user,
-        seller: 'SERVER',
-        item: `${item.name} (MC: ${mcNick})`,
-        price: item.price,
-        status: 'В инвентаре',
-        messages: []
-    };
-    state.trades.unshift(trade);
-    saveState();
-    await upsertTradeCloud(trade);
-    updateAuthUI();
-    refreshShopCardsUI();
-    closeConfirmBuyModal();
-    closeProductModal();
-
-    await sendBotEvent({
-        order_id: orderId,
-        account: user,
-        nick: mcNick,
-        item: `ПОКУПКА: ${item.name}`,
-        price: item.price,
-        replace: false
-    });
-    showToast(`Куплено: ${item.name}!`);
+function goToInventoryToFreeze() {
+    closeReplaceModal();
+    openProfileModal();
 }
 
-// === КЕЙСЫ ===
-const caseModal = document.getElementById('case-modal');
-const confirmCaseModal = document.getElementById('confirm-case-modal');
+async function executePurchase(replace = false) {
+    const currentUser = localStorage.getItem('mwc_current_user');
+    const errBox = replace ? document.getElementById('confirm-replace-error') : document.getElementById('confirm-buy-error');
+    const btn = replace ? document.getElementById('confirm-replace-btn') : document.getElementById('confirm-ok-btn');
 
-function openCaseModal(key) {
-    const c = SHOP_CASES[key];
-    if (!c || !caseModal) return;
-    currentCaseKey = key;
-    document.getElementById('case-modal-title').innerText = c.name.toUpperCase();
-    document.getElementById('case-modal-price').innerText = `Цена: ${c.price} WC`;
-    document.getElementById('case-result-box').style.display = 'none';
+    if (!currentUser || !currentSelectedProduct || !sb) return;
 
-    const card = caseModal.querySelector('.case-modal-card');
-    card?.classList.remove('top-drop-shake');
-    const badge = document.getElementById('top-drop-badge');
-    if (badge) badge.style.display = 'none';
-
-    const reel = document.getElementById('case-reel');
-    reel.style.transition = 'none';
-    reel.style.transform = 'translateX(0px)';
-    reel.innerHTML = Array.from({ length: 24 }, (_, i) => `<div class="case-slot">${c.drops[i % c.drops.length]}</div>`).join('');
-
-    let dropsList = document.getElementById('case-possible-drops');
-    if (!dropsList) {
-        dropsList = document.createElement('div');
-        dropsList.id = 'case-possible-drops';
-        dropsList.className = 'case-possible-drops';
-        document.getElementById('case-spin-btn')?.insertAdjacentElement('beforebegin', dropsList);
-    }
-    const topPct = (c.topChance * 100).toFixed(c.topChance < 0.01 ? 2 : 0);
-    dropsList.innerHTML = `
-        <div class="market-sub-title" style="margin-top:10px;">Что может выпасть:</div>
-        <div class="report-files-preview">
-            <span class="report-file-chip">💎 ${c.coinsMin}–${c.coinsMax} WC (${c.coinChance}%)</span>
-            <span class="report-file-chip">👑 VIP / PREMIUM — ${topPct}%</span>
-            ${c.drops.filter(d => !d.startsWith('Монеты')).map(d => `<span class="report-file-chip">${d}</span>`).join('')}
-        </div>
-    `;
-    caseModal.classList.add('open');
-}
-function closeCaseModal() { if (!isCaseSpinning) caseModal?.classList.remove('open'); }
-caseModal?.addEventListener('click', e => { if (e.target === caseModal) closeCaseModal(); });
-
-function requestSpinCase() {
-    if (isCaseSpinning || !currentCaseKey) return;
-    const user = currentUser();
-    if (!user) { closeCaseModal(); openAuthModal('login'); return; }
-    if (isBanned(user)) { showToast('Ваш аккаунт забанен!'); return; }
-    const c = SHOP_CASES[currentCaseKey];
-    if (state.wc < c.price) { showToast(`Недостаточно WC (нужно ${c.price} WC)!`); return; }
-
-    document.getElementById('confirm-case-text').innerText = `Крутить «${c.name}» за ${c.price} WC? Баланс: ${state.wc} WC.`;
-    document.getElementById('confirm-case-error').innerText = '';
-    confirmCaseModal?.classList.add('open');
-}
-function closeConfirmCaseModal() { confirmCaseModal?.classList.remove('open'); }
-confirmCaseModal?.addEventListener('click', e => { if (e.target === confirmCaseModal) closeConfirmCaseModal(); });
-
-function rollCaseDrop(c) {
-    const r = Math.random();
-    if (r < c.topChance) {
-        const isPremium = Math.random() < 0.5;
-        return { kind: 'rank', itemId: isPremium ? 'premium' : 'vip', label: isPremium ? 'PREMIUM' : 'VIP', isTopDrop: true, wcReward: 0 };
-    }
-    if (Math.random() * 100 < c.coinChance) {
-        const wcReward = Math.floor(Math.random() * (c.coinsMax - c.coinsMin + 1)) + c.coinsMin;
-        return { kind: 'coins', itemId: null, label: `${wcReward} WC`, isTopDrop: false, wcReward };
-    }
-    const pool = c.drops.filter(d => !d.startsWith('Монеты') && d !== 'VIP' && d !== 'PREMIUM');
-    const pick = pool[Math.floor(Math.random() * pool.length)] || 'Приписка [WOLF]';
-    const itemId = pick.includes('Разбан') ? 'rozban' : pick.includes('SHADOW') ? 'tag_shadow' : pick.includes('OG') ? 'tag_og' : 'tag_wolf';
-    return { kind: 'item', itemId, label: pick, isTopDrop: false, wcReward: 0 };
-}
-
-function confirmSpinCase() {
-    closeConfirmCaseModal();
-    if (isCaseSpinning || !currentCaseKey) return;
-    const user = currentUser();
-    const c = SHOP_CASES[currentCaseKey];
-    if (!user || !c || state.wc < c.price) return;
-
-    isCaseSpinning = true;
-    const btn = document.getElementById('case-spin-btn');
     btn.disabled = true;
-    state.wc -= c.price;
-    saveState();
-    updateAuthUI();
+    const oldText = btn.innerText;
+    btn.innerText = 'Покупка...';
+    errBox.innerText = '';
 
-    const result = rollCaseDrop(c);
-    const winIndex = 17;
-    const reel = document.getElementById('case-reel');
-    reel.innerHTML = Array.from({ length: 24 }, (_, i) => `<div class="case-slot">${i === winIndex ? result.label : c.drops[i % c.drops.length]}</div>`).join('');
-
-    requestAnimationFrame(() => {
-        reel.style.transition = 'transform 3.6s cubic-bezier(0.12, 0.82, 0.22, 1)';
-        reel.style.transform = `translateX(-${winIndex * 157 - 160}px)`;
+    const { data, error } = await sb.rpc('mwc_buy_item', {
+        p_username: currentUser,
+        p_item_id: currentSelectedProduct.id,
+        p_replace: replace
     });
 
-    setTimeout(async () => {
-        const orderId = createId('case');
-        if (result.kind === 'coins') {
-            state.wc += result.wcReward;
-        } else {
-            state.inventory.push({
-                uid: createId('inv'),
-                id: result.itemId,
-                name: result.label,
-                price: c.price,
-                date: new Date().toLocaleDateString('ru-RU'),
-                status: 'in_inventory'
-            });
-        }
+    btn.disabled = false;
+    btn.innerText = oldText;
 
-        const trade = {
-            id: orderId,
-            kind: 'CASE',
-            buyer: user,
-            seller: 'SERVER',
-            item: `${c.name}: ${result.label}`,
-            price: c.price,
-            status: result.isTopDrop ? 'ТОП ДРОП' : 'Выдано',
-            messages: []
-        };
-        state.trades.unshift(trade);
-        saveState();
-        await upsertTradeCloud(trade);
-        updateAuthUI();
+    if (error) {
+        console.error('mwc_buy_item RPC error:', error);
+        errBox.innerText = `Ошибка соединения с сервером: ${error.message || error.code || ''}`;
+        return;
+    }
 
-        const box = document.getElementById('case-result-box');
-        box.style.display = 'block';
-        document.getElementById('case-result-text').innerText = result.isTopDrop ? `🔥 ТОП ДРОП: ${result.label}!` : `Выпало: ${result.label}`;
+    if (data && data.need_confirm_replace) {
+        closeConfirmBuyModal();
+        document.getElementById('confirm-replace-error').innerText = '';
+        document.getElementById('confirm-replace-text').innerHTML =
+            `У вас уже есть привилегия <strong>${data.current_priv}</strong>! При покупке <strong>${data.new_priv}</strong> текущая пропадёт и заменится на новую — или сначала заморозьте её в инвентаре.`;
+        confirmReplaceModal.classList.add('open');
+        return;
+    }
 
-        const card = caseModal.querySelector('.case-modal-card');
-        if (result.isTopDrop && card) {
-            card.classList.add('top-drop-shake');
-            let badge = document.getElementById('top-drop-badge');
-            if (!badge) {
-                badge = document.createElement('div');
-                badge.id = 'top-drop-badge';
-                badge.className = 'top-drop-banner';
-                box.prepend(badge);
-            }
-            badge.innerText = '🔥 ТОП ДРОП! 🔥';
-            badge.style.display = 'block';
-            setTimeout(() => card.classList.remove('top-drop-shake'), 3000);
-        }
+    if (!data || !data.ok) {
+        errBox.innerText = (data && data.error) ? data.error : 'Ошибка при покупке!';
+        return;
+    }
 
-        isCaseSpinning = false;
-        btn.disabled = false;
-        await sendBotEvent({
-            order_id: orderId,
-            account: user,
-            nick: user,
-            item: `${result.isTopDrop ? 'ТОП ДРОП ' : ''}${c.name}: ${result.label}`,
-            price: c.price,
-            replace: false
-        });
-        showToast(result.isTopDrop ? `ТОП ДРОП: ${result.label}!` : `Выпало: ${result.label}`);
-    }, 3700);
+    currentProfile.wc = data.wc;
+    currentProfile.rank = data.rank || '';
+    currentProfile.inventory = Array.isArray(data.inventory) ? data.inventory : [];
+
+    renderAuthAndProfileUI(currentUser);
+    closeConfirmBuyModal();
+    closeReplaceModal();
+    showToast(`Вы успешно купили ${data.bought_name}!`);
+    openProfileModal();
 }
 
-// === ПРОФИЛЬ И ИНВЕНТАРЬ ===
+// === ПРОФИЛЬ, ИНВЕНТАРЬ, ЗАМОРОЗКА И УДАЛЕНИЕ ===
 const profileModal = document.getElementById('profile-modal');
-const invItemModal = document.getElementById('inv-item-modal');
+const invActionModal = document.getElementById('inv-action-modal');
+const invConfirmModal = document.getElementById('inv-confirm-modal');
 
 function openProfileModal() {
-    const user = currentUser();
-    if (!user) { openAuthModal('login'); return; }
-    document.getElementById('profile-big-avatar').src = `https://minotar.net/avatar/${user}/64.png`;
-    document.getElementById('profile-username').innerText = user;
-    document.getElementById('profile-wc').innerText = `${state.wc} WC`;
-
-    const list = document.getElementById('inventory-list');
-    list.innerHTML = state.inventory.length ? state.inventory.map(item => `
-        <div class="inv-item" onclick="openInvItemModal('${item.uid}')">
-            <div>
-                <strong>${item.name}</strong>
-                <div class="market-seller">${item.date} • Нажмите: Вывести / Продать</div>
-            </div>
-            <span class="wc-tag">${item.price} WC</span>
-        </div>
-    `).join('') : `<div class="inv-empty">Инвентарь пуст.</div>`;
-    profileModal.classList.add('open');
-}
-function closeProfileModal() { profileModal?.classList.remove('open'); }
-profileModal?.addEventListener('click', e => { if (e.target === profileModal) closeProfileModal(); });
-
-function openInvItemModal(uid) {
-    const item = state.inventory.find(i => i.uid === uid);
-    if (!item) return;
-    selectedInvUid = uid;
-    document.getElementById('inv-item-title').innerText = item.name.toUpperCase();
-    document.getElementById('inv-item-desc').innerText = `Цена: ${item.price} WC. Выберите действие:`;
-    document.getElementById('inv-withdraw-nick').value = currentUser();
-    document.getElementById('inv-item-error').innerText = '';
-    invItemModal.classList.add('open');
-}
-function closeInvItemModal() { invItemModal?.classList.remove('open'); }
-invItemModal?.addEventListener('click', e => { if (e.target === invItemModal) closeInvItemModal(); });
-
-async function withdrawInventoryItem() {
-    const idx = state.inventory.findIndex(i => i.uid === selectedInvUid);
-    if (idx === -1) return;
-    const item = state.inventory[idx];
-    const mcNick = document.getElementById('inv-withdraw-nick').value.trim();
-    if (!/^[A-Za-z0-9_]{3,16}$/.test(mcNick)) {
-        document.getElementById('inv-item-error').innerText = 'Введите корректный ник Minecraft.';
+    const currentUser = localStorage.getItem('mwc_current_user');
+    if (!currentUser) {
+        openAuthModal('login');
         return;
     }
-    const orderId = createId('wd');
-    state.inventory.splice(idx, 1);
-    const trade = { id: orderId, kind: 'WITHDRAW', buyer: currentUser(), seller: 'BOT', item: `${item.name} (MC: ${mcNick})`, price: item.price, status: 'Заявка боту', messages: [] };
-    state.trades.unshift(trade);
-    saveState();
-    await upsertTradeCloud(trade);
-    closeInvItemModal();
-    openProfileModal();
-    await sendBotEvent({ order_id: orderId, account: currentUser(), nick: mcNick, item: `ВЫВОД: ${item.name}`, price: item.price, replace: false });
-    showToast(`Заявка ${orderId} отправлена боту!`);
+    renderProfileModal(currentUser);
+    profileModal.classList.add('open');
 }
 
-function sellInventoryItemQuick() {
-    const idx = state.inventory.findIndex(i => i.uid === selectedInvUid);
-    if (idx === -1) return;
-    const item = state.inventory[idx];
-    const refund = Math.max(10, Math.round(item.price * 0.7));
-    state.inventory.splice(idx, 1);
-    state.wc += refund;
-    saveState();
-    updateAuthUI();
-    closeInvItemModal();
-    openProfileModal();
-    showToast(`Продано за ${refund} WC`);
-}
+function closeProfileModal() { profileModal.classList.remove('open'); }
+profileModal.addEventListener('click', (e) => { if (e.target === profileModal) closeProfileModal(); });
 
-function listInventoryItemOnMarket() {
-    closeInvItemModal();
-    closeProfileModal();
-    switchTab('market');
-    openCreateListingModal(selectedInvUid);
-}
+function renderProfileModal(username) {
+    document.getElementById('profile-big-avatar').src = `https://minotar.net/avatar/${username}/64.png`;
+    document.getElementById('profile-username').innerText = username;
+    document.getElementById('profile-wc').innerText = `${currentProfile.wc} WC`;
 
-// === МАРКЕТ ===
-const createListingModal = document.getElementById('create-listing-modal');
-function setMarketFilter(filter) {
-    marketFilter = filter;
-    document.querySelectorAll('[data-mfilter]').forEach(b => b.classList.toggle('active', b.dataset.mfilter === filter));
-    renderMarket();
-}
-
-function openCreateListingModal(preselectUid = null) {
-    const user = currentUser();
-    if (!user) { openAuthModal('login'); return; }
-    if (isBanned(user)) { showToast('Ваш аккаунт забанен!'); return; }
-    const sel = document.getElementById('listing-inv-select');
-    sel.innerHTML = state.inventory.map(i => `<option value="${i.uid}">${i.name} (${i.price} WC)</option>`).join('');
-    if (preselectUid) sel.value = preselectUid;
-    toggleListingSource();
-    createListingModal.classList.add('open');
-}
-function closeCreateListingModal() { createListingModal?.classList.remove('open'); }
-createListingModal?.addEventListener('click', e => { if (e.target === createListingModal) closeCreateListingModal(); });
-
-function toggleListingSource() {
-    const type = document.getElementById('listing-type').value;
-    document.getElementById('listing-inv-wrap').style.display = type === 'inventory' ? 'flex' : 'none';
-    document.getElementById('listing-title-wrap').style.display = type === 'service' ? 'flex' : 'none';
-}
-
-async function handleCreateListing(e) {
-    e.preventDefault();
-    const user = currentUser();
-    if (!user) return;
-    const type = document.getElementById('listing-type').value;
-    const desc = document.getElementById('listing-desc').value.trim();
-    const price = Number(document.getElementById('listing-price').value);
-    const err = document.getElementById('listing-error');
-
-    let title = '';
-    let itemId = null;
-    if (type === 'inventory') {
-        const uid = document.getElementById('listing-inv-select').value;
-        const idx = state.inventory.findIndex(i => i.uid === uid);
-        if (idx === -1) { err.innerText = 'Выберите предмет из инвентаря.'; return; }
-        const item = state.inventory[idx];
-        title = item.name;
-        itemId = item.id;
-        state.inventory.splice(idx, 1);
+    const badgeEl = document.getElementById('profile-rank-badge');
+    if (currentProfile.rank) {
+        badgeEl.style.display = 'inline-block';
+        badgeEl.innerText = `[${currentProfile.rank}]`;
+        badgeEl.className = `rank-badge ${currentProfile.rank.toLowerCase()}`;
     } else {
-        title = document.getElementById('listing-title').value.trim();
-        if (!title) { err.innerText = 'Введите название услуги.'; return; }
+        badgeEl.style.display = 'none';
     }
 
-    const lot = { id: createId('lot'), seller: user, type, itemId, title, desc, price };
-    state.listings.unshift(lot);
-    saveState();
-    await upsertListingCloud(lot);
-    closeCreateListingModal();
-    renderMarket();
-    showToast('Лот выставлен на Маркет!');
+    const invList = document.getElementById('inventory-list');
+    if (!currentProfile.inventory || currentProfile.inventory.length === 0) {
+        invList.innerHTML = `<div class="inv-empty">У вас пока нет покупок.</div>`;
+    } else {
+        invList.innerHTML = currentProfile.inventory
+            .map((item, idx) => ({ item, idx }))
+            .reverse()
+            .map(({ item, idx }) => {
+                const isPriv = item.id === 'vip' || item.id === 'premium';
+                const isRozban = item.id === 'rozban';
+                const isFrozen = Boolean(item.frozen);
+                const statusTag = isPriv
+                    ? (isFrozen
+                        ? `<span class="inv-frozen-tag">❄️ ЗАМОРОЖЕНО</span>`
+                        : `<span class="inv-active-tag">АКТИВНА</span>`)
+                    : (isRozban ? `<span class="inv-active-tag">НАВСЕГДА</span>` : '');
+                const subText = isPriv
+                    ? `${item.date || 'Куплено на сайте'} • Нажмите для действий`
+                    : (isRozban ? `${item.date || 'Куплено на сайте'} • Куплено (1/1)` : (item.date || 'Куплено на сайте'));
+                const clickAttr = isPriv ? `onclick="openInvActionModal(${idx})"` : '';
+                return `
+                    <div class="inv-item ${item.id || ''} ${isFrozen ? 'frozen' : ''} ${isPriv ? 'clickable' : ''}" ${clickAttr}>
+                        <div class="inv-item-left">
+                            <div class="inv-item-name-row">
+                                <span class="inv-item-name ${item.id ? item.id + '-color' : ''}">${item.name}</span>
+                                ${statusTag}
+                            </div>
+                            <span class="inv-item-date">${subText}</span>
+                        </div>
+                        <div class="inv-item-price">${item.price} WC</div>
+                    </div>
+                `;
+            }).join('');
+    }
 }
 
-async function buyListing(lotId) {
-    const user = currentUser();
-    if (!user) { openAuthModal('login'); return; }
-    if (isBanned(user)) { showToast('Ваш аккаунт забанен!'); return; }
-    const idx = state.listings.findIndex(l => l.id === lotId);
-    if (idx === -1) return;
-    const lot = state.listings[idx];
-    if (lot.seller === user) { showToast('Нельзя купить свой лот.'); return; }
-    if (state.wc < lot.price) { showToast('Недостаточно WC!'); return; }
+function openInvActionModal(idx) {
+    const item = currentProfile.inventory[idx];
+    if (!item || (item.id !== 'vip' && item.id !== 'premium')) return;
 
-    state.wc -= lot.price;
-    const tradeId = createId('mkt');
-    const trade = {
-        id: tradeId,
-        kind: 'MARKET',
-        buyer: user,
-        seller: lot.seller,
-        item: lot.title,
-        price: lot.price,
-        status: 'В холде (чат открыт)',
-        messages: [{ author: 'SYSTEM', text: `Сделка #${tradeId} создана.` }]
-    };
-    state.trades.unshift(trade);
-    state.listings.splice(idx, 1);
-    saveState();
-    await deleteListingCloud(lotId);
-    await upsertTradeCloud(trade);
-    updateAuthUI();
-    renderMarket();
-    openDealChat(tradeId);
+    selectedInvIndex = idx;
+    const isFrozen = Boolean(item.frozen);
+
+    document.getElementById('inv-action-error').innerText = '';
+    document.getElementById('inv-action-title').innerText = item.name.toUpperCase();
+    document.getElementById('inv-action-desc').innerHTML = isFrozen
+        ? `Привилегия <strong>${item.name}</strong> сейчас <strong>заморожена</strong> (приписка скрыта).`
+        : `Привилегия <strong>${item.name}</strong> сейчас <strong>активна</strong>.`;
+
+    document.getElementById('inv-freeze-btn').innerText = isFrozen
+        ? '🔓 Разморозить (вернуть приписку)'
+        : '❄️ Заморозить (скрыть приписку)';
+
+    invActionModal.classList.add('open');
 }
 
-function renderMarket() {
-    const grid = document.getElementById('market-listings-grid');
-    const dealsBox = document.getElementById('market-deals-box');
-    const dealsList = document.getElementById('market-deals-list');
-    const user = currentUser();
+function closeInvActionModal() { invActionModal.classList.remove('open'); }
+invActionModal.addEventListener('click', (e) => { if (e.target === invActionModal) closeInvActionModal(); });
 
-    const filtered = state.listings.filter(l => marketFilter === 'all' || l.type === marketFilter);
-    grid.innerHTML = filtered.length ? filtered.map(l => `
-        <div class="market-card">
-            <span class="market-badge ${l.type === 'service' ? 'service' : ''}">${l.type === 'service' ? 'УСЛУГА' : 'ИНВЕНТАРЬ'}</span>
-            <h3>${l.title}</h3>
-            <div class="market-seller">Продавец: <strong>${l.seller}</strong></div>
-            <p class="market-desc">${l.desc}</p>
-            <div class="market-footer">
-                <span class="item-price">${l.price} <span class="wc-tag">WC</span></span>
-                <button type="button" class="wc-topup-inline-btn" onclick="buyListing('${l.id}')">Купить и чат</button>
-            </div>
-        </div>
-    `).join('') : `<div class="inv-empty">Пока пусто — лоты появятся, когда кто-то выставит их.</div>`;
+function askInvConfirm(action) {
+    const item = currentProfile.inventory[selectedInvIndex];
+    if (!item) return;
 
-    const myDeals = state.trades.filter(t => t.kind === 'MARKET' && (t.buyer === user || t.seller === user || isAdmin(user)));
-    dealsBox.style.display = myDeals.length ? 'block' : 'none';
-    dealsList.innerHTML = myDeals.map(t => `
-        <div class="deal-row">
-            <div><strong>#${t.id}</strong> — ${t.item} (${t.price} WC) • <b>${t.status}</b></div>
-            <button type="button" class="wc-topup-inline-btn" onclick="openDealChat('${t.id}')">Открыть чат</button>
-        </div>
-    `).join('');
+    pendingInvAction = action;
+    const isFrozen = Boolean(item.frozen);
+    document.getElementById('inv-confirm-error').innerText = '';
+
+    if (action === 'freeze') {
+        document.getElementById('inv-confirm-text').innerHTML = isFrozen
+            ? `Вы уверены, что хотите <strong>разморозить</strong> <strong>${item.name}</strong>? Приписка снова появится на сайте.`
+            : `Вы уверены, что хотите <strong>заморозить</strong> <strong>${item.name}</strong>? Приписка пропадёт до разморозки.`;
+    } else {
+        document.getElementById('inv-confirm-text').innerHTML =
+            `Вы уверены, что хотите навсегда <strong>убрать ${item.name}</strong> из инвентаря? Приписка пропадёт.`;
+    }
+
+    closeInvActionModal();
+    invConfirmModal.classList.add('open');
 }
 
-// === ЧАТ СДЕЛКИ ===
-const dealChatModal = document.getElementById('deal-chat-modal');
-function openDealChat(tradeId) {
-    const t = state.trades.find(x => x.id === tradeId);
-    if (!t) return;
-    activeDealId = tradeId;
-    document.getElementById('deal-chat-title').innerText = `СДЕЛКА #${t.id}`;
-    document.getElementById('deal-chat-meta').innerText = `${t.item} • ${t.price} WC • ${t.buyer} ↔ ${t.seller} • ${t.status}`;
-    renderDealMessages(t);
-    dealChatModal.classList.add('open');
-}
-function closeDealChatModal() { dealChatModal?.classList.remove('open'); }
-dealChatModal?.addEventListener('click', e => { if (e.target === dealChatModal) closeDealChatModal(); });
+function closeInvConfirmModal() { invConfirmModal.classList.remove('open'); }
+invConfirmModal.addEventListener('click', (e) => { if (e.target === invConfirmModal) closeInvConfirmModal(); });
 
-function renderDealMessages(t) {
-    const box = document.getElementById('deal-messages');
-    box.innerHTML = (t.messages || []).map(m => `<div class="deal-msg"><strong>${m.author}:</strong> ${m.text}</div>`).join('');
-    box.scrollTop = box.scrollHeight;
-}
+async function executeInvAction() {
+    const currentUser = localStorage.getItem('mwc_current_user');
+    const errBox = document.getElementById('inv-confirm-error');
+    const okBtn = document.getElementById('inv-confirm-ok-btn');
 
-async function sendDealMessage(e) {
-    e.preventDefault();
-    const t = state.trades.find(x => x.id === activeDealId);
-    if (!t) return;
-    const input = document.getElementById('deal-chat-input');
-    const text = input.value.trim();
-    if (!text) return;
-    t.messages = t.messages || [];
-    t.messages.push({ author: currentUser() || 'Гость', text });
-    input.value = '';
-    saveState();
-    await upsertTradeCloud(t);
-    renderDealMessages(t);
-}
+    if (!currentUser || selectedInvIndex === null || !pendingInvAction || !sb) return;
 
-async function confirmDealDelivered() {
-    const t = state.trades.find(x => x.id === activeDealId);
-    if (!t) return;
-    t.status = 'Выдано';
-    t.messages.push({ author: 'SYSTEM', text: 'Выдача подтверждена.' });
-    saveState();
-    await upsertTradeCloud(t);
-    renderMarket();
-    openDealChat(t.id);
+    okBtn.disabled = true;
+    errBox.innerText = '';
+
+    const rpcName = pendingInvAction === 'freeze' ? 'mwc_toggle_freeze' : 'mwc_remove_item';
+    const { data, error } = await sb.rpc(rpcName, {
+        p_username: currentUser,
+        p_index: selectedInvIndex
+    });
+
+    okBtn.disabled = false;
+
+    if (error || !data || !data.ok) {
+        errBox.innerText = (data && data.error) ? data.error : 'Ошибка выполнения действия!';
+        return;
+    }
+
+    currentProfile.rank = data.rank || '';
+    currentProfile.inventory = Array.isArray(data.inventory) ? data.inventory : [];
+
+    renderAuthAndProfileUI(currentUser);
+    renderProfileModal(currentUser);
+    closeInvConfirmModal();
+    showToast(pendingInvAction === 'freeze' ? 'Статус привилегии обновлён!' : 'Привилегия убрана из инвентаря!');
 }
 
-function reportScamFromDeal() {
-    const t = state.trades.find(x => x.id === activeDealId);
-    if (!t) return;
-    closeDealChatModal();
-    openReportModal(t.seller, 'Скам на маркете / RMT');
-}
-
-// === АДМИНКА ===
-function renderAdmin() {
-    if (!isAdmin()) return;
-    document.getElementById('admin-stat-trades').innerText = `Трейдов: ${state.trades.length}`;
-    document.getElementById('admin-stat-bans').innerText = `Банов: ${Object.keys(state.bannedUsers).length}`;
-
-    const tbody = document.getElementById('admin-trades-tbody');
-    tbody.innerHTML = state.trades.map(t => `
-        <tr>
-            <td>${t.id}</td><td>${t.kind}</td><td>${t.buyer}</td><td>${t.seller}</td><td>${t.item}</td><td>${t.price} WC</td><td><strong>${t.status}</strong></td>
-            <td style="display:flex; gap:6px; flex-wrap:wrap;">
-                <button type="button" class="wc-topup-inline-btn" onclick="adminRefundTrade('${t.id}')">Вернуть WC</button>
-                <button type="button" class="logout-btn" onclick="adminBanSeller('${t.seller}')">Бан продавца</button>
-            </td>
-        </tr>
-    `).join('') || `<tr><td colspan="8">Записей пока нет.</td></tr>`;
-
-    const bansBox = document.getElementById('admin-bans-list');
-    const entries = Object.entries(state.bannedUsers);
-    bansBox.innerHTML = entries.length ? entries.map(([nick, reason]) => `
-        <div class="ban-row"><span><strong>${nick}</strong> — ${reason}</span><button type="button" class="wc-topup-inline-btn" onclick="adminUnban('${nick}')">Разбанить</button></div>
-    `).join('') : `<div class="inv-empty">Забаненных нет.</div>`;
-}
-
-function adminRefundTrade(tradeId) {
-    const t = state.trades.find(x => x.id === tradeId);
-    if (!t || t.status === 'Возврат WC') return;
-    t.status = 'Возврат WC';
-    if (t.buyer === currentUser()) state.wc += Number(t.price || 0);
-    saveState();
-    updateAuthUI();
-    renderAdmin();
-}
-
-function adminBanUser() {
-    const nick = document.getElementById('admin-ban-nick-input').value.trim().toLowerCase();
-    const reason = document.getElementById('admin-ban-reason-input').value.trim() || 'Скам на маркете';
-    if (!nick) return;
-    state.bannedUsers[nick] = reason;
-    saveState();
-    renderAdmin();
-}
-
-function adminBanSeller(seller) {
-    if (!seller || ['SERVER', 'SYSTEM', 'BOT'].includes(seller)) return;
-    state.bannedUsers[seller.toLowerCase()] = 'Скам на маркете';
-    saveState();
-    renderAdmin();
-}
-
-function adminUnban(nick) {
-    delete state.bannedUsers[nick];
-    saveState();
-    renderAdmin();
-}
-
-// === ПОПОЛНЕНИЕ WC ===
+// === МОДАЛЬНОЕ ОКНО ПОПОЛНЕНИЯ WC С КАЛЬКУЛЯТОРОМ И ПРОВЕРКОЙ ===
 const topupModal = document.getElementById('topup-modal');
-function openTopupModal() { selectPayMethod(selectedPayMethod); updateTopupCalc(); topupModal.classList.add('open'); }
-function closeTopupModal() { topupModal?.classList.remove('open'); }
-topupModal?.addEventListener('click', e => { if (e.target === topupModal) closeTopupModal(); });
+const topupSelectedItem = document.getElementById('topup-selected-item');
 
-function selectPayMethod(m) {
-    selectedPayMethod = m;
-    document.querySelectorAll('.pay-method-card').forEach(c => c.classList.toggle('active', c.dataset.method === m));
+function openTopupModal(itemName = null) {
+    topupSelectedItem.innerHTML = itemName
+        ? `Покупка: <strong>${itemName}</strong> • Выберите способ оплаты`
+        : `Выберите способ оплаты и введите сумму <strong>WC</strong>`;
+    selectPayMethod(selectedPayMethod);
+    updateTopupCalc();
+    topupModal.classList.add('open');
+}
+
+function closeTopupModal() { topupModal.classList.remove('open'); }
+topupModal.addEventListener('click', (e) => { if (e.target === topupModal) closeTopupModal(); });
+
+function selectPayMethod(method) {
+    if (!PAY_METHODS[method]) return;
+    selectedPayMethod = method;
+    document.querySelectorAll('.pay-method-card').forEach(card => {
+        card.classList.toggle('active', card.dataset.method === method);
+    });
     updateTopupCalc();
 }
 
+function setTopupAmount(amount) {
+    document.getElementById('topup-wc-input').value = amount;
+    updateTopupCalc();
+}
+
+function formatPrice(val) {
+    const rounded = Math.round(val * 100) / 100;
+    return Number.isInteger(rounded) ? rounded.toString() : rounded.toFixed(2);
+}
+
+function validateTopupAmount(rawValue) {
+    const trimmed = String(rawValue).trim();
+    if (!trimmed) return { ok: false, error: 'Введите сумму пополнения (минимум 50 WC).' };
+    const num = Number(trimmed);
+    if (!Number.isFinite(num) || !Number.isInteger(num)) return { ok: false, error: 'Введите целое число WC.' };
+    if (num < 50) return { ok: false, error: 'Минимальная сумма пополнения — 50 WC.' };
+    if (num <= 500 && num % 10 !== 0) {
+        return { ok: false, error: 'До 500 WC можно выбирать только круглые числа (50, 60, 100, 200...). Любое число доступно от 501 WC!' };
+    }
+    return { ok: true, value: num };
+}
+
 function updateTopupCalc() {
-    const wc = Number(document.getElementById('topup-wc-input').value);
-    const m = PAY_METHODS[selectedPayMethod];
-    if (!wc || wc < 50) {
-        document.getElementById('topup-error').innerText = 'Минимум 50 WC';
-        document.getElementById('topup-total-price').innerText = '—';
+    const input = document.getElementById('topup-wc-input');
+    const out = document.getElementById('topup-total-price');
+    const errEl = document.getElementById('topup-error');
+    const submitBtn = document.getElementById('topup-submit-btn');
+
+    const method = PAY_METHODS[selectedPayMethod];
+    const check = validateTopupAmount(input.value);
+
+    if (!check.ok) {
+        errEl.innerText = check.error;
+        out.innerText = '—';
+        if (submitBtn) submitBtn.disabled = true;
         return;
     }
-    document.getElementById('topup-error').innerText = '';
-    document.getElementById('topup-total-price').innerText = `${Math.round((wc / 200) * m.ratePer200)} ${m.unit}`;
+
+    errEl.innerText = '';
+    if (submitBtn) submitBtn.disabled = false;
+    const total = (check.value / 200) * method.ratePer200;
+    out.innerText = `${formatPrice(total)} ${method.unit}`;
 }
 
 function sendTopupToTelegram() {
-    const wc = Number(document.getElementById('topup-wc-input').value);
-    const m = PAY_METHODS[selectedPayMethod];
-    const msg = `Привет! Хочу пополнить ${wc} WC на ник ${currentUser() || 'гость'} через ${m.name}.`;
-    navigator.clipboard.writeText(msg).catch(() => {});
+    const input = document.getElementById('topup-wc-input');
+    const errEl = document.getElementById('topup-error');
+    const check = validateTopupAmount(input.value);
+
+    if (!check.ok) {
+        errEl.innerText = check.error;
+        showToast(check.error);
+        return;
+    }
+
+    const wc = check.value;
+    const method = PAY_METHODS[selectedPayMethod];
+    const total = (wc / 200) * method.ratePer200;
+    const nick = localStorage.getItem('mwc_current_user') || 'не указан';
+    const msg = `Привет! Хочу пополнить ${wc} WC на ник ${nick}. Способ оплаты: ${method.name}. К оплате: ${formatPrice(total)} ${method.unit}`;
+
+    navigator.clipboard.writeText(msg).then(() => {
+        showToast('Заявка скопирована! Вставьте её в чат с @bosrut');
+    }).catch(() => {});
+
     window.open('https://t.me/bosrut', '_blank');
-    showToast('Заявка скопирована для @bosrut');
 }
 
-// === АВТОРИЗАЦИЯ (SUPABASE RPC + 0 WC) ===
+// === АВТОРИЗАЦИЯ И РЕГИСТРАЦИЯ ===
 const authModal = document.getElementById('auth-modal');
-function openAuthModal(mode = 'login') { authModal.classList.add('open'); switchAuthMode(mode); }
-function closeAuthModal() { authModal?.classList.remove('open'); }
-authModal?.addEventListener('click', e => { if (e.target === authModal) closeAuthModal(); });
+const loginForm = document.getElementById('login-form');
+const registerForm = document.getElementById('register-form');
+const tabBtnLogin = document.getElementById('tab-btn-login');
+const tabBtnRegister = document.getElementById('tab-btn-register');
+
+function openAuthModal(mode = 'login') {
+    authModal.classList.add('open');
+    switchAuthMode(mode);
+}
+
+function closeAuthModal() {
+    authModal.classList.remove('open');
+    document.getElementById('login-error').innerText = '';
+    document.getElementById('reg-error').innerText = '';
+}
+authModal.addEventListener('click', (e) => { if (e.target === authModal) closeAuthModal(); });
 
 function switchAuthMode(mode) {
-    document.getElementById('login-form').classList.toggle('active', mode === 'login');
-    document.getElementById('register-form').classList.toggle('active', mode === 'register');
-    document.getElementById('tab-btn-login').classList.toggle('active', mode === 'login');
-    document.getElementById('tab-btn-register').classList.toggle('active', mode === 'register');
+    document.getElementById('login-error').innerText = '';
+    document.getElementById('reg-error').innerText = '';
+    if (mode === 'login') {
+        loginForm.classList.add('active');
+        registerForm.classList.remove('active');
+        tabBtnLogin.classList.add('active');
+        tabBtnRegister.classList.remove('active');
+    } else {
+        registerForm.classList.add('active');
+        loginForm.classList.remove('active');
+        tabBtnRegister.classList.add('active');
+        tabBtnLogin.classList.remove('active');
+    }
 }
 
 async function handleRegister(e) {
     e.preventDefault();
-    const u = document.getElementById('reg-username').value.trim();
-    const p1 = document.getElementById('reg-password').value;
-    const p2 = document.getElementById('reg-password-confirm').value;
-    const err = document.getElementById('reg-error');
-    if (p1 !== p2) { err.innerText = 'Пароли не совпадают'; return; }
+    const username = document.getElementById('reg-username').value.trim();
+    const pass = document.getElementById('reg-password').value;
+    const passConfirm = document.getElementById('reg-password-confirm').value;
+    const errBox = document.getElementById('reg-error');
 
-    if (!sbClient) {
-        err.innerText = 'Не настроен Supabase URL/ANON KEY в index.html!';
+    if (pass !== passConfirm) { errBox.innerText = 'Пароли не совпадают!'; return; }
+    if (!sb) { errBox.innerText = 'Ошибка подключения к базе данных!'; return; }
+
+    const { data, error } = await sb.rpc('mwc_register', { p_username: username, p_password: pass });
+    if (error || !data || !data.ok) {
+        errBox.innerText = (data && data.error) ? data.error : 'Ошибка регистрации!';
         return;
     }
 
-    const { data, error } = await sbClient.rpc('mwc_register', { p_username: u, p_password: p1 });
-    if (error || !data?.ok) {
-        err.innerText = data?.error || error?.message || 'Ошибка регистрации';
-        return;
-    }
-
-    localStorage.setItem('mwc_current_user', data.username || u);
-    state.wc = 0;
-    state.inventory = [];
-    saveState();
+    localStorage.setItem('mwc_current_user', data.username);
+    currentProfile = { wc: 0, rank: '', inventory: [] };
+    renderAuthAndProfileUI(data.username);
     closeAuthModal();
-    updateAuthUI();
-    refreshShopCardsUI();
-    showToast(`Аккаунт ${u} создан! Баланс: 0 WC.`);
+    showToast(`Аккаунт ${data.username} создан!`);
 }
 
 async function handleLogin(e) {
     e.preventDefault();
-    const u = document.getElementById('login-username').value.trim();
-    const p = document.getElementById('login-password').value;
-    const err = document.getElementById('login-error');
+    const username = document.getElementById('login-username').value.trim();
+    const pass = document.getElementById('login-password').value;
+    const errBox = document.getElementById('login-error');
 
-    if (!sbClient) {
-        err.innerText = 'Не настроен Supabase URL/ANON KEY в index.html!';
+    if (!sb) { errBox.innerText = 'Ошибка подключения к базе данных!'; return; }
+
+    const { data, error } = await sb.rpc('mwc_login', { p_username: username, p_password: pass });
+    if (error || !data || !data.ok) {
+        errBox.innerText = (data && data.error) ? data.error : 'Неверный никнейм или пароль!';
         return;
     }
 
-    const { data, error } = await sbClient.rpc('mwc_login', { p_username: u, p_password: p });
-    if (error || !data?.ok) {
-        err.innerText = data?.error || error?.message || 'Неверный логин или пароль';
-        return;
-    }
-
-    localStorage.setItem('mwc_current_user', data.username || u);
-    state.wc = Math.max(0, Number(data.wc) || 0);
-    state.inventory = Array.isArray(data.inventory) ? data.inventory : [];
-    saveState();
+    localStorage.setItem('mwc_current_user', data.username);
+    currentProfile = {
+        wc: typeof data.wc === 'number' ? data.wc : 0,
+        rank: data.rank || '',
+        inventory: Array.isArray(data.inventory) ? data.inventory : []
+    };
+    renderAuthAndProfileUI(data.username);
     closeAuthModal();
-    updateAuthUI();
-    refreshShopCardsUI();
-    showToast(`Вход выполнен: ${data.username || u}`);
+    showToast(`С возвращением, ${data.username}!`);
 }
 
 function logoutUser() {
     localStorage.removeItem('mwc_current_user');
-    state.wc = 0;
-    state.inventory = [];
-    saveState();
+    currentProfile = { wc: 0, rank: '', inventory: [] };
     closeProfileModal();
-    switchTab('home');
-    updateAuthUI();
-    refreshShopCardsUI();
-    showToast('Вы вышли');
+    renderAuthAndProfileUI(null);
+    showToast('Вы вышли из аккаунта');
 }
 
-function updateAuthUI() {
-    const user = currentUser();
+async function updateAuthUI() {
+    const currentUser = localStorage.getItem('mwc_current_user');
+    if (currentUser && sb) {
+        const { data, error } = await sb.rpc('mwc_get_profile', { p_username: currentUser });
+        if (!error && data && data.ok) {
+            currentProfile = {
+                wc: typeof data.wc === 'number' ? data.wc : 0,
+                rank: data.rank || '',
+                inventory: Array.isArray(data.inventory) ? data.inventory : []
+            };
+        }
+    }
+    renderAuthAndProfileUI(currentUser);
+}
+
+function renderAuthAndProfileUI(currentUser) {
     const headerBox = document.getElementById('auth-header-box');
     const wcPill = document.getElementById('wc-pill');
-    const adminBtn = document.getElementById('admin-nav-btn');
+    const wcBalance = document.getElementById('wc-balance');
+    const shopMyBalance = document.getElementById('shop-my-balance');
+    const shopHint = document.getElementById('shop-user-hint');
+    const chatHint = document.getElementById('chat-user-hint');
 
-    if (user) {
+    if (currentUser) {
         wcPill.style.display = 'flex';
-        document.getElementById('wc-balance').innerText = state.wc;
-        document.getElementById('shop-my-balance').innerHTML = `Баланс: <strong>${state.wc} WC</strong>`;
+        wcBalance.innerText = currentProfile.wc;
+        if (shopMyBalance) shopMyBalance.innerHTML = `Баланс: <strong>${currentProfile.wc} WC</strong>`;
+
+        const rankHtml = currentProfile.rank
+            ? `<span class="rank-badge ${currentProfile.rank.toLowerCase()}">[${currentProfile.rank}]</span>`
+            : '';
+
         headerBox.innerHTML = `
-            <div class="user-profile-pill" onclick="openProfileModal()">
-                <img class="user-avatar" src="https://minotar.net/avatar/${user}/32.png" alt="skin">
-                <span class="user-name">${user}</span>
+            <div class="user-profile-pill" onclick="openProfileModal()" title="Открыть профиль и инвентарь">
+                <img class="user-avatar" src="https://minotar.net/avatar/${currentUser}/32.png" alt="skin">
+                ${rankHtml}
+                <span class="user-name">${currentUser}</span>
             </div>
         `;
-        adminBtn.style.display = isAdmin(user) ? 'inline-block' : 'none';
+        if (shopHint) shopHint.innerText = `Покупки с баланса будут выданы на ник: ${currentUser}`;
+        if (chatHint) chatHint.innerHTML = `Вы вошли в чат как ${rankHtml} <strong>${currentUser}</strong>`;
     } else {
         wcPill.style.display = 'none';
+        if (shopMyBalance) shopMyBalance.innerHTML = `Баланс: <strong>0 WC</strong>`;
         headerBox.innerHTML = `<button class="auth-open-btn" onclick="openAuthModal('login')">Войти</button>`;
-        adminBtn.style.display = 'none';
+        if (shopHint) shopHint.innerText = 'Авторизуйтесь, чтобы покупать привилегии с баланса WC.';
+        if (chatHint) chatHint.innerText = 'Войдите в аккаунт, чтобы писать сообщения в общий чат MyWolfClan.';
     }
 }
 
 updateAuthUI();
-refreshShopCardsUI();
-renderMarket();
-if (currentUser()) syncProfileFromSupabase(currentUser());
-syncMarketFromCloud();
 
+// === ПАРАЛЛАКС ФОНА ===
 const bgLayer = document.getElementById('parallax-bg');
-document.addEventListener('mousemove', e => {
-    if (!bgLayer) return;
+document.addEventListener('mousemove', (e) => {
     const x = (window.innerWidth / 2 - e.pageX) / 45;
     const y = (window.innerHeight / 2 - e.pageY) / 45;
     bgLayer.style.transform = `scale(1.06) translate(${x}px, ${y}px)`;
+});
+
+// === ЧАСТИЦЫ ===
+const canvas = document.getElementById('mc-particles');
+const ctx = canvas.getContext('2d');
+let width, height;
+let particles = [];
+
+function resizeCanvas() {
+    width = canvas.width = window.innerWidth;
+    height = canvas.height = window.innerHeight;
+}
+window.addEventListener('resize', resizeCanvas);
+resizeCanvas();
+
+class Particle {
+    constructor() { this.reset(); }
+    reset() {
+        this.x = Math.random() * width;
+        this.y = Math.random() * height;
+        this.size = Math.floor(Math.random() * 5) + 3;
+        this.speedY = -(Math.random() * 0.6 + 0.2);
+        this.speedX = (Math.random() - 0.5) * 0.4;
+        this.alpha = Math.random() * 0.6 + 0.2;
+        this.color = Math.random() > 0.3 ? '0, 255, 136' : '138, 43, 226';
+    }
+    update() {
+        this.y += this.speedY;
+        this.x += this.speedX;
+        if (this.y < -10) {
+            this.y = height + 10;
+            this.x = Math.random() * width;
+        }
+    }
+    draw() {
+        ctx.fillStyle = `rgba(${this.color}, ${this.alpha})`;
+        ctx.shadowBlur = 10;
+        ctx.shadowColor = `rgba(${this.color}, 0.8)`;
+        ctx.fillRect(this.x, this.y, this.size, this.size);
+    }
+}
+
+for (let i = 0; i < 65; i++) particles.push(new Particle());
+
+function animateParticles() {
+    ctx.clearRect(0, 0, width, height);
+    particles.forEach(p => { p.update(); p.draw(); });
+    requestAnimationFrame(animateParticles);
+}
+animateParticles();
+
+// === БАЗОВАЯ ЗАЩИТА ОТ СЛУЧАЙНОГО КОПИРОВАНИЯ ===
+document.addEventListener('contextmenu', (e) => e.preventDefault());
+document.addEventListener('keydown', (e) => {
+    if (e.key === 'F12') e.preventDefault();
+    if (e.ctrlKey && e.shiftKey && ['I', 'i', 'J', 'j', 'C', 'c'].includes(e.key)) e.preventDefault();
+    if (e.ctrlKey && ['U', 'u', 'S', 's'].includes(e.key)) e.preventDefault();
 });
