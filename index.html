@@ -57,7 +57,6 @@
     </header>
 
     <main class="content-area">
-        <!-- ГЛАВНАЯ -->
         <section id="tab-home" class="tab-section active">
             <div class="hero-card">
                 <div class="status-badge">
@@ -77,7 +76,6 @@
             </div>
         </section>
 
-        <!-- ПОМОЩЬ / ПРАВИЛА СЕРВЕРА -->
         <section id="tab-help" class="tab-section">
             <div class="glass-panel rules-panel">
                 <h2 class="section-title">ПРАВИЛА СЕРВЕРА</h2>
@@ -135,11 +133,10 @@
             </div>
         </section>
 
-        <!-- МАГАЗИН -->
         <section id="tab-shop" class="tab-section">
             <div class="glass-panel shop-panel">
                 <h2 class="section-title">ДОНАТ МАГАЗИН</h2>
-                <p class="section-desc" id="shop-user-hint">Авторизуйтесь, чтобы покупать привилегии с баланса WC.</p>
+                <p class="section-desc" id="shop-user-hint">Авторизуйтесь, чтобы покупать привилегии, команды и кейсы с баланса WC.</p>
 
                 <div class="shop-wc-bar">
                     <span>Валюта сервера: <strong class="neon-text">WC</strong></span>
@@ -147,37 +144,117 @@
                     <button class="wc-topup-inline-btn" onclick="openTopupModal()">+ Пополнить WC</button>
                 </div>
 
-                <div class="shop-catalog-grid">
-                    <div class="item-card vip-item" onclick="openProductModal('vip')">
-                        <div class="item-img-box">
-                            <img src="fotki/vip.png" alt="VIP" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';">
-                            <div class="img-fallback vip-fallback" style="display: none;">VIP</div>
+                <div class="shop-cat-tabs" id="shop-cat-tabs">
+                    <button type="button" class="shop-cat-btn active" data-cat="all" onclick="selectShopCategory('all', true)">Все</button>
+                    <button type="button" class="shop-cat-btn" data-cat="privileges" onclick="selectShopCategory('privileges', true)">👑 Привилегии</button>
+                    <button type="button" class="shop-cat-btn" data-cat="commands" onclick="selectShopCategory('commands', true)">⌨️ Команды</button>
+                    <button type="button" class="shop-cat-btn" data-cat="cases" onclick="selectShopCategory('cases', true)">📦 Кейсы</button>
+                </div>
+
+                <div id="shop-sec-privileges" class="shop-category-block" data-cat="privileges">
+                    <h3 class="shop-cat-heading">👑 Привилегии и разбан</h3>
+                    <div class="shop-catalog-grid">
+                        <div class="item-card vip-item" onclick="openProductModal('vip')">
+                            <div class="item-img-box">
+                                <img src="fotki/vip.png" alt="VIP" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';">
+                                <div class="img-fallback vip-fallback" style="display: none;">VIP</div>
+                            </div>
+                            <div class="item-info">
+                                <h3 class="item-title vip-color">VIP</h3>
+                                <div class="item-price">299 <span class="wc-tag">WC</span></div>
+                            </div>
                         </div>
-                        <div class="item-info">
-                            <h3 class="item-title vip-color">VIP</h3>
-                            <div class="item-price">299 <span class="wc-tag">WC</span></div>
+
+                        <div class="item-card premium-item" onclick="openProductModal('premium')">
+                            <div class="item-img-box">
+                                <img src="fotki/premium.png" alt="Premium" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';">
+                                <div class="img-fallback premium-fallback" style="display: none;">PREMIUM</div>
+                            </div>
+                            <div class="item-info">
+                                <h3 class="item-title premium-color">Premium</h3>
+                                <div class="item-price">400 <span class="wc-tag">WC</span></div>
+                            </div>
+                        </div>
+
+                        <div class="item-card rozban-item" onclick="openProductModal('rozban')">
+                            <div class="item-img-box">
+                                <img src="fotki/rozban.png" alt="Разбан" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';">
+                                <div class="img-fallback rozban-fallback" style="display: none;">РАЗБАН</div>
+                            </div>
+                            <div class="item-info">
+                                <h3 class="item-title rozban-color">Разбан</h3>
+                                <div class="item-price">120 <span class="wc-tag">WC</span></div>
+                            </div>
                         </div>
                     </div>
+                </div>
 
-                    <div class="item-card premium-item" onclick="openProductModal('premium')">
-                        <div class="item-img-box">
-                            <img src="fotki/premium.png" alt="Premium" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';">
-                            <div class="img-fallback premium-fallback" style="display: none;">PREMIUM</div>
+                <div id="shop-sec-commands" class="shop-category-block" data-cat="commands">
+                    <h3 class="shop-cat-heading">⌨️ Команды</h3>
+                    <div class="shop-catalog-grid">
+                        <div class="item-card cmd-item" onclick="openProductModal('cmd_heal')">
+                            <div class="item-img-box">
+                                <div class="img-fallback cmd-fallback">/HEAL</div>
+                            </div>
+                            <div class="item-info">
+                                <h3 class="item-title cmd-color">/heal</h3>
+                                <div class="item-price">79 <span class="wc-tag">WC</span></div>
+                            </div>
                         </div>
-                        <div class="item-info">
-                            <h3 class="item-title premium-color">Premium</h3>
-                            <div class="item-price">400 <span class="wc-tag">WC</span></div>
+
+                        <div class="item-card cmd-item" onclick="openProductModal('cmd_enderchest')">
+                            <div class="item-img-box">
+                                <div class="img-fallback cmd-fallback">/EC</div>
+                            </div>
+                            <div class="item-info">
+                                <h3 class="item-title cmd-color">/enderchest</h3>
+                                <div class="item-price">119 <span class="wc-tag">WC</span></div>
+                            </div>
+                        </div>
+
+                        <div class="item-card cmd-item" onclick="openProductModal('cmd_nick')">
+                            <div class="item-img-box">
+                                <div class="img-fallback cmd-fallback">/NICK</div>
+                            </div>
+                            <div class="item-info">
+                                <h3 class="item-title cmd-color">/nick</h3>
+                                <div class="item-price">149 <span class="wc-tag">WC</span></div>
+                            </div>
                         </div>
                     </div>
+                </div>
 
-                    <div class="item-card rozban-item" onclick="openProductModal('rozban')">
-                        <div class="item-img-box">
-                            <img src="fotki/rozban.png" alt="Разбан" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';">
-                            <div class="img-fallback rozban-fallback" style="display: none;">РАЗБАН</div>
+                <div id="shop-sec-cases" class="shop-category-block" data-cat="cases">
+                    <h3 class="shop-cat-heading">📦 Кейсы</h3>
+                    <div class="shop-catalog-grid">
+                        <div class="item-card case-item" onclick="openCaseModal('starter')">
+                            <div class="item-img-box">
+                                <div class="img-fallback case-fallback">STARTER</div>
+                            </div>
+                            <div class="item-info">
+                                <h3 class="item-title case-color">Кейс Стартовый</h3>
+                                <div class="item-price">99 <span class="wc-tag">WC</span></div>
+                            </div>
                         </div>
-                        <div class="item-info">
-                            <h3 class="item-title rozban-color">Разбан</h3>
-                            <div class="item-price">120 <span class="wc-tag">WC</span></div>
+
+                        <div class="item-card case-item" onclick="openCaseModal('wolf')">
+                            <div class="item-img-box">
+                                <div class="img-fallback case-fallback">WOLF</div>
+                            </div>
+                            <div class="item-info">
+                                <h3 class="item-title case-color">Кейс Волка</h3>
+                                <div class="item-price">249 <span class="wc-tag">WC</span></div>
+                            </div>
+                        </div>
+
+                        <div class="item-card case-item" onclick="openCaseModal('royal')">
+                            <div class="item-img-box">
+                                <div class="img-fallback case-fallback">ROYAL</div>
+                            </div>
+                            <div class="item-info">
+                                <h3 class="item-title case-color">Королевский кейс</h3>
+                                <div class="item-price">499 <span class="wc-tag">WC</span></div>
+                            </div>
                         </div>
                     </div>
                 </div>
@@ -189,7 +266,6 @@
             </div>
         </section>
 
-        <!-- ЧАТ -->
         <section id="tab-chat" class="tab-section">
             <div class="glass-panel">
                 <h2 class="section-title">ЧАТ ИГРОКОВ</h2>
@@ -198,7 +274,27 @@
         </section>
     </main>
 
-    <!-- МОДАЛЬНОЕ ОКНО ТОВАРА -->
+    <div class="modal-overlay" id="case-modal">
+        <div class="case-modal-card">
+            <button class="modal-close" onclick="closeCaseModal()">✕</button>
+            <h2 class="section-title" id="case-modal-title">КЕЙС</h2>
+            <p class="section-desc" id="case-modal-price">99 WC</p>
+
+            <div class="case-reel-wrap">
+                <div class="case-pointer">▼</div>
+                <div class="case-reel" id="case-reel"></div>
+            </div>
+
+            <div class="case-result-box" id="case-result-box" style="display: none;">
+                <span id="case-result-text"></span>
+            </div>
+
+            <button type="button" class="auth-submit-btn case-spin-btn" id="case-spin-btn" onclick="spinCase()">
+                Открыть кейс
+            </button>
+        </div>
+    </div>
+
     <div class="modal-overlay" id="product-modal">
         <div class="product-modal-card" id="product-modal-card">
             <button class="modal-close" onclick="closeProductModal()">✕</button>
@@ -230,14 +326,19 @@
         </div>
     </div>
 
-    <!-- МОДАЛЬНОЕ ОКНО ПОДТВЕРЖДЕНИЯ ПОКУПКИ -->
     <div class="modal-overlay" id="confirm-buy-modal">
         <div class="auth-modal-card confirm-modal-card">
             <button class="modal-close" onclick="closeConfirmBuyModal()">✕</button>
             <h3 class="modal-title">ПОДТВЕРЖДЕНИЕ</h3>
             <p class="confirm-text" id="confirm-buy-text">Вы уверены, что хотите купить VIP за 299 WC?</p>
+
+            <div class="input-group" style="margin-bottom: 12px;">
+                <label for="confirm-mc-nick">Игровой никнейм Minecraft</label>
+                <input type="text" id="confirm-mc-nick" maxlength="16" pattern="[A-Za-z0-9_]{3,16}" placeholder="Введите ник для выдачи">
+            </div>
+
             <div class="confirm-balance-info" id="confirm-balance-info">Ваш баланс: 0 WC</div>
-            <div class="delivery-note" id="confirm-delivery-note">После оплаты заказ попадёт в очередь MyWolfDonate (выдача до 10–15 сек).</div>
+            <div class="delivery-note" id="confirm-delivery-note">Заявка отправится в Telegram-бот для выдачи на сервер.</div>
             <div class="auth-error" id="confirm-buy-error"></div>
             <div class="confirm-btns">
                 <button class="confirm-cancel-btn" onclick="closeConfirmBuyModal()">Отмена</button>
@@ -246,14 +347,11 @@
         </div>
     </div>
 
-    <!-- ВТОРОЕ ПОДТВЕРЖДЕНИЕ: ЗАМЕНА ТЕКУЩЕЙ ПРИВИЛЕГИИ -->
     <div class="modal-overlay" id="confirm-replace-modal">
         <div class="auth-modal-card confirm-modal-card">
             <button class="modal-close" onclick="closeReplaceModal()">✕</button>
             <h3 class="modal-title" style="color: #ffd700;">ВНИМАНИЕ!</h3>
-            <p class="confirm-text" id="confirm-replace-text">
-                У вас уже есть активная привилегия!
-            </p>
+            <p class="confirm-text" id="confirm-replace-text">У вас уже есть активная привилегия!</p>
             <div class="auth-error" id="confirm-replace-error"></div>
             <div class="confirm-btns">
                 <button class="confirm-cancel-btn" onclick="goToInventoryToFreeze()">В инвентарь (заморозить)</button>
@@ -262,7 +360,6 @@
         </div>
     </div>
 
-    <!-- МОДАЛЬНОЕ ОКНО ПРОФИЛЯ И ИНВЕНТАРЯ -->
     <div class="modal-overlay" id="profile-modal">
         <div class="profile-modal-card">
             <button class="modal-close" onclick="closeProfileModal()">✕</button>
@@ -289,7 +386,6 @@
         </div>
     </div>
 
-    <!-- МЕНЮ ДЕЙСТВИЙ С ПРИВИЛЕГИЕЙ В ИНВЕНТАРЕ -->
     <div class="modal-overlay" id="inv-action-modal">
         <div class="auth-modal-card confirm-modal-card">
             <button class="modal-close" onclick="closeInvActionModal()">✕</button>
@@ -303,7 +399,6 @@
         </div>
     </div>
 
-    <!-- ПОДТВЕРЖДЕНИЕ ЗАМОРОЗКИ / УДАЛЕНИЯ -->
     <div class="modal-overlay" id="inv-confirm-modal">
         <div class="auth-modal-card confirm-modal-card">
             <button class="modal-close" onclick="closeInvConfirmModal()">✕</button>
@@ -317,7 +412,6 @@
         </div>
     </div>
 
-    <!-- МОДАЛЬНОЕ ОКНО ПОПОЛНЕНИЯ WC С КАЛЬКУЛЯТОРОМ -->
     <div class="modal-overlay" id="topup-modal">
         <div class="auth-modal-card topup-modal-card">
             <button class="modal-close" onclick="closeTopupModal()">✕</button>
@@ -382,7 +476,6 @@
         </div>
     </div>
 
-    <!-- МОДАЛЬНОЕ ОКНО АВТОРИЗАЦИИ -->
     <div class="modal-overlay" id="auth-modal">
         <div class="auth-modal-card">
             <button class="modal-close" onclick="closeAuthModal()">✕</button>
