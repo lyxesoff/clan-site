@@ -1,4 +1,5 @@
 const BOT_WEBHOOK_URL = 'https://clansitebot.onrender.com/api/donate-notify';
+const BOT_REPORT_URL = 'https://clansitebot.onrender.com/api/report';
 const ADMIN_NICKS = ['timoshka', 'lyxesoff', 'admin'];
 
 const PAY_METHODS = {
@@ -10,12 +11,12 @@ const PAY_METHODS = {
 let selectedPayMethod = 'stars';
 
 const SHOP_PRODUCTS = {
-    tag_wolf: { id: 'tag_wolf', name: 'Приписка [WOLF]', price: 149, color: '#ffd700', features: ['Попадает в инвентарь сайта', 'Выводится в Minecraft по кнопке «Вывести»'] },
-    tag_shadow: { id: 'tag_shadow', name: 'Приписка [SHADOW]', price: 249, color: '#b84dff', features: ['Попадает в инвентарь сайта', 'Можно продать или вывести в Minecraft'] },
-    tag_og: { id: 'tag_og', name: 'Приписка [OG]', price: 349, color: '#ff5757', features: ['Редкая приписка в инвентаре сайта', 'Выдача боту при нажатии «Вывести»'] },
-    cmd_heal: { id: 'cmd_heal', name: 'Команда /heal', price: 79, color: '#38bdf8', features: ['Попадает в инвентарь сайта', 'Не выдаётся автоматически до нажатия «Вывести»'] },
-    cmd_enderchest: { id: 'cmd_enderchest', name: 'Команда /enderchest', price: 119, color: '#38bdf8', features: ['Команда в инвентарь сайта', 'Можно выставить на Маркет'] },
-    cmd_nick: { id: 'cmd_nick', name: 'Команда /nick', price: 149, color: '#38bdf8', features: ['Команда в инвентарь сайта', 'Выводится в Minecraft через бота'] }
+    tag_wolf: { id: 'tag_wolf', name: 'Приписка [WOLF]', price: 149, once: false, color: '#ffd700', features: ['Попадает в инвентарь сайта', 'Выводится в Minecraft по кнопке «Вывести»'] },
+    tag_shadow: { id: 'tag_shadow', name: 'Приписка [SHADOW]', price: 249, once: false, color: '#b84dff', features: ['Попадает в инвентарь сайта', 'Можно продать или вывести в Minecraft'] },
+    tag_og: { id: 'tag_og', name: 'Приписка [OG]', price: 349, once: false, color: '#ff5757', features: ['Редкая приписка в инвентарь сайта', 'Выдача боту при нажатии «Вывести»'] },
+    cmd_heal: { id: 'cmd_heal', name: 'Команда /heal', price: 79, once: true, color: '#38bdf8', features: ['Покупается только 1 раз', 'Если уже в инвентаре — доступен только вывод'] },
+    cmd_enderchest: { id: 'cmd_enderchest', name: 'Команда /enderchest', price: 119, once: true, color: '#38bdf8', features: ['Покупается только 1 раз', 'Если уже в инвентаре — доступен только вывод'] },
+    cmd_nick: { id: 'cmd_nick', name: 'Команда /nick', price: 149, once: true, color: '#38bdf8', features: ['Покупается только 1 раз', 'Если уже в инвентаре — доступен только вывод'] }
 };
 
 const SHOP_CASES = {
@@ -30,8 +31,9 @@ function defaultState() {
     return {
         wc: 1500,
         inventory: [
-            { uid: 'inv_1', id: 'cmd_heal', name: 'Команда /heal', price: 79, date: '19.12.2026' }
+            { uid: 'inv_1', id: 'cmd_heal', name: 'Команда /heal', price: 79, date: '19.12.2026', status: 'in_inventory' }
         ],
+        ownedCommands: ['cmd_heal'],
         listings: [
             { id: 'lot_1', seller: 'WolfTrader', type: 'inventory', itemId: 'tag_wolf', title: 'Приписка [WOLF]', desc: 'Передача через маркет с чатом сделки', price: 140 },
             { id: 'lot_2', seller: 'BuilderPro', type: 'service', itemId: null, title: 'Постройка фермы железа', desc: 'Построю на сервере после оплаты в чате сделки', price: 320 }
@@ -53,7 +55,15 @@ function loadState() {
     try {
         const raw = localStorage.getItem(STORAGE_KEY);
         if (!raw) return defaultState();
-        return { ...defaultState(), ...JSON.parse(raw) };
+        const parsed = JSON.parse(raw);
+        const base = defaultState();
+        const merged = { ...base, ...parsed };
+        if (!Array.isArray(merged.ownedCommands)) {
+            merged.ownedCommands = merged.inventory
+                .filter(i => String(i.id || '').startsWith('cmd_'))
+                .map(i => i.id);
+        }
+        return merged;
     } catch (_) {
         return defaultState();
     }
@@ -86,6 +96,132 @@ function showToast(msg) {
     setTimeout(() => t.classList.remove('show'), 3000);
 }
 
+// === ЖАЛОБА НА ИГРОКА ===
+const reportModal = document.getElementById('report-modal');
+function openReportModal(prefillNick = '', prefillReason = '') {
+    if (prefillNick) document.getElementById('report-target-nick').value = prefillNick;
+    if (prefillReason) document.getElementById('report-reason').value = prefillReason;
+    document.getElementById('report-error').innerText = '';
+    renderReportFilesPreview();
+    reportModal.classList.add('open');
+}
+function closeReportModal() { reportModal.classList.remove('open'); }
+reportModal.addEventListener('click', e => { if (e.target === reportModal) closeReportModal(); });
+
+function renderReportFilesPreview() {
+    const input = document.getElementById('report-files');
+    const preview = document.getElementById('report-files-preview');
+    const files = Array.from(input.files || []).slice(0, 5);
+    if (!files.length) {
+        preview.innerHTML = '';
+        return;
+    }
+    preview.innerHTML = files.map(f => {
+        const mb = (f.size / (1024 * 1024)).toFixed(1);
+        return `<span class="report-file-chip">${f.name} (${mb} МБ)</span>`;
+    }).join('');
+}
+
+async function handleSubmitReport(e) {
+    e.preventDefault();
+    const errEl = document.getElementById('report-error');
+    const btn = document.getElementById('report-submit-btn');
+    const targetNick = document.getElementById('report-target-nick').value.trim();
+    const reason = document.getElementById('report-reason').value;
+    const desc = document.getElementById('report-desc').value.trim();
+    const files = Array.from(document.getElementById('report-files').files || []).slice(0, 5);
+
+    if (!targetNick || !desc) {
+        errEl.innerText = 'Укажите ник игрока и описание.';
+        return;
+    }
+
+    const maxBytes = 48 * 1024 * 1024;
+    for (const f of files) {
+        if (f.size > maxBytes) {
+            errEl.innerText = `Файл "${f.name}" слишком большой (лимит ~48 МБ).`;
+            return;
+        }
+    }
+
+    btn.disabled = true;
+    btn.innerText = 'Отправка...';
+    errEl.innerText = '';
+
+    const reportId = createId('rep');
+    const reporter = currentUser() || 'Гость';
+
+    const fd = new FormData();
+    fd.append('report_id', reportId);
+    fd.append('reporter', reporter);
+    fd.append('target_nick', targetNick);
+    fd.append('reason', reason);
+    fd.append('description', desc);
+    files.forEach(f => fd.append('files', f, f.name));
+
+    try {
+        const res = await fetch(BOT_REPORT_URL, { method: 'POST', body: fd });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok || !data.ok) {
+            throw new Error(data.error || 'Ошибка отправки в бота');
+        }
+
+        state.trades.unshift({
+            id: reportId,
+            kind: 'REPORT',
+            buyer: reporter,
+            seller: targetNick,
+            item: `${reason}: ${desc.slice(0, 50)}`,
+            price: 0,
+            status: `Отправлено в ТГ (${data.files_sent || 0} файл.)`
+        });
+        saveState();
+
+        document.getElementById('report-form').reset();
+        renderReportFilesPreview();
+        closeReportModal();
+        showToast(`Жалоба #${reportId} отправлена в ТГ-бота!`);
+    } catch (err) {
+        errEl.innerText = err.message || 'Не удалось отправить жалобу.';
+    } finally {
+        btn.disabled = false;
+        btn.innerText = 'Отправить жалобу в ТГ';
+    }
+}
+
+// === КОМАНДЫ ТОЛЬКО 1 РАЗ ===
+function hasCommandAlready(itemId) {
+    if (!itemId || !SHOP_PRODUCTS[itemId]?.once) return false;
+    const inInv = state.inventory.some(i => i.id === itemId);
+    const inOwned = Array.isArray(state.ownedCommands) && state.ownedCommands.includes(itemId);
+    const inTrades = state.trades.some(t =>
+        (t.kind === 'SHOP' || t.kind === 'WITHDRAW') &&
+        t.buyer === currentUser() &&
+        String(t.item || '').includes(SHOP_PRODUCTS[itemId].name)
+    );
+    return inInv || inOwned || inTrades;
+}
+
+function refreshShopCardsUI() {
+    document.querySelectorAll('#shop-sec-commands .item-card').forEach(card => {
+        const onclickAttr = card.getAttribute('onclick') || '';
+        const match = onclickAttr.match(/openProductModal\('([^']+)'\)/);
+        if (!match) return;
+        const key = match[1];
+        const owned = currentUser() && hasCommandAlready(key);
+        let badge = card.querySelector('.owned-badge');
+        if (owned && !badge) {
+            badge = document.createElement('div');
+            badge.className = 'owned-badge';
+            badge.style.cssText = 'margin:0 16px 14px;padding:6px 10px;border-radius:8px;background:rgba(0,255,136,0.14);border:1px solid rgba(0,255,136,0.45);color:#00ff88;font-size:12px;font-weight:800;text-align:center;';
+            badge.innerText = 'В инвентаре (только вывод)';
+            card.appendChild(badge);
+        } else if (!owned && badge) {
+            badge.remove();
+        }
+    });
+}
+
 function switchTab(tab) {
     if (tab === 'admin' && !isAdmin()) {
         showToast('Доступ только для администратора!');
@@ -94,6 +230,7 @@ function switchTab(tab) {
     document.querySelectorAll('.nav-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === tab));
     document.querySelectorAll('.tab-section').forEach(s => s.classList.toggle('active', s.id === `tab-${tab}`));
     document.getElementById('nav-links').classList.remove('open');
+    if (tab === 'shop') refreshShopCardsUI();
     if (tab === 'market') renderMarket();
     if (tab === 'admin') renderAdmin();
 }
@@ -114,6 +251,7 @@ function selectShopCategory(cat, scroll = false) {
     document.querySelectorAll('.shop-category-block').forEach(block => {
         block.classList.toggle('hidden', cat !== 'all' && block.dataset.cat !== cat);
     });
+    refreshShopCardsUI();
     if (scroll && cat !== 'all') {
         const el = document.getElementById(`shop-sec-${cat}`);
         if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
@@ -144,6 +282,21 @@ function openProductModal(key) {
     document.getElementById('pm-img-fallback').innerText = item.name.split(' ').pop();
     document.getElementById('pm-img-fallback').style.color = item.color;
     document.getElementById('pm-features').innerHTML = item.features.map(f => `<li>✔ ${f}</li>`).join('');
+
+    const buyBtn = document.getElementById('pm-buy-btn');
+    const alreadyOwned = currentUser() && hasCommandAlready(item.id);
+    if (alreadyOwned) {
+        buyBtn.disabled = true;
+        buyBtn.innerText = 'УЖЕ В ИНВЕНТАРЕ (ТОЛЬКО ВЫВОД)';
+        buyBtn.style.opacity = '0.65';
+        buyBtn.style.cursor = 'not-allowed';
+    } else {
+        buyBtn.disabled = false;
+        buyBtn.innerText = 'КУПИТЬ В ИНВЕНТАРЬ';
+        buyBtn.style.opacity = '1';
+        buyBtn.style.cursor = 'pointer';
+    }
+
     productModal.classList.add('open');
 }
 function closeProductModal() { productModal.classList.remove('open'); }
@@ -155,15 +308,26 @@ function buyShopItemToInventory() {
     if (isBanned(user)) { showToast('Ваш аккаунт забанен!'); return; }
     const item = currentSelectedProduct;
     if (!item) return;
+
+    if (item.once && hasCommandAlready(item.id)) {
+        showToast('Эта команда уже есть у тебя! Купить 2-й раз нельзя, только вывести.');
+        return;
+    }
+
     if (state.wc < item.price) { showToast(`Недостаточно WC (${item.price} WC)`); return; }
 
     state.wc -= item.price;
+    if (item.once && !state.ownedCommands.includes(item.id)) {
+        state.ownedCommands.push(item.id);
+    }
+
     const invItem = {
         uid: createId('inv'),
         id: item.id,
         name: item.name,
         price: item.price,
-        date: new Date().toLocaleDateString('ru-RU')
+        date: new Date().toLocaleDateString('ru-RU'),
+        status: 'in_inventory'
     };
     state.inventory.push(invItem);
     state.trades.unshift({
@@ -177,6 +341,7 @@ function buyShopItemToInventory() {
     });
     saveState();
     updateAuthUI();
+    refreshShopCardsUI();
     closeProductModal();
     showToast(`${item.name} добавлен в инвентарь сайта!`);
 }
@@ -229,7 +394,8 @@ function spinCase() {
             id: c.id,
             name: drop,
             price: c.price,
-            date: new Date().toLocaleDateString('ru-RU')
+            date: new Date().toLocaleDateString('ru-RU'),
+            status: 'in_inventory'
         });
         state.trades.unshift({
             id: createId('trd'),
@@ -269,7 +435,7 @@ function openProfileModal() {
             <div class="inv-item" onclick="openInvItemModal('${item.uid}')">
                 <div>
                     <strong>${item.name}</strong>
-                    <div class="market-seller">${item.date} • Нажмите: Вывести / Продать</div>
+                    <div class="market-seller">${item.date} • ${item.status === 'withdrawn' ? 'Выведено (нажмите для повторной заявки)' : 'Нажмите: Вывести / Продать'}</div>
                 </div>
                 <span class="wc-tag">${item.price} WC</span>
             </div>
@@ -300,7 +466,12 @@ async function withdrawInventoryItem() {
     const mcNick = document.getElementById('inv-withdraw-nick').value.trim() || currentUser();
     const orderId = createId('wd');
 
-    state.inventory.splice(idx, 1);
+    if (SHOP_PRODUCTS[item.id]?.once) {
+        item.status = 'withdrawn';
+    } else {
+        state.inventory.splice(idx, 1);
+    }
+
     state.trades.unshift({
         id: orderId,
         kind: 'WITHDRAW',
@@ -312,6 +483,7 @@ async function withdrawInventoryItem() {
     });
     saveState();
     updateAuthUI();
+    refreshShopCardsUI();
     closeInvItemModal();
     openProfileModal();
 
@@ -323,7 +495,7 @@ async function withdrawInventoryItem() {
         price: item.price,
         replace: false
     });
-    showToast(`Заявка ${orderId} отправлена боту. Предмет убран с сайта.`);
+    showToast(`Заявка ${orderId} отправлена боту.`);
 }
 
 function sellInventoryItemQuick() {
@@ -344,6 +516,7 @@ function sellInventoryItemQuick() {
     });
     saveState();
     updateAuthUI();
+    refreshShopCardsUI();
     closeInvItemModal();
     openProfileModal();
     showToast(`Продано за ${refund} WC`);
@@ -409,15 +582,7 @@ function handleCreateListing(e) {
         if (!title) { err.innerText = 'Введите название услуги.'; return; }
     }
 
-    state.listings.unshift({
-        id: createId('lot'),
-        seller: user,
-        type,
-        itemId,
-        title,
-        desc,
-        price
-    });
+    state.listings.unshift({ id: createId('lot'), seller: user, type, itemId, title, desc, price });
     saveState();
     closeCreateListingModal();
     renderMarket();
@@ -444,9 +609,7 @@ function buyListing(lotId) {
         item: lot.title,
         price: lot.price,
         status: 'В холде (чат открыт)',
-        messages: [
-            { author: 'SYSTEM', text: `Сделка #${tradeId} создана. Средства заблокированы до подтверждения выдачи.` }
-        ]
+        messages: [{ author: 'SYSTEM', text: `Сделка #${tradeId} создана. Средства заблокированы до подтверждения выдачи.` }]
     };
     state.trades.unshift(trade);
     state.listings.splice(idx, 1);
@@ -538,12 +701,8 @@ function confirmDealDelivered() {
 function reportScamFromDeal() {
     const t = state.trades.find(x => x.id === activeDealId);
     if (!t) return;
-    t.status = 'Спор / Скам';
-    t.messages.push({ author: 'SYSTEM', text: 'Открыт спор. Админ может вернуть WC и забанить скамера.' });
-    saveState();
-    renderMarket();
-    openDealChat(t.id);
-    showToast('Жалоба отправлена в Админку!');
+    closeDealChatModal();
+    openReportModal(t.seller, 'Скам на маркете / RMT');
 }
 
 // === АДМИНКА ===
@@ -670,6 +829,7 @@ function handleRegister(e) {
     localStorage.setItem('mwc_current_user', u);
     closeAuthModal();
     updateAuthUI();
+    refreshShopCardsUI();
     showToast(`Аккаунт ${u} создан!`);
 }
 
@@ -679,6 +839,7 @@ function handleLogin(e) {
     localStorage.setItem('mwc_current_user', u);
     closeAuthModal();
     updateAuthUI();
+    refreshShopCardsUI();
     showToast(`Вход выполнен: ${u}`);
 }
 
@@ -687,6 +848,7 @@ function logoutUser() {
     closeProfileModal();
     switchTab('home');
     updateAuthUI();
+    refreshShopCardsUI();
     showToast('Вы вышли');
 }
 
@@ -715,6 +877,7 @@ function updateAuthUI() {
 }
 
 updateAuthUI();
+refreshShopCardsUI();
 renderMarket();
 
 const bgLayer = document.getElementById('parallax-bg');
