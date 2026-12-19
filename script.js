@@ -264,7 +264,7 @@ function renderProfileModal(username) {
     }
 }
 
-// === МОДАЛЬНОЕ ОКНО ПОПОЛНЕНИЯ WC С КАЛЬКУЛЯТОРОМ ===
+// === МОДАЛЬНОЕ ОКНО ПОПОЛНЕНИЯ WC С КАЛЬКУЛЯТОРОМ И ПРОВЕРКОЙ ===
 const topupModal = document.getElementById('topup-modal');
 const topupSelectedItem = document.getElementById('topup-selected-item');
 
@@ -300,23 +300,57 @@ function formatPrice(val) {
     return Number.isInteger(rounded) ? rounded.toString() : rounded.toFixed(2);
 }
 
+function validateTopupAmount(rawValue) {
+    const trimmed = String(rawValue).trim();
+    if (!trimmed) return { ok: false, error: 'Введите сумму пополнения (минимум 50 WC).' };
+
+    const num = Number(trimmed);
+    if (!Number.isFinite(num) || !Number.isInteger(num)) {
+        return { ok: false, error: 'Введите целое число WC.' };
+    }
+    if (num < 50) {
+        return { ok: false, error: 'Минимальная сумма пополнения — 50 WC.' };
+    }
+    if (num <= 500 && num % 10 !== 0) {
+        return { ok: false, error: 'До 500 WC можно выбирать только круглые числа (50, 60, 100, 200...). Любое число доступно от 501 WC!' };
+    }
+    return { ok: true, value: num };
+}
+
 function updateTopupCalc() {
     const input = document.getElementById('topup-wc-input');
     const out = document.getElementById('topup-total-price');
-    const wc = Math.max(0, parseFloat(input.value) || 0);
+    const errEl = document.getElementById('topup-error');
+    const submitBtn = document.getElementById('topup-submit-btn');
+
     const method = PAY_METHODS[selectedPayMethod];
-    const total = (wc / 200) * method.ratePer200;
+    const check = validateTopupAmount(input.value);
+
+    if (!check.ok) {
+        errEl.innerText = check.error;
+        out.innerText = '—';
+        if (submitBtn) submitBtn.disabled = true;
+        return;
+    }
+
+    errEl.innerText = '';
+    if (submitBtn) submitBtn.disabled = false;
+    const total = (check.value / 200) * method.ratePer200;
     out.innerText = `${formatPrice(total)} ${method.unit}`;
 }
 
 function sendTopupToTelegram() {
     const input = document.getElementById('topup-wc-input');
-    const wc = Math.max(0, parseInt(input.value, 10) || 0);
-    if (wc <= 0) {
-        showToast('Введите сумму WC больше 0!');
+    const errEl = document.getElementById('topup-error');
+    const check = validateTopupAmount(input.value);
+
+    if (!check.ok) {
+        errEl.innerText = check.error;
+        showToast(check.error);
         return;
     }
 
+    const wc = check.value;
     const method = PAY_METHODS[selectedPayMethod];
     const total = (wc / 200) * method.ratePer200;
     const nick = localStorage.getItem('mwc_current_user') || 'не указан';
