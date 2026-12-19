@@ -13,21 +13,9 @@ const sb = isSupabaseReady
 
 // === КУРСЫ ПОПОЛНЕНИЯ (за 200 WC) ===
 const PAY_METHODS = {
-    stars: {
-        name: 'Звёзды Telegram',
-        ratePer200: 100,
-        unit: '⭐ Telegram Stars'
-    },
-    card: {
-        name: 'Банковская карта (только Укр)',
-        ratePer200: 75,
-        unit: 'грн'
-    },
-    funpay: {
-        name: 'FunPay',
-        ratePer200: 175,
-        unit: 'руб'
-    }
+    stars: { name: 'Звёзды Telegram', ratePer200: 100, unit: '⭐ Telegram Stars' },
+    card: { name: 'Банковская карта (только Укр)', ratePer200: 75, unit: 'грн' },
+    funpay: { name: 'FunPay', ratePer200: 175, unit: 'руб' }
 };
 
 let selectedPayMethod = 'stars';
@@ -83,6 +71,8 @@ const SHOP_PRODUCTS = {
 
 let currentSelectedProduct = null;
 let currentProfile = { wc: 0, rank: '', inventory: [] };
+let selectedInvIndex = null;
+let pendingInvAction = null;
 
 // === ПЕРЕКЛЮЧЕНИЕ ВКЛАДОК ===
 const navButtons = document.querySelectorAll('.nav-btn');
@@ -158,8 +148,9 @@ function openProductModal(productKey) {
 function closeProductModal() { productModal.classList.remove('open'); }
 productModal.addEventListener('click', (e) => { if (e.target === productModal) closeProductModal(); });
 
-// === ПОКУПКА С БАЛАНСА И ПОДТВЕРЖДЕНИЕ ===
+// === ПОКУПКА С БАЛАНСА И ВТОРОЕ ПОДТВЕРЖДЕНИЕ ПРИ ЗАМЕНЕ ===
 const confirmBuyModal = document.getElementById('confirm-buy-modal');
+const confirmReplaceModal = document.getElementById('confirm-replace-modal');
 
 function openConfirmBuyModal() {
     const currentUser = localStorage.getItem('mwc_current_user');
@@ -184,26 +175,50 @@ function openConfirmBuyModal() {
 function closeConfirmBuyModal() { confirmBuyModal.classList.remove('open'); }
 confirmBuyModal.addEventListener('click', (e) => { if (e.target === confirmBuyModal) closeConfirmBuyModal(); });
 
-async function executePurchase() {
+function closeReplaceModal() { confirmReplaceModal.classList.remove('open'); }
+confirmReplaceModal.addEventListener('click', (e) => { if (e.target === confirmReplaceModal) closeReplaceModal(); });
+
+function goToInventoryToFreeze() {
+    closeReplaceModal();
+    openProfileModal();
+}
+
+async function executePurchase(replace = false) {
     const currentUser = localStorage.getItem('mwc_current_user');
-    const errBox = document.getElementById('confirm-buy-error');
-    const okBtn = document.getElementById('confirm-ok-btn');
+    const errBox = replace ? document.getElementById('confirm-replace-error') : document.getElementById('confirm-buy-error');
+    const btn = replace ? document.getElementById('confirm-replace-btn') : document.getElementById('confirm-ok-btn');
 
     if (!currentUser || !currentSelectedProduct || !sb) return;
 
-    okBtn.disabled = true;
-    okBtn.innerText = 'Покупка...';
+    btn.disabled = true;
+    const oldText = btn.innerText;
+    btn.innerText = 'Покупка...';
     errBox.innerText = '';
 
     const { data, error } = await sb.rpc('mwc_buy_item', {
         p_username: currentUser,
-        p_item_id: currentSelectedProduct.id
+        p_item_id: currentSelectedProduct.id,
+        p_replace: replace
     });
 
-    okBtn.disabled = false;
-    okBtn.innerText = 'Подтвердить';
+    btn.disabled = false;
+    btn.innerText = oldText;
 
-    if (error || !data || !data.ok) {
+    if (error) {
+        errBox.innerText = 'Ошибка соединения с сервером!';
+        return;
+    }
+
+    if (data && data.need_confirm_replace) {
+        closeConfirmBuyModal();
+        document.getElementById('confirm-replace-error').innerText = '';
+        document.getElementById('confirm-replace-text').innerHTML =
+            `У вас уже есть привилегия <strong>${data.current_priv}</strong>! При покупке <strong>${data.new_priv}</strong> текущая пропадёт и заменится на новую — или сначала заморозьте её в инвентаре.`;
+        confirmReplaceModal.classList.add('open');
+        return;
+    }
+
+    if (!data || !data.ok) {
         errBox.innerText = (data && data.error) ? data.error : 'Ошибка при покупке!';
         return;
     }
@@ -214,12 +229,15 @@ async function executePurchase() {
 
     renderAuthAndProfileUI(currentUser);
     closeConfirmBuyModal();
+    closeReplaceModal();
     showToast(`Вы успешно купили ${data.bought_name}!`);
     openProfileModal();
 }
 
-// === ПРОФИЛЬ И ИНВЕНТАРЬ ===
+// === ПРОФИЛЬ, ИНВЕНТАРЬ, ЗАМОРОЗКА И УДАЛЕНИЕ ===
 const profileModal = document.getElementById('profile-modal');
+const invActionModal = document.getElementById('inv-action-modal');
+const invConfirmModal = document.getElementById('inv-confirm-modal');
 
 function openProfileModal() {
     const currentUser = localStorage.getItem('mwc_current_user');
@@ -252,16 +270,111 @@ function renderProfileModal(username) {
     if (!currentProfile.inventory || currentProfile.inventory.length === 0) {
         invList.innerHTML = `<div class="inv-empty">У вас пока нет покупок.</div>`;
     } else {
-        invList.innerHTML = [...currentProfile.inventory].reverse().map(item => `
-            <div class="inv-item ${item.id || ''}">
-                <div class="inv-item-left">
-                    <span class="inv-item-name ${item.id ? item.id + '-color' : ''}">${item.name}</span>
-                    <span class="inv-item-date">${item.date || 'Куплено на сайте'}</span>
-                </div>
-                <div class="inv-item-price">${item.price} WC</div>
-            </div>
-        `).join('');
+        invList.innerHTML = currentProfile.inventory
+            .map((item, idx) => ({ item, idx }))
+            .reverse()
+            .map(({ item, idx }) => {
+                const isPriv = item.id === 'vip' || item.id === 'premium';
+                const isFrozen = Boolean(item.frozen);
+                const statusTag = isPriv
+                    ? (isFrozen
+                        ? `<span class="inv-frozen-tag">❄️ ЗАМОРОЖЕНО</span>`
+                        : `<span class="inv-active-tag">АКТИВНА</span>`)
+                    : '';
+                const clickAttr = isPriv ? `onclick="openInvActionModal(${idx})"` : '';
+                return `
+                    <div class="inv-item ${item.id || ''} ${isFrozen ? 'frozen' : ''} ${isPriv ? 'clickable' : ''}" ${clickAttr}>
+                        <div class="inv-item-left">
+                            <div class="inv-item-name-row">
+                                <span class="inv-item-name ${item.id ? item.id + '-color' : ''}">${item.name}</span>
+                                ${statusTag}
+                            </div>
+                            <span class="inv-item-date">${item.date || 'Куплено на сайте'}${isPriv ? ' • Нажмите для действий' : ''}</span>
+                        </div>
+                        <div class="inv-item-price">${item.price} WC</div>
+                    </div>
+                `;
+            }).join('');
     }
+}
+
+function openInvActionModal(idx) {
+    const item = currentProfile.inventory[idx];
+    if (!item || (item.id !== 'vip' && item.id !== 'premium')) return;
+
+    selectedInvIndex = idx;
+    const isFrozen = Boolean(item.frozen);
+
+    document.getElementById('inv-action-error').innerText = '';
+    document.getElementById('inv-action-title').innerText = item.name.toUpperCase();
+    document.getElementById('inv-action-desc').innerHTML = isFrozen
+        ? `Привилегия <strong>${item.name}</strong> сейчас <strong>заморожена</strong> (приписка скрыта).`
+        : `Привилегия <strong>${item.name}</strong> сейчас <strong>активна</strong>.`;
+
+    document.getElementById('inv-freeze-btn').innerText = isFrozen
+        ? '🔓 Разморозить (вернуть приписку)'
+        : '❄️ Заморозить (скрыть приписку)';
+
+    invActionModal.classList.add('open');
+}
+
+function closeInvActionModal() { invActionModal.classList.remove('open'); }
+invActionModal.addEventListener('click', (e) => { if (e.target === invActionModal) closeInvActionModal(); });
+
+function askInvConfirm(action) {
+    const item = currentProfile.inventory[selectedInvIndex];
+    if (!item) return;
+
+    pendingInvAction = action;
+    const isFrozen = Boolean(item.frozen);
+    document.getElementById('inv-confirm-error').innerText = '';
+
+    if (action === 'freeze') {
+        document.getElementById('inv-confirm-text').innerHTML = isFrozen
+            ? `Вы уверены, что хотите <strong>разморозить</strong> <strong>${item.name}</strong>? Приписка снова появится на сайте.`
+            : `Вы уверены, что хотите <strong>заморозить</strong> <strong>${item.name}</strong>? Приписка пропадёт до разморозки.`;
+    } else {
+        document.getElementById('inv-confirm-text').innerHTML =
+            `Вы уверены, что хотите навсегда <strong>убрать ${item.name}</strong> из инвентаря? Приписка пропадёт.`;
+    }
+
+    closeInvActionModal();
+    invConfirmModal.classList.add('open');
+}
+
+function closeInvConfirmModal() { invConfirmModal.classList.remove('open'); }
+invConfirmModal.addEventListener('click', (e) => { if (e.target === invConfirmModal) closeInvConfirmModal(); });
+
+async function executeInvAction() {
+    const currentUser = localStorage.getItem('mwc_current_user');
+    const errBox = document.getElementById('inv-confirm-error');
+    const okBtn = document.getElementById('inv-confirm-ok-btn');
+
+    if (!currentUser || selectedInvIndex === null || !pendingInvAction || !sb) return;
+
+    okBtn.disabled = true;
+    errBox.innerText = '';
+
+    const rpcName = pendingInvAction === 'freeze' ? 'mwc_toggle_freeze' : 'mwc_remove_item';
+    const { data, error } = await sb.rpc(rpcName, {
+        p_username: currentUser,
+        p_index: selectedInvIndex
+    });
+
+    okBtn.disabled = false;
+
+    if (error || !data || !data.ok) {
+        errBox.innerText = (data && data.error) ? data.error : 'Ошибка выполнения действия!';
+        return;
+    }
+
+    currentProfile.rank = data.rank || '';
+    currentProfile.inventory = Array.isArray(data.inventory) ? data.inventory : [];
+
+    renderAuthAndProfileUI(currentUser);
+    renderProfileModal(currentUser);
+    closeInvConfirmModal();
+    showToast(pendingInvAction === 'freeze' ? 'Статус привилегии обновлён!' : 'Привилегия убрана из инвентаря!');
 }
 
 // === МОДАЛЬНОЕ ОКНО ПОПОЛНЕНИЯ WC С КАЛЬКУЛЯТОРОМ И ПРОВЕРКОЙ ===
@@ -290,8 +403,7 @@ function selectPayMethod(method) {
 }
 
 function setTopupAmount(amount) {
-    const input = document.getElementById('topup-wc-input');
-    input.value = amount;
+    document.getElementById('topup-wc-input').value = amount;
     updateTopupCalc();
 }
 
@@ -303,14 +415,9 @@ function formatPrice(val) {
 function validateTopupAmount(rawValue) {
     const trimmed = String(rawValue).trim();
     if (!trimmed) return { ok: false, error: 'Введите сумму пополнения (минимум 50 WC).' };
-
     const num = Number(trimmed);
-    if (!Number.isFinite(num) || !Number.isInteger(num)) {
-        return { ok: false, error: 'Введите целое число WC.' };
-    }
-    if (num < 50) {
-        return { ok: false, error: 'Минимальная сумма пополнения — 50 WC.' };
-    }
+    if (!Number.isFinite(num) || !Number.isInteger(num)) return { ok: false, error: 'Введите целое число WC.' };
+    if (num < 50) return { ok: false, error: 'Минимальная сумма пополнения — 50 WC.' };
     if (num <= 500 && num % 10 !== 0) {
         return { ok: false, error: 'До 500 WC можно выбирать только круглые числа (50, 60, 100, 200...). Любое число доступно от 501 WC!' };
     }
@@ -405,14 +512,8 @@ async function handleRegister(e) {
     const passConfirm = document.getElementById('reg-password-confirm').value;
     const errBox = document.getElementById('reg-error');
 
-    if (pass !== passConfirm) {
-        errBox.innerText = 'Пароли не совпадают!';
-        return;
-    }
-    if (!sb) {
-        errBox.innerText = 'Ошибка подключения к базе данных!';
-        return;
-    }
+    if (pass !== passConfirm) { errBox.innerText = 'Пароли не совпадают!'; return; }
+    if (!sb) { errBox.innerText = 'Ошибка подключения к базе данных!'; return; }
 
     const { data, error } = await sb.rpc('mwc_register', { p_username: username, p_password: pass });
     if (error || !data || !data.ok) {
@@ -433,10 +534,7 @@ async function handleLogin(e) {
     const pass = document.getElementById('login-password').value;
     const errBox = document.getElementById('login-error');
 
-    if (!sb) {
-        errBox.innerText = 'Ошибка подключения к базе данных!';
-        return;
-    }
+    if (!sb) { errBox.innerText = 'Ошибка подключения к базе данных!'; return; }
 
     const { data, error } = await sb.rpc('mwc_login', { p_username: username, p_password: pass });
     if (error || !data || !data.ok) {
