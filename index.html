@@ -277,46 +277,65 @@
         </div>
     </div>
 
-    <!-- МОДАЛЬНОЕ ОКНО ПОПОЛНЕНИЯ WC -->
+    <!-- МОДАЛЬНОЕ ОКНО ПОПОЛНЕНИЯ WC С КАЛЬКУЛЯТОРОМ -->
     <div class="modal-overlay" id="topup-modal">
         <div class="auth-modal-card topup-modal-card">
             <button class="modal-close" onclick="closeTopupModal()">✕</button>
             <h3 class="modal-title">ПОПОЛНЕНИЕ <span class="neon-text">WC</span></h3>
-            <p class="topup-sub" id="topup-selected-item">Пополнение <strong>WC</strong> только через модера в Telegram</p>
+            <p class="topup-sub" id="topup-selected-item">Выберите способ оплаты и введите сумму <strong>WC</strong></p>
 
-            <div class="pay-methods">
-                <div class="pay-method-card">
+            <div class="pay-methods" id="pay-methods">
+                <div class="pay-method-card active" data-method="stars" onclick="selectPayMethod('stars')">
                     <div class="pay-icon">⭐</div>
                     <div class="pay-info">
                         <h4>Звёзды Telegram</h4>
-                        <p>50 Telegram Stars = <strong>50 WC</strong></p>
+                        <p>200 WC = <strong>100 Stars</strong></p>
                     </div>
                 </div>
 
-                <div class="pay-method-card">
+                <div class="pay-method-card" data-method="card" onclick="selectPayMethod('card')">
                     <div class="pay-icon">💳</div>
                     <div class="pay-info">
                         <h4>Банковская карта (только Укр)</h4>
-                        <p>Перевод на украинскую карту</p>
+                        <p>200 WC = <strong>75 грн</strong></p>
                     </div>
                 </div>
 
-                <div class="pay-method-card">
+                <div class="pay-method-card" data-method="funpay" onclick="selectPayMethod('funpay')">
                     <div class="pay-icon">🛒</div>
                     <div class="pay-info">
                         <h4>FunPay</h4>
-                        <p>Оплата через лот на FunPay</p>
+                        <p>200 WC = <strong>175 руб</strong></p>
                     </div>
+                </div>
+            </div>
+
+            <div class="topup-calc-box">
+                <div class="input-group">
+                    <label>Сколько WC хотите пополнить?</label>
+                    <input type="number" id="topup-wc-input" min="1" max="100000" value="200" oninput="updateTopupCalc()" placeholder="Например: 200">
+                </div>
+
+                <div class="topup-presets">
+                    <button type="button" onclick="setTopupAmount(100)">100 WC</button>
+                    <button type="button" onclick="setTopupAmount(200)">200 WC</button>
+                    <button type="button" onclick="setTopupAmount(300)">300 WC</button>
+                    <button type="button" onclick="setTopupAmount(500)">500 WC</button>
+                </div>
+
+                <div class="topup-result-box">
+                    <span>К оплате:</span>
+                    <strong id="topup-total-price">100 ⭐ Telegram Stars</strong>
                 </div>
             </div>
 
             <div class="topup-alert">
-                Для пополнения баланса WC пишите модеру в Telegram: <strong>@bosrut</strong>
+                После нажатия текст заявки скопируется — просто отправь его модеру <strong>@bosrut</strong> в Telegram.
             </div>
 
-            <a href="https://t.me/bosrut" target="_blank" class="auth-submit-btn topup-tg-btn">
-                Написать @bosrut в Telegram
-            </a>
+            <button type="button" class="auth-submit-btn topup-tg-btn" onclick="sendTopupToTelegram()">
+                Скопировать заявку и написать @bosrut
+            </button>
         </div>
     </div>
 
