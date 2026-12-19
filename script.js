@@ -11,6 +11,27 @@ const sb = isSupabaseReady
     ? window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY)
     : null;
 
+// === КУРСЫ ПОПОЛНЕНИЯ (за 200 WC) ===
+const PAY_METHODS = {
+    stars: {
+        name: 'Звёзды Telegram',
+        ratePer200: 100,
+        unit: '⭐ Telegram Stars'
+    },
+    card: {
+        name: 'Банковская карта (только Укр)',
+        ratePer200: 75,
+        unit: 'грн'
+    },
+    funpay: {
+        name: 'FunPay',
+        ratePer200: 175,
+        unit: 'руб'
+    }
+};
+
+let selectedPayMethod = 'stars';
+
 // === ДАННЫЕ ТОВАРОВ ===
 const SHOP_PRODUCTS = {
     vip: {
@@ -134,9 +155,7 @@ function openProductModal(productKey) {
     productModal.classList.add('open');
 }
 
-function closeProductModal() {
-    productModal.classList.remove('open');
-}
+function closeProductModal() { productModal.classList.remove('open'); }
 productModal.addEventListener('click', (e) => { if (e.target === productModal) closeProductModal(); });
 
 // === ПОКУПКА С БАЛАНСА И ПОДТВЕРЖДЕНИЕ ===
@@ -162,9 +181,7 @@ function openConfirmBuyModal() {
     confirmBuyModal.classList.add('open');
 }
 
-function closeConfirmBuyModal() {
-    confirmBuyModal.classList.remove('open');
-}
+function closeConfirmBuyModal() { confirmBuyModal.classList.remove('open'); }
 confirmBuyModal.addEventListener('click', (e) => { if (e.target === confirmBuyModal) closeConfirmBuyModal(); });
 
 async function executePurchase() {
@@ -214,9 +231,7 @@ function openProfileModal() {
     profileModal.classList.add('open');
 }
 
-function closeProfileModal() {
-    profileModal.classList.remove('open');
-}
+function closeProfileModal() { profileModal.classList.remove('open'); }
 profileModal.addEventListener('click', (e) => { if (e.target === profileModal) closeProfileModal(); });
 
 function renderProfileModal(username) {
@@ -249,19 +264,70 @@ function renderProfileModal(username) {
     }
 }
 
-// === МОДАЛЬНОЕ ОКНО ПОПОЛНЕНИЯ WC ===
+// === МОДАЛЬНОЕ ОКНО ПОПОЛНЕНИЯ WC С КАЛЬКУЛЯТОРОМ ===
 const topupModal = document.getElementById('topup-modal');
 const topupSelectedItem = document.getElementById('topup-selected-item');
 
 function openTopupModal(itemName = null) {
     topupSelectedItem.innerHTML = itemName
-        ? `Покупка: <strong>${itemName}</strong> • Пополнение WC через модера в TG`
-        : `Пополнение <strong>WC</strong> только через модера в Telegram`;
+        ? `Покупка: <strong>${itemName}</strong> • Выберите способ оплаты`
+        : `Выберите способ оплаты и введите сумму <strong>WC</strong>`;
+    selectPayMethod(selectedPayMethod);
+    updateTopupCalc();
     topupModal.classList.add('open');
 }
 
 function closeTopupModal() { topupModal.classList.remove('open'); }
 topupModal.addEventListener('click', (e) => { if (e.target === topupModal) closeTopupModal(); });
+
+function selectPayMethod(method) {
+    if (!PAY_METHODS[method]) return;
+    selectedPayMethod = method;
+    document.querySelectorAll('.pay-method-card').forEach(card => {
+        card.classList.toggle('active', card.dataset.method === method);
+    });
+    updateTopupCalc();
+}
+
+function setTopupAmount(amount) {
+    const input = document.getElementById('topup-wc-input');
+    input.value = amount;
+    updateTopupCalc();
+}
+
+function formatPrice(val) {
+    const rounded = Math.round(val * 100) / 100;
+    return Number.isInteger(rounded) ? rounded.toString() : rounded.toFixed(2);
+}
+
+function updateTopupCalc() {
+    const input = document.getElementById('topup-wc-input');
+    const out = document.getElementById('topup-total-price');
+    const wc = Math.max(0, parseFloat(input.value) || 0);
+    const method = PAY_METHODS[selectedPayMethod];
+    const total = (wc / 200) * method.ratePer200;
+    out.innerText = `${formatPrice(total)} ${method.unit}`;
+}
+
+function sendTopupToTelegram() {
+    const input = document.getElementById('topup-wc-input');
+    const wc = Math.max(0, parseInt(input.value, 10) || 0);
+    if (wc <= 0) {
+        showToast('Введите сумму WC больше 0!');
+        return;
+    }
+
+    const method = PAY_METHODS[selectedPayMethod];
+    const total = (wc / 200) * method.ratePer200;
+    const nick = localStorage.getItem('mwc_current_user') || 'не указан';
+    const msg = `Привет! Хочу пополнить ${wc} WC на ник ${nick}. Способ оплаты: ${method.name}. К оплате: ${formatPrice(total)} ${method.unit}`;
+
+    navigator.clipboard.writeText(msg).then(() => {
+        showToast('Заявка скопирована! Вставьте её в чат с @bosrut');
+    }).catch(() => {});
+
+    window.open('https://t.me/bosrut', '_blank');
+}
 
 // === АВТОРИЗАЦИЯ И РЕГИСТРАЦИЯ ===
 const authModal = document.getElementById('auth-modal');
