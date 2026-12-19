@@ -2,15 +2,10 @@
     --primary: #00ff88;
     --primary-glow: rgba(0, 255, 136, 0.5);
     --vip: #ffd700;
-    --vip-glow: rgba(255, 215, 0, 0.4);
     --premium: #b84dff;
-    --premium-glow: rgba(184, 77, 255, 0.45);
     --rozban: #ff5757;
-    --rozban-glow: rgba(255, 87, 87, 0.45);
     --cmd: #38bdf8;
-    --cmd-glow: rgba(56, 189, 248, 0.45);
     --case: #fb923c;
-    --case-glow: rgba(251, 146, 60, 0.45);
     --danger: #ff4757;
     --ice: #5ce1ff;
     --bg-dark: #090b10;
@@ -84,10 +79,7 @@ body {
     transition: 0.2s;
     white-space: nowrap;
 }
-.report-nav-btn:hover {
-    background: rgba(255, 71, 87, 0.28);
-    color: #fff;
-}
+.report-nav-btn:hover { background: rgba(255, 71, 87, 0.28); color: #fff; }
 
 .wc-pill { display: flex; align-items: center; gap: 7px; background: rgba(0, 255, 136, 0.14); border: 1px solid rgba(0, 255, 136, 0.45); padding: 5px 8px 5px 12px; border-radius: 12px; font-weight: 800; font-size: 13.5px; }
 .wc-label { color: var(--primary); font-size: 12px; }
@@ -151,17 +143,7 @@ body {
 .item-title { font-size: 17px; font-weight: 900; margin-bottom: 6px; }
 .item-price { font-size: 15px; font-weight: 800; }
 .wc-tag { color: var(--primary); }
-.owned-badge {
-    margin: 0 16px 14px;
-    padding: 6px 10px;
-    border-radius: 8px;
-    background: rgba(0, 255, 136, 0.14);
-    border: 1px solid rgba(0, 255, 136, 0.45);
-    color: var(--primary);
-    font-size: 12px;
-    font-weight: 800;
-    text-align: center;
-}
+.owned-badge { margin: 0 16px 14px; padding: 6px 10px; border-radius: 8px; background: rgba(0, 255, 136, 0.14); border: 1px solid rgba(0, 255, 136, 0.45); color: var(--primary); font-size: 12px; font-weight: 800; text-align: center; }
 
 .market-top-bar { display: flex; justify-content: space-between; align-items: center; gap: 16px; flex-wrap: wrap; margin-bottom: 18px; }
 .market-create-btn { width: auto; padding: 12px 20px; }
@@ -199,6 +181,33 @@ body {
 .case-reel { display: flex; gap: 12px; padding: 0 16px; transition: transform 3.2s cubic-bezier(0.12, 0.82, 0.22, 1); }
 .case-slot { min-width: 145px; height: 84px; border-radius: 12px; background: rgba(255, 255, 255, 0.06); display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 13px; flex-shrink: 0; }
 .case-result-box { background: rgba(0, 255, 136, 0.12); border: 1px solid var(--primary); border-radius: 12px; padding: 12px; margin-bottom: 14px; font-weight: 800; }
+.case-possible-drops { margin: 12px 0 16px; text-align: left; }
+
+.top-drop-banner {
+    display: none;
+    font-family: 'Press Start 2P', cursive;
+    font-size: 13px;
+    color: #05070a;
+    background: #ffd700;
+    padding: 8px 12px;
+    border-radius: 10px;
+    margin-bottom: 10px;
+    box-shadow: 0 0 24px rgba(255, 215, 0, 0.85);
+}
+
+.case-modal-card.top-drop-shake {
+    border-color: #ffd700 !important;
+    box-shadow: 0 0 45px rgba(255, 215, 0, 0.85), 0 0 90px rgba(255, 215, 0, 0.45) !important;
+    animation: topDropShake 0.14s linear infinite;
+}
+
+@keyframes topDropShake {
+    0% { transform: translate(0, 0) rotate(0deg); }
+    25% { transform: translate(-4px, 2px) rotate(-0.6deg); }
+    50% { transform: translate(4px, -2px) rotate(0.6deg); }
+    75% { transform: translate(-3px, -2px) rotate(-0.4deg); }
+    100% { transform: translate(3px, 2px) rotate(0.4deg); }
+}
 
 .product-modal-card { width: 100%; max-width: 780px; }
 .product-modal-grid { display: grid; grid-template-columns: 1.2fr 0.8fr; gap: 24px; align-items: center; text-align: left; }
