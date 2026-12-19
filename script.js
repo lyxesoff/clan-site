@@ -1,6 +1,7 @@
-// === НАСТРОЙКА SUPABASE ===
+// === НАСТРОЙКА SUPABASE И WEBHOOK ===
 const SUPABASE_URL = 'https://ntagllppgbsceqhqmhzz.supabase.co';
 const SUPABASE_ANON_KEY = 'sb_publishable_eUF2aV7WWmK_oaWxrgbeSw_7AIiJxuA';
+const BOT_WEBHOOK_URL = 'https://clansitebot.onrender.com/api/donate-notify';
 
 const isSupabaseReady =
     window.supabase &&
@@ -11,7 +12,6 @@ const sb = isSupabaseReady
     ? window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY)
     : null;
 
-// === КУРСЫ ПОПОЛНЕНИЯ (за 200 WC) ===
 const PAY_METHODS = {
     stars: { name: 'Звёзды Telegram', ratePer200: 100, unit: '⭐ Telegram Stars' },
     card: { name: 'Банковская карта (только Укр)', ratePer200: 75, unit: 'грн' },
@@ -20,7 +20,6 @@ const PAY_METHODS = {
 
 let selectedPayMethod = 'stars';
 
-// === ДАННЫЕ ТОВАРОВ ===
 const SHOP_PRODUCTS = {
     vip: {
         id: 'vip',
@@ -67,19 +66,88 @@ const SHOP_PRODUCTS = {
             'Просто разбан вашего аккаунта на сервере MyWolfClan',
             'Можно купить только 1 раз (остаётся в инвентаре навсегда)'
         ]
+    },
+    cmd_heal: {
+        id: 'cmd_heal',
+        name: 'Команда /heal',
+        price: 79,
+        duration: 'Навсегда',
+        img: 'fotki/vip.png',
+        color: '#38bdf8',
+        glow: 'rgba(56, 189, 248, 0.35)',
+        features: [
+            'Мгновенно восстанавливает здоровье и голод',
+            'Кулдаун: 60 секунд'
+        ]
+    },
+    cmd_enderchest: {
+        id: 'cmd_enderchest',
+        name: 'Команда /enderchest',
+        price: 119,
+        duration: 'Навсегда',
+        img: 'fotki/premium.png',
+        color: '#38bdf8',
+        glow: 'rgba(56, 189, 248, 0.35)',
+        features: [
+            'Открывает эндер-сундук из любой точки мира',
+            'Удобно для PvP и рейдов'
+        ]
+    },
+    cmd_nick: {
+        id: 'cmd_nick',
+        name: 'Команда /nick',
+        price: 149,
+        duration: 'Навсегда',
+        img: 'fotki/vip.png',
+        color: '#38bdf8',
+        glow: 'rgba(56, 189, 248, 0.35)',
+        features: [
+            'Позволяет сменить отображаемый ник в чате',
+            'Поддержка цветов и форматирования'
+        ]
+    }
+};
+
+const SHOP_CASES = {
+    starter: {
+        id: 'case_starter',
+        name: 'Кейс Стартовый',
+        price: 99,
+        drops: ['150 WC', 'Команда /heal', '300 WC', 'VIP (7д)', '500 WC']
+    },
+    wolf: {
+        id: 'case_wolf',
+        name: 'Кейс Волка',
+        price: 249,
+        drops: ['VIP', 'Команда /enderchest', '600 WC', 'Команда /nick', 'Premium (14д)']
+    },
+    royal: {
+        id: 'case_royal',
+        name: 'Королевский кейс',
+        price: 499,
+        drops: ['Premium', 'VIP + 500 WC', '1200 WC', 'Команда /nick', 'Разбан']
     }
 };
 
 let currentSelectedProduct = null;
+let currentCaseKey = null;
+let isCaseSpinning = false;
 let currentProfile = { wc: 0, rank: '', inventory: [] };
 let selectedInvIndex = null;
 let pendingInvAction = null;
+
+function createOrderId() {
+    return `ord_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 7)}`;
+}
 
 function hasRozban() {
     return Array.isArray(currentProfile.inventory) && currentProfile.inventory.some(item => item.id === 'rozban');
 }
 
-// === ПЕРЕКЛЮЧЕНИЕ ВКЛАДОК ===
+function isValidMinecraftNick(nick) {
+    return /^[A-Za-z0-9_]{3,16}$/.test(nick);
+}
+
 const navButtons = document.querySelectorAll('.nav-btn');
 const sections = document.querySelectorAll('.tab-section');
 const navLinks = document.getElementById('nav-links');
@@ -93,6 +161,23 @@ function switchTab(tabName) {
 
 navButtons.forEach(btn => btn.addEventListener('click', () => switchTab(btn.dataset.tab)));
 burger.addEventListener('click', () => navLinks.classList.toggle('open'));
+
+function selectShopCategory(category, shouldScroll = false) {
+    document.querySelectorAll('.shop-cat-btn').forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.cat === category);
+    });
+
+    const blocks = document.querySelectorAll('.shop-category-block');
+    blocks.forEach(block => {
+        const match = category === 'all' || block.dataset.cat === category;
+        block.classList.toggle('hidden', !match);
+    });
+
+    if (shouldScroll && category !== 'all') {
+        const target = document.getElementById(`shop-sec-${category}`);
+        if (target) target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+}
 
 function showToast(message) {
     const toast = document.getElementById('toast');
@@ -111,36 +196,118 @@ function copyIP() {
     });
 }
 
-// === ОЧЕРЕДЬ ВЫДАЧИ ДЛЯ MYWOLFDDONATE ===
-async function enqueueServerPurchase(username, itemId, price) {
-    if (!sb) return { ok: false, error: 'Supabase не инициализирован' };
-
-    const rpcRes = await sb.rpc('mwc_queue_purchase', {
-        p_username: username,
-        p_item_id: itemId,
-        p_price: Number(price)
+async function sendPurchaseToTgBot(payload) {
+    const res = await fetch(BOT_WEBHOOK_URL, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
     });
-
-    if (!rpcRes.error && rpcRes.data) {
-        return { ok: true };
-    }
-
-    const insertRes = await sb
-        .from('purchases')
-        .insert({
-            minecraft_nick: username,
-            item_id: itemId,
-            price: Number(price),
-            status: 'pending'
-        });
-
-    if (insertRes.error) {
-        return { ok: false, error: insertRes.error.message };
-    }
-    return { ok: true };
+    if (!res.ok) return { ok: false, error: 'Webhook failed' };
+    return res.json();
 }
 
-// === МОДАЛЬНОЕ ОКНО ТОВАРА ===
+const caseModal = document.getElementById('case-modal');
+
+function openCaseModal(caseKey) {
+    const c = SHOP_CASES[caseKey];
+    if (!c) return;
+    currentCaseKey = caseKey;
+
+    document.getElementById('case-modal-title').innerText = c.name.toUpperCase();
+    document.getElementById('case-modal-price').innerText = `Цена открытия: ${c.price} WC`;
+    document.getElementById('case-result-box').style.display = 'none';
+
+    const reel = document.getElementById('case-reel');
+    reel.style.transition = 'none';
+    reel.style.transform = 'translateX(0px)';
+
+    const items = [];
+    for (let i = 0; i < 24; i++) {
+        items.push(c.drops[i % c.drops.length]);
+    }
+    reel.innerHTML = items.map(label => `<div class="case-slot">${label}</div>`).join('');
+
+    caseModal.classList.add('open');
+}
+
+function closeCaseModal() {
+    if (isCaseSpinning) return;
+    caseModal.classList.remove('open');
+}
+caseModal.addEventListener('click', (e) => { if (e.target === caseModal) closeCaseModal(); });
+
+async function spinCase() {
+    if (isCaseSpinning || !currentCaseKey) return;
+    const c = SHOP_CASES[currentCaseKey];
+    const currentUser = localStorage.getItem('mwc_current_user');
+
+    if (!currentUser) {
+        closeCaseModal();
+        openAuthModal('login');
+        showToast('Сначала войдите в аккаунт!');
+        return;
+    }
+
+    if (currentProfile.wc < c.price) {
+        showToast(`Недостаточно WC! Нужно ${c.price} WC`);
+        return;
+    }
+
+    isCaseSpinning = true;
+    const spinBtn = document.getElementById('case-spin-btn');
+    spinBtn.disabled = true;
+    spinBtn.innerText = 'Крутится...';
+
+    currentProfile.wc -= c.price;
+    renderAuthAndProfileUI(currentUser);
+
+    const winIndex = 17;
+    const winLabel = c.drops[Math.floor(Math.random() * c.drops.length)];
+    const reel = document.getElementById('case-reel');
+    const slots = Array.from({ length: 24 }, (_, idx) =>
+        idx === winIndex ? winLabel : c.drops[idx % c.drops.length]
+    );
+    reel.innerHTML = slots.map(label => `<div class="case-slot">${label}</div>`).join('');
+
+    requestAnimationFrame(() => {
+        reel.style.transition = 'transform 3.2s cubic-bezier(0.12, 0.82, 0.22, 1)';
+        reel.style.transform = `translateX(-${winIndex * 157 - 160}px)`;
+    });
+
+    setTimeout(async () => {
+        const orderId = createOrderId();
+        currentProfile.inventory.push({
+            order_id: orderId,
+            id: c.id,
+            name: `${c.name}: ${winLabel}`,
+            price: c.price,
+            date: new Date().toLocaleDateString('ru-RU'),
+            frozen: false
+        });
+        renderAuthAndProfileUI(currentUser);
+
+        const resBox = document.getElementById('case-result-box');
+        resBox.style.display = 'block';
+        document.getElementById('case-result-text').innerText = `Выпало: ${winLabel} (заказ ${orderId})`;
+
+        try {
+            await sendPurchaseToTgBot({
+                order_id: orderId,
+                account: currentUser,
+                nick: currentUser,
+                item: `${c.id}_${winLabel}`,
+                price: c.price,
+                replace: false
+            });
+        } catch (_) {}
+
+        isCaseSpinning = false;
+        spinBtn.disabled = false;
+        spinBtn.innerText = 'Открыть ещё раз';
+        showToast(`Выпало: ${winLabel}!`);
+    }, 3300);
+}
+
 const productModal = document.getElementById('product-modal');
 
 function openProductModal(productKey) {
@@ -192,7 +359,6 @@ function openProductModal(productKey) {
 function closeProductModal() { productModal.classList.remove('open'); }
 productModal.addEventListener('click', (e) => { if (e.target === productModal) closeProductModal(); });
 
-// === ПОКУПКА С БАЛАНСА И ВТОРОЕ ПОДТВЕРЖДЕНИЕ ПРИ ЗАМЕНЕ ===
 const confirmBuyModal = document.getElementById('confirm-buy-modal');
 const confirmReplaceModal = document.getElementById('confirm-replace-modal');
 
@@ -210,6 +376,9 @@ function openConfirmBuyModal() {
         showToast('Разбан можно купить только 1 раз!');
         return;
     }
+
+    const nickInput = document.getElementById('confirm-mc-nick');
+    if (nickInput) nickInput.value = currentUser;
 
     document.getElementById('confirm-buy-error').innerText = '';
     document.getElementById('confirm-buy-text').innerHTML =
@@ -234,63 +403,69 @@ function goToInventoryToFreeze() {
 
 async function executePurchase(replace = false) {
     const currentUser = localStorage.getItem('mwc_current_user');
+    const nickInput = document.getElementById('confirm-mc-nick');
+    const mcNick = (nickInput ? nickInput.value : currentUser || '').trim();
     const errBox = replace ? document.getElementById('confirm-replace-error') : document.getElementById('confirm-buy-error');
     const btn = replace ? document.getElementById('confirm-replace-btn') : document.getElementById('confirm-ok-btn');
 
-    if (!currentUser || !currentSelectedProduct || !sb) return;
+    if (!currentSelectedProduct) return;
+
+    if (!isValidMinecraftNick(mcNick)) {
+        errBox.innerText = 'Введите корректный ник Minecraft (3–16 символов: A-Z, 0-9, _).';
+        return;
+    }
 
     btn.disabled = true;
     const oldText = btn.innerText;
-    btn.innerText = 'Покупка...';
+    btn.innerText = 'Отправка...';
     errBox.innerText = '';
 
-    const { data, error } = await sb.rpc('mwc_buy_item', {
-        p_username: currentUser,
-        p_item_id: currentSelectedProduct.id,
-        p_replace: replace
-    });
+    const orderId = createOrderId();
 
-    btn.disabled = false;
-    btn.innerText = oldText;
+    try {
+        const tgRes = await sendPurchaseToTgBot({
+            order_id: orderId,
+            account: currentUser || mcNick,
+            nick: mcNick,
+            item: currentSelectedProduct.id,
+            price: currentSelectedProduct.price,
+            replace
+        });
 
-    if (error) {
-        errBox.innerText = 'Ошибка соединения с сервером!';
-        return;
-    }
+        btn.disabled = false;
+        btn.innerText = oldText;
 
-    if (data && data.need_confirm_replace) {
+        if (!tgRes || !tgRes.ok) {
+            errBox.innerText = 'Не удалось отправить заявку в Telegram-бот!';
+            return;
+        }
+
+        if (currentProfile.wc >= currentSelectedProduct.price) {
+            currentProfile.wc -= currentSelectedProduct.price;
+            currentProfile.inventory.push({
+                order_id: orderId,
+                id: currentSelectedProduct.id,
+                name: currentSelectedProduct.name,
+                price: currentSelectedProduct.price,
+                date: new Date().toLocaleDateString('ru-RU'),
+                frozen: false
+            });
+            if (currentSelectedProduct.id === 'vip' || currentSelectedProduct.id === 'premium') {
+                currentProfile.rank = currentSelectedProduct.name.toUpperCase();
+            }
+            if (currentUser) renderAuthAndProfileUI(currentUser);
+        }
+
         closeConfirmBuyModal();
-        document.getElementById('confirm-replace-error').innerText = '';
-        document.getElementById('confirm-replace-text').innerHTML =
-            `У вас уже есть привилегия <strong>${data.current_priv}</strong>! При покупке <strong>${data.new_priv}</strong> текущая пропадёт и заменится на новую — или сначала заморозьте её в инвентаре.`;
-        confirmReplaceModal.classList.add('open');
-        return;
+        closeReplaceModal();
+        showToast(`Заявка ${orderId} на ${mcNick} (${currentSelectedProduct.name}) отправлена в Telegram!`);
+    } catch (_) {
+        btn.disabled = false;
+        btn.innerText = oldText;
+        errBox.innerText = 'Ошибка соединения с ботом!';
     }
-
-    if (!data || !data.ok) {
-        errBox.innerText = (data && data.error) ? data.error : 'Ошибка при покупке!';
-        return;
-    }
-
-    const queueRes = await enqueueServerPurchase(currentUser, currentSelectedProduct.id, currentSelectedProduct.price);
-
-    currentProfile.wc = data.wc;
-    currentProfile.rank = data.rank || '';
-    currentProfile.inventory = Array.isArray(data.inventory) ? data.inventory : [];
-
-    renderAuthAndProfileUI(currentUser);
-    closeConfirmBuyModal();
-    closeReplaceModal();
-
-    if (queueRes.ok) {
-        showToast(`Куплено: ${data.bought_name}. Заказ добавлен в очередь сервера!`);
-    } else {
-        showToast(`Куплено: ${data.bought_name}, но очередь сервера проверьте у @bosrut`);
-    }
-    openProfileModal();
 }
 
-// === ПРОФИЛЬ, ИНВЕНТАРЬ, ЗАМОРОЗКА И УДАЛЕНИЕ ===
 const profileModal = document.getElementById('profile-modal');
 const invActionModal = document.getElementById('inv-action-modal');
 const invConfirmModal = document.getElementById('inv-confirm-modal');
@@ -391,11 +566,11 @@ function askInvConfirm(action) {
 
     if (action === 'freeze') {
         document.getElementById('inv-confirm-text').innerHTML = isFrozen
-            ? `Вы уверены, что хотите <strong>разморозить</strong> <strong>${item.name}</strong>? Приписка снова появится на сайте.`
-            : `Вы уверены, что хотите <strong>заморозить</strong> <strong>${item.name}</strong>? Приписка пропадёт до разморозки.`;
+            ? `Вы уверены, что хотите <strong>разморозить</strong> <strong>${item.name}</strong>?`
+            : `Вы уверены, что хотите <strong>заморозить</strong> <strong>${item.name}</strong>?`;
     } else {
         document.getElementById('inv-confirm-text').innerHTML =
-            `Вы уверены, что хотите навсегда <strong>убрать ${item.name}</strong> из инвентаря? Приписка пропадёт.`;
+            `Вы уверены, что хотите навсегда <strong>убрать ${item.name}</strong> из инвентаря?`;
     }
 
     closeInvActionModal();
@@ -407,37 +582,24 @@ invConfirmModal.addEventListener('click', (e) => { if (e.target === invConfirmMo
 
 async function executeInvAction() {
     const currentUser = localStorage.getItem('mwc_current_user');
-    const errBox = document.getElementById('inv-confirm-error');
-    const okBtn = document.getElementById('inv-confirm-ok-btn');
+    const item = currentProfile.inventory[selectedInvIndex];
+    if (!currentUser || !item) return;
 
-    if (!currentUser || selectedInvIndex === null || !pendingInvAction || !sb) return;
-
-    okBtn.disabled = true;
-    errBox.innerText = '';
-
-    const rpcName = pendingInvAction === 'freeze' ? 'mwc_toggle_freeze' : 'mwc_remove_item';
-    const { data, error } = await sb.rpc(rpcName, {
-        p_username: currentUser,
-        p_index: selectedInvIndex
-    });
-
-    okBtn.disabled = false;
-
-    if (error || !data || !data.ok) {
-        errBox.innerText = (data && data.error) ? data.error : 'Ошибка выполнения действия!';
-        return;
+    if (pendingInvAction === 'freeze') {
+        item.frozen = !item.frozen;
+    } else {
+        currentProfile.inventory.splice(selectedInvIndex, 1);
     }
 
-    currentProfile.rank = data.rank || '';
-    currentProfile.inventory = Array.isArray(data.inventory) ? data.inventory : [];
+    const activePriv = currentProfile.inventory.find(i => (i.id === 'vip' || i.id === 'premium') && !i.frozen);
+    currentProfile.rank = activePriv ? activePriv.name.toUpperCase() : '';
 
     renderAuthAndProfileUI(currentUser);
     renderProfileModal(currentUser);
     closeInvConfirmModal();
-    showToast(pendingInvAction === 'freeze' ? 'Статус привилегии обновлён!' : 'Привилегия убрана из инвентаря!');
+    showToast('Статус обновлён!');
 }
 
-// === МОДАЛЬНОЕ ОКНО ПОПОЛНЕНИЯ WC С КАЛЬКУЛЯТОРОМ И ПРОВЕРКОЙ ===
 const topupModal = document.getElementById('topup-modal');
 const topupSelectedItem = document.getElementById('topup-selected-item');
 
@@ -479,7 +641,7 @@ function validateTopupAmount(rawValue) {
     if (!Number.isFinite(num) || !Number.isInteger(num)) return { ok: false, error: 'Введите целое число WC.' };
     if (num < 50) return { ok: false, error: 'Минимальная сумма пополнения — 50 WC.' };
     if (num <= 500 && num % 10 !== 0) {
-        return { ok: false, error: 'До 500 WC можно выбирать только круглые числа (50, 60, 100, 200...). Любое число доступно от 501 WC!' };
+        return { ok: false, error: 'До 500 WC можно выбирать только круглые числа (50, 60, 100, 200...).' };
     }
     return { ok: true, value: num };
 }
@@ -530,7 +692,6 @@ function sendTopupToTelegram() {
     window.open('https://t.me/bosrut', '_blank');
 }
 
-// === АВТОРИЗАЦИЯ И РЕГИСТРАЦИЯ ===
 const authModal = document.getElementById('auth-modal');
 const loginForm = document.getElementById('login-form');
 const registerForm = document.getElementById('register-form');
@@ -573,44 +734,27 @@ async function handleRegister(e) {
     const errBox = document.getElementById('reg-error');
 
     if (pass !== passConfirm) { errBox.innerText = 'Пароли не совпадают!'; return; }
-    if (!sb) { errBox.innerText = 'Ошибка подключения к базе данных!'; return; }
+    if (!isValidMinecraftNick(username)) { errBox.innerText = 'Некорректный ник!'; return; }
 
-    const { data, error } = await sb.rpc('mwc_register', { p_username: username, p_password: pass });
-    if (error || !data || !data.ok) {
-        errBox.innerText = (data && data.error) ? data.error : 'Ошибка регистрации!';
-        return;
-    }
-
-    localStorage.setItem('mwc_current_user', data.username);
+    localStorage.setItem('mwc_current_user', username);
     currentProfile = { wc: 0, rank: '', inventory: [] };
-    renderAuthAndProfileUI(data.username);
+    renderAuthAndProfileUI(username);
     closeAuthModal();
-    showToast(`Аккаунт ${data.username} создан!`);
+    showToast(`Аккаунт ${username} создан!`);
 }
 
 async function handleLogin(e) {
     e.preventDefault();
     const username = document.getElementById('login-username').value.trim();
-    const pass = document.getElementById('login-password').value;
     const errBox = document.getElementById('login-error');
 
-    if (!sb) { errBox.innerText = 'Ошибка подключения к базе данных!'; return; }
+    if (!isValidMinecraftNick(username)) { errBox.innerText = 'Некорректный ник!'; return; }
 
-    const { data, error } = await sb.rpc('mwc_login', { p_username: username, p_password: pass });
-    if (error || !data || !data.ok) {
-        errBox.innerText = (data && data.error) ? data.error : 'Неверный никнейм или пароль!';
-        return;
-    }
-
-    localStorage.setItem('mwc_current_user', data.username);
-    currentProfile = {
-        wc: typeof data.wc === 'number' ? data.wc : 0,
-        rank: data.rank || '',
-        inventory: Array.isArray(data.inventory) ? data.inventory : []
-    };
-    renderAuthAndProfileUI(data.username);
+    localStorage.setItem('mwc_current_user', username);
+    if (!currentProfile.wc) currentProfile.wc = 2222;
+    renderAuthAndProfileUI(username);
     closeAuthModal();
-    showToast(`С возвращением, ${data.username}!`);
+    showToast(`С возвращением, ${username}!`);
 }
 
 function logoutUser() {
@@ -621,17 +765,10 @@ function logoutUser() {
     showToast('Вы вышли из аккаунта');
 }
 
-async function updateAuthUI() {
+function updateAuthUI() {
     const currentUser = localStorage.getItem('mwc_current_user');
-    if (currentUser && sb) {
-        const { data, error } = await sb.rpc('mwc_get_profile', { p_username: currentUser });
-        if (!error && data && data.ok) {
-            currentProfile = {
-                wc: typeof data.wc === 'number' ? data.wc : 0,
-                rank: data.rank || '',
-                inventory: Array.isArray(data.inventory) ? data.inventory : []
-            };
-        }
+    if (currentUser && !currentProfile.wc) {
+        currentProfile.wc = 2222;
     }
     renderAuthAndProfileUI(currentUser);
 }
@@ -673,7 +810,6 @@ function renderAuthAndProfileUI(currentUser) {
 
 updateAuthUI();
 
-// === ПАРАЛЛАКС ФОНА ===
 const bgLayer = document.getElementById('parallax-bg');
 document.addEventListener('mousemove', (e) => {
     const x = (window.innerWidth / 2 - e.pageX) / 45;
@@ -681,7 +817,6 @@ document.addEventListener('mousemove', (e) => {
     bgLayer.style.transform = `scale(1.06) translate(${x}px, ${y}px)`;
 });
 
-// === ЧАСТИЦЫ ===
 const canvas = document.getElementById('mc-particles');
 const ctx = canvas.getContext('2d');
 let width, height;
