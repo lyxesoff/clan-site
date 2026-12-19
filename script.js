@@ -74,6 +74,10 @@ let currentProfile = { wc: 0, rank: '', inventory: [] };
 let selectedInvIndex = null;
 let pendingInvAction = null;
 
+function createOrderId() {
+    return `ord_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 7)}`;
+}
+
 function hasRozban() {
     return Array.isArray(currentProfile.inventory) && currentProfile.inventory.some(item => item.id === 'rozban');
 }
@@ -235,8 +239,11 @@ async function executePurchase(replace = false) {
     btn.innerText = 'Отправка...';
     errBox.innerText = '';
 
+    const orderId = createOrderId();
+
     try {
         const tgRes = await sendPurchaseToTgBot({
+            order_id: orderId,
             account: currentUser || mcNick,
             nick: mcNick,
             item: currentSelectedProduct.id,
@@ -255,6 +262,7 @@ async function executePurchase(replace = false) {
         if (currentProfile.wc >= currentSelectedProduct.price) {
             currentProfile.wc -= currentSelectedProduct.price;
             currentProfile.inventory.push({
+                order_id: orderId,
                 id: currentSelectedProduct.id,
                 name: currentSelectedProduct.name,
                 price: currentSelectedProduct.price,
@@ -269,7 +277,7 @@ async function executePurchase(replace = false) {
 
         closeConfirmBuyModal();
         closeReplaceModal();
-        showToast(`Заявка на ${mcNick} (${currentSelectedProduct.name}) отправлена в Telegram!`);
+        showToast(`Заявка ${orderId} на ${mcNick} (${currentSelectedProduct.name}) отправлена в Telegram!`);
     } catch (_) {
         btn.disabled = false;
         btn.innerText = oldText;
