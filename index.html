@@ -245,7 +245,23 @@
             <div class="auth-error" id="confirm-buy-error"></div>
             <div class="confirm-btns">
                 <button class="confirm-cancel-btn" onclick="closeConfirmBuyModal()">Отмена</button>
-                <button class="auth-submit-btn confirm-ok-btn" id="confirm-ok-btn" onclick="executePurchase()">Подтвердить</button>
+                <button class="auth-submit-btn confirm-ok-btn" id="confirm-ok-btn" onclick="executePurchase(false)">Подтвердить</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ВТОРОЕ ПОДТВЕРЖДЕНИЕ: ЗАМЕНА ТЕКУЩЕЙ ПРИВИЛЕГИИ -->
+    <div class="modal-overlay" id="confirm-replace-modal">
+        <div class="auth-modal-card confirm-modal-card">
+            <button class="modal-close" onclick="closeReplaceModal()">✕</button>
+            <h3 class="modal-title" style="color: #ffd700;">ВНИМАНИЕ!</h3>
+            <p class="confirm-text" id="confirm-replace-text">
+                У вас уже есть активная привилегия!
+            </p>
+            <div class="auth-error" id="confirm-replace-error"></div>
+            <div class="confirm-btns">
+                <button class="confirm-cancel-btn" onclick="goToInventoryToFreeze()">В инвентарь (заморозить)</button>
+                <button class="auth-submit-btn confirm-ok-btn" id="confirm-replace-btn" onclick="executePurchase(true)">Заменить и купить</button>
             </div>
         </div>
     </div>
@@ -269,10 +285,38 @@
             </div>
 
             <div class="profile-inv-section">
-                <h4 class="profile-inv-title">🎒 ВАШ ИНВЕНТАРЬ И ПОКУПКИ</h4>
+                <h4 class="profile-inv-title">🎒 ВАШ ИНВЕНТАРЬ И ПОКУПКИ (нажмите на привилегию)</h4>
                 <div class="inventory-list" id="inventory-list">
                     <div class="inv-empty">У вас пока нет покупок.</div>
                 </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- МЕНЮ ДЕЙСТВИЙ С ПРИВИЛЕГИЕЙ В ИНВЕНТАРЕ -->
+    <div class="modal-overlay" id="inv-action-modal">
+        <div class="auth-modal-card confirm-modal-card">
+            <button class="modal-close" onclick="closeInvActionModal()">✕</button>
+            <h3 class="modal-title" id="inv-action-title">ПРИВИЛЕГИЯ</h3>
+            <p class="confirm-text" id="inv-action-desc">Выберите действие с этой привилегией:</p>
+            <div class="auth-error" id="inv-action-error"></div>
+            <div class="inv-action-btns">
+                <button class="inv-freeze-btn" id="inv-freeze-btn" onclick="askInvConfirm('freeze')">❄️ Заморозить</button>
+                <button class="inv-remove-btn" id="inv-remove-btn" onclick="askInvConfirm('remove')">🗑️ Убрать</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ПОДТВЕРЖДЕНИЕ ЗАМОРОЗКИ / УДАЛЕНИЯ -->
+    <div class="modal-overlay" id="inv-confirm-modal">
+        <div class="auth-modal-card confirm-modal-card">
+            <button class="modal-close" onclick="closeInvConfirmModal()">✕</button>
+            <h3 class="modal-title">ПОДТВЕРЖДЕНИЕ</h3>
+            <p class="confirm-text" id="inv-confirm-text">Вы уверены?</p>
+            <div class="auth-error" id="inv-confirm-error"></div>
+            <div class="confirm-btns">
+                <button class="confirm-cancel-btn" onclick="closeInvConfirmModal()">Отмена</button>
+                <button class="auth-submit-btn confirm-ok-btn" id="inv-confirm-ok-btn" onclick="executeInvAction()">Подтвердить</button>
             </div>
         </div>
     </div>
