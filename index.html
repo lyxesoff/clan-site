@@ -54,8 +54,9 @@
           <circle class="ticks" cx="160" cy="160" r="147" />
           <path class="win-zone" id="win-zone" d="" />
           <path class="gold-zone" id="gold-zone" d="" />
-          <g id="arrow-spinner" transform="rotate(180 160 160)">
-            <polygon class="arrow-head" points="160,308 148,278 160,285 172,278" />
+          <!-- Остриё смотрит строго вниз (на 6 часов) при rotate(0 160 160) -->
+          <g id="arrow-spinner" transform="rotate(0 160 160)">
+            <polygon class="arrow-head" points="160,312 148,282 160,289 172,282" />
           </g>
         </svg>
       </div>
