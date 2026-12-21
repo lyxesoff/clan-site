@@ -1,173 +1,158 @@
 <!DOCTYPE html>
-<html lang="uk">
+<html lang="ru">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>NFT Upgrader — Neon</title>
+  <title>NFT Upgrader</title>
   <link rel="stylesheet" href="style.css" />
 </head>
 <body>
-  <canvas id="bg-particles"></canvas>
+  <canvas id="particles"></canvas>
 
   <header class="topbar">
-    <div class="brand">
-      <span class="pulse"></span>
-      <span>NFT UPGRADER</span>
-    </div>
-
+    <div class="brand"><i class="dot"></i>NFT UPGRADER</div>
     <nav class="tabs">
       <button class="tab active" data-tab="upgrader">Апгрейдер</button>
-      <button class="tab" data-tab="profile">Профіль</button>
+      <button class="tab" data-tab="profile">Профиль</button>
     </nav>
-
     <div class="wallet">
       <div class="balance"><span id="balance">500</span> ⭐</div>
-      <button class="plus-btn" id="open-topup" title="Поповнити">+</button>
+      <button class="plus" id="open-topup">+</button>
     </div>
   </header>
 
-  <main id="tab-upgrader" class="tab-view active">
-    <section class="stage">
-      <!-- КІЛЬЦЕ ЯК НА СКРІНАХ, АЛЕ В НЕОН-СТИЛІ -->
-      <div class="ring-wrap">
-        <div class="ring-label top">100%</div>
-        <div class="ring-label left">50%</div>
-        <div class="ring-label right">50%</div>
-        <div class="ring-label bottom">0%</div>
+  <main id="tab-upgrader" class="view active">
+    <section class="arena">
+      <div class="ring-box">
+        <div class="lbl top">100%</div>
+        <div class="lbl left">50%</div>
+        <div class="lbl right">50%</div>
+        <div class="lbl bottom">0%</div>
 
-        <svg class="ring-svg" viewBox="0 0 260 260" id="ring-svg">
+        <svg class="ring" viewBox="0 0 300 300">
           <defs>
-            <linearGradient id="chanceGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+            <linearGradient id="winArc" x1="0%" y1="0%" x2="100%" y2="100%">
               <stop offset="0%" stop-color="#00f5d4" />
-              <stop offset="50%" stop-color="#00bbf9" />
-              <stop offset="100%" stop-color="#9b5de5" />
+              <stop offset="100%" stop-color="#10b981" />
             </linearGradient>
           </defs>
-          <circle class="ring-track" cx="130" cy="130" r="106" />
-          <circle class="ring-ticks" cx="130" cy="130" r="118" />
-          <circle class="ring-progress" id="ring-progress" cx="130" cy="130" r="106" />
-          <g id="pointer-group" transform="rotate(0 130 130)">
-            <polygon class="ring-pointer" points="130,6 122,24 138,24" />
+          <circle class="track" cx="150" cy="150" r="122" />
+          <circle class="ticks" cx="150" cy="150" r="136" />
+          <circle class="win-arc" id="win-arc" cx="150" cy="150" r="122" />
+          <g id="arrow-spinner" transform="rotate(0 150 150)">
+            <line class="arrow-trail" x1="150" y1="28" x2="150" y2="62" />
+            <polygon class="arrow-head" points="150,6 138,34 150,28 162,34" />
           </g>
         </svg>
 
         <div class="ring-center">
-          <div class="chance-num" id="chance-text">0.00%</div>
-          <div class="chance-badge" id="chance-badge">ОБЕРИ ЦІЛЬ</div>
+          <div class="chance" id="chance">0.00%</div>
+          <div class="tag" id="chance-tag">ВЫБЕРИ ЦЕЛЬ</div>
         </div>
       </div>
 
-      <!-- ДВА СЛОТИ: ЗЛІВА ТТВІЙ, СПРАВА ЦІЛЬ -->
-      <div class="slots-row">
-        <div class="slot-card" id="slot-my">
-          <div class="corner tl"></div><div class="corner tr"></div>
-          <div class="corner bl"></div><div class="corner br"></div>
-          <div class="slot-tag">ТВІЙ ІНВЕНТАР</div>
-          <div class="slot-body" id="slot-my-body">
-            <div class="slot-plus">+</div>
-            <div class="slot-hint">Вибери зліва</div>
+      <div class="slots">
+        <div class="slot" id="slot-my">
+          <span class="corner tl"></span><span class="corner tr"></span>
+          <span class="corner bl"></span><span class="corner br"></span>
+          <div class="slot-title">ВАШ ИНВЕНТАРЬ</div>
+          <div class="slot-content" id="slot-my-body">
+            <div class="plus-ico">+</div>
+            <small>Выбери слева</small>
           </div>
-          <div class="glow-pedestal"></div>
+          <div class="pedestal"></div>
         </div>
 
-        <div class="arrow-mid">›</div>
+        <div class="mid-arrow">›</div>
 
-        <div class="slot-card target" id="slot-target">
-          <div class="corner tl"></div><div class="corner tr"></div>
-          <div class="corner bl"></div><div class="corner br"></div>
-          <div class="slot-tag">ЦІЛЬ</div>
-          <div class="slot-body" id="slot-target-body">
-            <div class="slot-plus">+</div>
-            <div class="slot-hint">Вибери справа</div>
+        <div class="slot target" id="slot-target">
+          <span class="corner tl"></span><span class="corner tr"></span>
+          <span class="corner bl"></span><span class="corner br"></span>
+          <div class="slot-title">ЦЕЛЬ</div>
+          <div class="slot-content" id="slot-target-body">
+            <div class="plus-ico">+</div>
+            <small>Выбери справа</small>
           </div>
-          <div class="glow-pedestal purple"></div>
+          <div class="pedestal purple"></div>
         </div>
       </div>
 
-      <!-- МНОЖНИКИ -->
-      <div class="mult-bar">
-        <button class="mult-btn" data-mult="2"><span>X2</span><small id="m-2">~50%</small></button>
-        <button class="mult-btn" data-mult="4"><span>X4</span><small id="m-4">~25%</small></button>
-        <button class="mult-btn" data-mult="8"><span>X8</span><small id="m-8">~12.5%</small></button>
-        <button class="mult-btn" data-mult="10"><span>X10</span><small id="m-10">~9%</small></button>
+      <div class="mults">
+        <button class="mult" data-mult="2"><b>X2</b><span id="m2">~50%</span></button>
+        <button class="mult" data-mult="4"><b>X4</b><span id="m4">~25%</span></button>
+        <button class="mult" data-mult="8"><b>X8</b><span id="m8">~12.5%</span></button>
+        <button class="mult" data-mult="10"><b>X10</b><span id="m10">~9%</span></button>
       </div>
 
-      <!-- КНОПКА ДІЇ -->
-      <div class="cta-row">
-        <button class="btn-upgrade" id="btn-upgrade" disabled>ПОКРАЩИТИ</button>
-        <button class="btn-instant" id="btn-instant" title="Швидкий режим">⚡</button>
+      <div class="cta">
+        <button class="btn-go" id="btn-go" disabled>УЛУЧШИТЬ</button>
+        <button class="btn-fast" id="btn-fast" title="Быстро">⚡</button>
       </div>
-      <div class="status-line" id="status-line"></div>
+      <div class="status" id="status"></div>
     </section>
 
-    <!-- НИЖНІ СПИСКИ: ЗЛІВА ІНВЕНТАР, СПРАВА ЦІЛІ -->
     <section class="lists">
-      <div class="box">
-        <div class="box-head">
-          <h3>Твій інвентарь</h3>
+      <div class="panel">
+        <div class="panel-head">
+          <h3>Ваш инвентарь</h3>
           <div class="filters">
-            <input id="my-q" type="text" placeholder="Назва..." />
-            <input id="my-min" type="number" placeholder="Від ⭐" />
+            <input id="my-q" placeholder="Поиск..." />
+            <input id="my-min" type="number" placeholder="От ⭐" />
             <input id="my-max" type="number" placeholder="До ⭐" />
           </div>
         </div>
         <div class="grid" id="my-grid"></div>
       </div>
 
-      <div class="box">
-        <div class="box-head">
-          <h3>Цілі для апгрейду</h3>
+      <div class="panel">
+        <div class="panel-head">
+          <h3>Цели апгрейда</h3>
           <div class="filters">
-            <input id="target-q" type="text" placeholder="Назва..." />
-            <input id="target-min" type="number" placeholder="Від ⭐" />
-            <input id="target-max" type="number" placeholder="До ⭐" />
+            <input id="t-q" placeholder="Поиск..." />
+            <input id="t-min" type="number" placeholder="От ⭐" />
+            <input id="t-max" type="number" placeholder="До ⭐" />
           </div>
         </div>
-        <div class="grid" id="target-grid"></div>
+        <div class="grid" id="t-grid"></div>
       </div>
     </section>
   </main>
 
-  <main id="tab-profile" class="tab-view">
-    <div class="profile-card">
+  <main id="tab-profile" class="view">
+    <div class="profile-box">
       <div>
-        <h2>Профіль</h2>
-        <p class="sub">TG ID: <b>5125109958</b> · Спроб: <b id="st-total">0</b> · Перемог: <b id="st-wins">0</b></p>
+        <h2>Профиль</h2>
+        <p class="muted">ID: <b>5125109958</b> · Спиннов: <b id="st-total">0</b> · Побед: <b id="st-wins">0</b></p>
       </div>
-      <div class="profile-btns">
-        <button class="btn-main" id="profile-topup">Поповнити</button>
-        <button class="btn-sec" id="reset-state">Скинути</button>
+      <div class="btns">
+        <button class="btn-main" id="prof-topup">Пополнить</button>
+        <button class="btn-sec" id="reset">Сброс</button>
       </div>
     </div>
-    <h3 class="sec-title">Інвентарь (клік = продати в ⭐)</h3>
-    <div class="grid" id="profile-grid"></div>
+    <h3 class="sec">Инвентарь (клик = продать)</h3>
+    <div class="grid" id="prof-grid"></div>
   </main>
 
-  <!-- МОДАЛКА ПОПОВНЕННЯ -->
-  <div class="modal" id="topup-modal">
-    <div class="modal-box">
-      <button class="modal-x" id="close-topup">×</button>
-      <h3>Поповнення балансу</h3>
-
+  <div class="modal" id="modal">
+    <div class="modal-card">
+      <button class="x" id="close-modal">×</button>
+      <h3>Пополнение</h3>
       <div class="methods">
-        <button class="method active" data-method="stars">⭐ Зірки TG</button>
-        <button class="method" data-method="card">💳 Карта (QR)</button>
+        <button class="method active" data-m="stars">⭐ Звёзды TG</button>
+        <button class="method" data-m="card">💳 Карта (QR)</button>
       </div>
-
-      <label class="lbl">Сума (⭐)</label>
-      <input type="number" id="topup-amount" value="300" min="10" class="inp" />
-
-      <div id="box-stars">
-        <a class="btn-tg" href="https://t.me/UpgraderGiftBot" target="_blank">Відкрити бота для оплати зірками</a>
+      <label class="lbl">Сумма (⭐)</label>
+      <input class="inp" type="number" id="amount" value="300" min="10" />
+      <div id="m-stars">
+        <a class="btn-tg" href="https://t.me/UpgraderGiftBot" target="_blank">Открыть бота</a>
       </div>
-
-      <div id="box-card" style="display:none;">
-        <button class="btn-main" id="gen-qr">Згенерувати QR і промокод</button>
-        <div id="qr-panel" style="display:none;">
-          <div class="qr-box"><span>QR</span></div>
-          <div class="promo" id="promo-text">PAY-0000</div>
-          <div class="wait" id="wait-text">Натисни «Оплатив» — запит піде в бота</div>
-          <button class="btn-main" id="send-bot">Оплатив (відправити в бота)</button>
+      <div id="m-card" style="display:none;">
+        <button class="btn-main" id="gen-qr">Создать QR и промокод</button>
+        <div id="qr-wrap" style="display:none;">
+          <div class="qr"><span>QR</span></div>
+          <div class="promo" id="promo">PAY-0000</div>
+          <div class="wait" id="wait">Отправь заявку в бота</div>
+          <button class="btn-main" id="send-bot">Оплатил</button>
         </div>
       </div>
     </div>
