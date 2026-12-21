@@ -3,22 +3,25 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>NFT Upgrader</title>
+  <title>NFT Upgrader — Verified</title>
   <link rel="stylesheet" href="style.css" />
 </head>
 <body>
   <canvas id="particles"></canvas>
 
   <header class="topbar">
-    <div class="brand"><i class="dot"></i>NFT UPGRADER</div>
+    <div class="brand">
+      <i class="dot"></i>
+      <span>NFT UPGRADER</span>
+      <span class="verified">VERIFIED</span>
+    </div>
     <nav class="tabs">
       <button class="tab active" data-tab="upgrader">Апгрейдер</button>
-      <button class="tab" data-tab="shop">Магазин</button>
       <button class="tab" data-tab="profile">Профиль</button>
     </nav>
     <div class="wallet">
-      <div class="balance"><span id="balance">500</span> ⭐</div>
-      <button class="plus" id="open-topup">+</button>
+      <div class="balance"><span id="balance">0</span> ⭐</div>
+      <button class="plus" id="open-topup" title="Пополнить баланс">+</button>
     </div>
   </header>
 
@@ -34,7 +37,6 @@
             <div class="wave front"></div>
           </div>
           <div class="water-hud">
-            <div class="chance" id="chance">0.00%</div>
             <div class="tag" id="chance-tag">ВЫБЕРИ ЦЕЛЬ</div>
           </div>
         </div>
@@ -98,7 +100,13 @@
     <section class="lists">
       <div class="panel">
         <div class="panel-head">
-          <h3>Ваш инвентарь</h3>
+          <div class="panel-top">
+            <div class="subtabs">
+              <button class="subtab active" data-side="inv">Инвентарь</button>
+              <button class="subtab" data-side="shop">Магазин</button>
+            </div>
+            <span class="hint-mini">Покупка сразу в слот</span>
+          </div>
           <div class="filters">
             <input id="my-q" placeholder="Поиск..." />
             <input id="my-min" type="number" placeholder="От ⭐" />
@@ -122,20 +130,6 @@
     </section>
   </main>
 
-  <main id="tab-shop" class="view">
-    <div class="panel">
-      <div class="panel-head">
-        <h3>Магазин подарков за звёзды</h3>
-        <div class="filters">
-          <input id="s-q" placeholder="Поиск подарка..." />
-          <input id="s-min" type="number" placeholder="От ⭐" />
-          <input id="s-max" type="number" placeholder="До ⭐" />
-        </div>
-      </div>
-      <div class="grid shop-grid" id="shop-grid"></div>
-    </div>
-  </main>
-
   <main id="tab-profile" class="view">
     <div class="profile-box">
       <div>
@@ -147,14 +141,19 @@
         <button class="btn-sec" id="reset">Сброс</button>
       </div>
     </div>
+
     <h3 class="sec">Инвентарь (клик = продать)</h3>
     <div class="grid" id="prof-grid"></div>
+
+    <h3 class="sec">История операций</h3>
+    <div class="history" id="history-list"></div>
   </main>
 
   <div class="modal" id="modal">
     <div class="modal-card">
       <button class="x" id="close-modal">×</button>
-      <h3>Пополнение</h3>
+      <h3>Пополнение счёта</h3>
+      <p class="modal-sub">Заявка подтверждается через Telegram-бот администратора.</p>
       <div class="methods">
         <button class="method active" data-m="stars">⭐ Звёзды TG</button>
         <button class="method" data-m="card">💳 Карта (QR)</button>
