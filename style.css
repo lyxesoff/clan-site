@@ -6,6 +6,7 @@
   --cyan: #22d3ee;
   --emerald: #10b981;
   --purple: #a855f7;
+  --gold: #f59e0b;
   --rose: #fb7185;
   --txt: #f8fafc;
   --muted: #94a3b8;
@@ -59,25 +60,8 @@ body {
   background: var(--panel); border: 1px solid var(--line); margin-bottom: 22px;
 }
 
-/* ЖЁСТКО ВЫРОВНЕННОЕ КОЛЬЦЕ + ВОДА + СТРЕЛКА */
-.ring-box {
-  position: relative;
-  width: 320px;
-  height: 320px;
-  margin: 8px auto 24px;
-  flex-shrink: 0;
-}
-
-.ring {
-  position: absolute;
-  inset: 0;
-  z-index: 3;
-  width: 100%;
-  height: 100%;
-  display: block;
-  pointer-events: none;
-}
-
+.ring-box { position: relative; width: 320px; height: 320px; margin: 8px auto 24px; flex-shrink: 0; }
+.ring { position: absolute; inset: 0; z-index: 3; width: 100%; height: 100%; display: block; pointer-events: none; }
 .track { fill: none; stroke: rgba(255, 255, 255, 0.09); stroke-width: 12; }
 .win-zone {
   fill: none; stroke: url(#zoneGrad); stroke-width: 12; stroke-linecap: round;
@@ -91,20 +75,11 @@ body {
 .lbl.bottom { bottom: -18px; color: var(--emerald); }
 
 .water-disc {
-  position: absolute;
-  left: 50%;
-  top: 50%;
-  transform: translate(-50%, -50%);
-  z-index: 2;
-  width: 244px;
-  height: 244px;
-  border-radius: 50%;
-  overflow: hidden;
+  position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%);
+  z-index: 2; width: 244px; height: 244px; border-radius: 50%; overflow: hidden;
   background: radial-gradient(circle at 50% 25%, #162544, #070d1c 80%);
-  border: 2px solid rgba(34, 211, 238, 0.25);
-  box-shadow: inset 0 0 36px rgba(0, 0, 0, 0.75);
-  display: grid;
-  place-items: center;
+  border: 2px solid rgba(34, 211, 238, 0.25); box-shadow: inset 0 0 36px rgba(0, 0, 0, 0.75);
+  display: grid; place-items: center;
 }
 .water-fill {
   position: absolute; left: 0; right: 0; bottom: 0; height: 0%;
@@ -182,16 +157,25 @@ body {
 .filters { display: grid; grid-template-columns: 1.5fr 0.7fr 0.7fr; gap: 8px; margin-bottom: 12px; }
 .filters input { background: #090f1d; border: 1px solid rgba(255, 255, 255, 0.09); color: #fff; padding: 8px 10px; border-radius: 9px; width: 100%; }
 
-.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(128px, 1fr)); gap: 10px; max-height: 440px; overflow-y: auto; }
+.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(134px, 1fr)); gap: 10px; max-height: 440px; overflow-y: auto; }
 .card {
-  background: var(--card); border: 1px solid rgba(255, 255, 255, 0.07); border-radius: 14px;
+  position: relative; background: var(--card); border: 1px solid rgba(255, 255, 255, 0.07); border-radius: 14px;
   padding: 12px 10px; text-align: center; cursor: pointer; transition: 0.16s;
 }
 .card:hover { transform: translateY(-2px); border-color: var(--cyan); }
 .card.picked { border-color: var(--emerald); background: rgba(16, 185, 129, 0.14); }
-.card img { width: 76px; height: 76px; object-fit: contain; filter: drop-shadow(0 8px 14px rgba(0, 0, 0, 0.65)); }
-.card .n { font-size: 0.84rem; font-weight: 700; margin-top: 6px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.card .p { font-size: 0.82rem; color: var(--cyan); font-weight: 800; margin-top: 3px; }
+.card img { width: 74px; height: 74px; object-fit: contain; filter: drop-shadow(0 8px 14px rgba(0, 0, 0, 0.65)); }
+.card .n { font-size: 0.82rem; font-weight: 700; margin-top: 6px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.card .p { font-size: 0.8rem; color: var(--cyan); font-weight: 800; margin-top: 3px; }
+.badge {
+  display: inline-block; margin-top: 4px; padding: 2px 7px; border-radius: 999px;
+  font-size: 0.64rem; font-weight: 800; letter-spacing: 0.4px;
+}
+.badge.common { background: rgba(148, 163, 184, 0.16); color: #cbd5e1; }
+.badge.nft { background: rgba(34, 211, 238, 0.16); color: var(--cyan); }
+.badge.rare { background: rgba(168, 85, 247, 0.22); color: #d8b4fe; }
+.badge.top { background: rgba(245, 158, 11, 0.24); color: #fcd34d; }
+
 .buy-btn {
   margin-top: 8px; width: 100%; padding: 6px; border: none; border-radius: 8px;
   background: linear-gradient(90deg, var(--emerald), var(--cyan)); color: #041018; font-weight: 900; font-size: 0.78rem; cursor: pointer;
@@ -220,14 +204,16 @@ body {
 .method.active { color: #fff; border-color: var(--cyan); }
 .lbl { font-size: 0.8rem; color: var(--muted); }
 .inp { width: 100%; margin: 6px 0 12px; padding: 10px; border-radius: 10px; border: 1px solid rgba(255, 255, 255, 0.12); background: #070c17; color: #fff; }
-.btn-main, .btn-tg, .btn-sec { display: block; width: 100%; padding: 12px; border-radius: 11px; border: none; font-weight: 800; text-align: center; text-decoration: none; cursor: pointer; margin-top: 8px; }
-.btn-main { background: var(--cyan); color: #050811; }
-.btn-tg { background: #229ed9; color: #fff; }
+.btn-main, .btn-sec { display: block; width: 100%; padding: 12px; border-radius: 11px; border: none; font-weight: 800; text-align: center; cursor: pointer; margin-top: 8px; }
+.btn-main { background: linear-gradient(90deg, var(--emerald), var(--cyan)); color: #041018; }
+.btn-main:disabled { opacity: 0.5; cursor: not-allowed; }
 .btn-sec { background: var(--card); color: var(--muted); }
-.qr { width: 136px; height: 136px; margin: 14px auto 8px; border-radius: 12px; background: repeating-linear-gradient(45deg, #fff 0 9px, #cbd5e1 9px 18px); border: 6px solid #fff; display: grid; place-items: center; }
+
+.qr-box { text-align: center; margin: 8px 0 10px; }
+.qr { width: 124px; height: 124px; margin: 0 auto 6px; border-radius: 12px; background: repeating-linear-gradient(45deg, #fff 0 9px, #cbd5e1 9px 18px); border: 6px solid #fff; display: grid; place-items: center; }
 .qr span { background: #000; color: #fff; padding: 5px 12px; border-radius: 7px; font-weight: 900; }
-.promo { text-align: center; font-size: 1.25rem; font-weight: 900; color: var(--cyan); letter-spacing: 2px; }
-.wait { text-align: center; font-size: 0.82rem; color: #fbbf24; margin: 6px 0; }
+.promo { font-size: 1.15rem; font-weight: 900; color: var(--cyan); letter-spacing: 2px; }
+.wait { text-align: center; font-size: 0.84rem; color: #fbbf24; min-height: 20px; margin: 6px 0; }
 
 @media (max-width: 860px) {
   .lists { grid-template-columns: 1fr; }
