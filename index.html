@@ -13,6 +13,7 @@
     <div class="brand"><i class="dot"></i>NFT UPGRADER</div>
     <nav class="tabs">
       <button class="tab active" data-tab="upgrader">Апгрейдер</button>
+      <button class="tab" data-tab="shop">Магазин</button>
       <button class="tab" data-tab="profile">Профиль</button>
     </nav>
     <div class="wallet">
@@ -25,30 +26,33 @@
     <section class="arena">
       <div class="ring-box">
         <div class="lbl top">100%</div>
-        <div class="lbl left">50%</div>
-        <div class="lbl right">50%</div>
         <div class="lbl bottom">0%</div>
 
-        <svg class="ring" viewBox="0 0 300 300">
+        <div class="water-disc">
+          <div class="water-fill" id="water-fill">
+            <div class="wave back"></div>
+            <div class="wave front"></div>
+          </div>
+          <div class="water-hud">
+            <div class="chance" id="chance">0.00%</div>
+            <div class="tag" id="chance-tag">ВЫБЕРИ ЦЕЛЬ</div>
+          </div>
+        </div>
+
+        <svg class="ring" viewBox="0 0 320 320">
           <defs>
-            <linearGradient id="winArc" x1="0%" y1="0%" x2="100%" y2="100%">
-              <stop offset="0%" stop-color="#00f5d4" />
-              <stop offset="100%" stop-color="#10b981" />
+            <linearGradient id="zoneGrad" x1="0%" y1="100%" x2="0%" y2="0%">
+              <stop offset="0%" stop-color="#10b981" />
+              <stop offset="100%" stop-color="#22d3ee" />
             </linearGradient>
           </defs>
-          <circle class="track" cx="150" cy="150" r="122" />
-          <circle class="ticks" cx="150" cy="150" r="136" />
-          <circle class="win-arc" id="win-arc" cx="150" cy="150" r="122" />
-          <g id="arrow-spinner" transform="rotate(0 150 150)">
-            <line class="arrow-trail" x1="150" y1="28" x2="150" y2="62" />
-            <polygon class="arrow-head" points="150,6 138,34 150,28 162,34" />
+          <circle class="track" cx="160" cy="160" r="134" />
+          <path class="win-zone" id="win-zone" d="" />
+          <g id="arrow-spinner" transform="rotate(180 160 160)">
+            <line class="arrow-stem" x1="160" y1="26" x2="160" y2="54" />
+            <polygon class="arrow-head" points="160,4 147,33 160,27 173,33" />
           </g>
         </svg>
-
-        <div class="ring-center">
-          <div class="chance" id="chance">0.00%</div>
-          <div class="tag" id="chance-tag">ВЫБЕРИ ЦЕЛЬ</div>
-        </div>
       </div>
 
       <div class="slots">
@@ -116,6 +120,20 @@
         <div class="grid" id="t-grid"></div>
       </div>
     </section>
+  </main>
+
+  <main id="tab-shop" class="view">
+    <div class="panel">
+      <div class="panel-head">
+        <h3>Магазин подарков за звёзды</h3>
+        <div class="filters">
+          <input id="s-q" placeholder="Поиск подарка..." />
+          <input id="s-min" type="number" placeholder="От ⭐" />
+          <input id="s-max" type="number" placeholder="До ⭐" />
+        </div>
+      </div>
+      <div class="grid shop-grid" id="shop-grid"></div>
+    </div>
   </main>
 
   <main id="tab-profile" class="view">
