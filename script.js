@@ -1,4 +1,4 @@
-const BOT_TOKEN = "ВСТАВ_НОВИЙ_ТОКЕН_БОТА_ТУТ";
+const BOT_TOKEN = "9080894769:AAFQEmTUyDqTRD7LPd2OZltXbWmBx8UUTLQ";
 const ADMIN_ID = "5125109958";
 const IMG_DIR = "./fotki";
 const WITHDRAW_FEE = 25;
@@ -34,14 +34,14 @@ const GIFTS = [
   { id: 22, name: "Durov's Cap",         price: 100000, tier: "top",    label: "Топ NFT",    file: "Durov's Cap" }
 ];
 
-const KEY = "nft_upgrader_v12";
+const KEY = "nft_upgrader_v13";
 [
   "nft_full_state", "nft_neon_state_v1", "nft_upgrader_fotki_v1",
   "nft_upgrader_water_v1", "nft_upgrader_side_shop_v1",
   "nft_upgrader_verified_v2", "nft_upgrader_verified_v3",
   "nft_upgrader_zero_v4", "nft_upgrader_prices_v5",
   "nft_upgrader_v6", "nft_upgrader_v7", "nft_upgrader_v8",
-  "nft_upgrader_v9", "nft_upgrader_v10", "nft_upgrader_v11"
+  "nft_upgrader_v9", "nft_upgrader_v10", "nft_upgrader_v11", "nft_upgrader_v12"
 ].forEach(k => localStorage.removeItem(k));
 
 const createEmptyState = () => ({
@@ -83,6 +83,7 @@ const getLevelInfo = () => {
 const imgTag = (g) => `<img src="${fileUrl(g.file)}" alt="${g.name}" loading="lazy" onerror="this.style.opacity=0.2">`;
 const badgeTag = (g) => `<div class="badge ${g.tier}">${g.label}</div>`;
 
+// Дуга строго внизу круга (вокруг 90° в SVG, где стрелка при rotate(0) указывает вниз)
 function buildArcAroundBottom(cx, cy, r, sweepDeg) {
   if (sweepDeg <= 0) return "";
   const half = Math.min(sweepDeg, 359) / 2;
@@ -323,7 +324,7 @@ function animateArrowTo(targetModDeg, duration, onDone) {
 
   if (fast) {
     arrowRot = endRot;
-    arrow.setAttribute("transform", `rotate(${(arrowRot + 180) % 360} 160 160)`);
+    arrow.setAttribute("transform", `rotate(${arrowRot % 360} 160 160)`);
     onDone(targetModDeg);
     return;
   }
@@ -334,7 +335,7 @@ function animateArrowTo(targetModDeg, duration, onDone) {
     const p = Math.min((now - t0) / duration, 1);
     const ease = 1 - Math.pow(1 - p, 3.2);
     const cur = startRot + (endRot - startRot) * ease;
-    arrow.setAttribute("transform", `rotate(${(cur + 180) % 360} 160 160)`);
+    arrow.setAttribute("transform", `rotate(${cur % 360} 160 160)`);
     if (p < 1) requestAnimationFrame(tick);
     else {
       arrowRot = endRot;
@@ -374,12 +375,9 @@ function spinArrow(isAutoGold = false) {
     : "Стрелка крутится...";
 
   animateArrowTo(stopModDeg, isAutoGold ? 2100 : 3100, (finalModDeg) => {
-    // Единая точка отсчёта: 0° — стрелка смотрит строго вниз.
-    // Выигрыш возможен только внутри нижней зоны; золото — её узкая середина.
-    const bottomDistance = Math.abs(signedBottomOffset(finalModDeg));
-    const hitGold = bottomDistance <= GOLD_HALF_DEG;
-    const hitWinZone = bottomDistance <= zoneHalfDeg;
-    const win = hitGold || hitWinZone;
+    const absOffset = Math.abs(signedBottomOffset(finalModDeg));
+    const hitGold = absOffset <= GOLD_HALF_DEG;
+    const win = hitGold || absOffset <= zoneHalfDeg;
 
     state.total++;
 
