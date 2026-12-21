@@ -3,6 +3,8 @@ const ADMIN_ID = "5125109958";
 const IMG_DIR = "./fotki";
 const WITHDRAW_FEE = 25;
 const WITHDRAW_MS = 24 * 60 * 60 * 1000;
+const GOLD_EVERY = 10;
+const GOLD_HALF_DEG = 7;
 
 const fileUrl = (name) => `${IMG_DIR}/${encodeURIComponent(name)}.webp`;
 
@@ -31,15 +33,19 @@ const GIFTS = [
   { id: 22, name: "Durov's Cap",         price: 100000, tier: "top",    label: "Топ NFT",    file: "Durov's Cap" }
 ];
 
-const KEY = "nft_upgrader_v8";
+const KEY = "nft_upgrader_v10";
 [
   "nft_full_state", "nft_neon_state_v1", "nft_upgrader_fotki_v1",
   "nft_upgrader_water_v1", "nft_upgrader_side_shop_v1",
   "nft_upgrader_verified_v2", "nft_upgrader_verified_v3",
-  "nft_upgrader_zero_v4", "nft_upgrader_prices_v5", "nft_upgrader_v6", "nft_upgrader_v7"
+  "nft_upgrader_zero_v4", "nft_upgrader_prices_v5",
+  "nft_upgrader_v6", "nft_upgrader_v7", "nft_upgrader_v8", "nft_upgrader_v9"
 ].forEach(k => localStorage.removeItem(k));
 
-const createEmptyState = () => ({ balance: 0, total: 0, wins: 0, xp: 0, inventory: [] });
+const createEmptyState = () => ({
+  balance: 0, total: 0, wins: 0, xp: 0,
+  spinStreak: 0, defuseKits: 0, inventory: []
+});
 
 let state = (() => {
   try {
@@ -50,6 +56,8 @@ let state = (() => {
       total: +raw.total || 0,
       wins: +raw.wins || 0,
       xp: Math.max(0, +raw.xp || 0),
+      spinStreak: Math.max(0, +raw.spinStreak || 0),
+      defuseKits: Math.max(0, +raw.defuseKits || 0),
       inventory: Array.isArray(raw.inventory) ? raw.inventory : []
     };
   } catch {
@@ -59,6 +67,7 @@ let state = (() => {
 
 let leftMode = "inv", payMethod = "stars", pendingWithdrawUid = null;
 let myUid = null, targetId = null, activeMult = null, fast = false, spinning = false;
+let goldChainActive = false, goldChainItem = null, goldChainChance = 50;
 let arrowDeg = 180, promo = "", pollId = null, lastUpdate = 0;
 
 const save = () => localStorage.setItem(KEY, JSON.stringify(state));
@@ -72,10 +81,9 @@ const getLevelInfo = () => {
 const imgTag = (g) => `<img src="${fileUrl(g.file)}" alt="${g.name}" loading="lazy" onerror="this.style.opacity=0.2">`;
 const badgeTag = (g) => `<div class="badge ${g.tier}">${g.label}</div>`;
 
-function buildBottomZoneArc(cx, cy, r, pct) {
-  if (pct <= 0) return "";
-  const sweep = Math.min(pct, 100) * 3.6;
-  const half = sweep / 2;
+function buildArcAroundBottom(cx, cy, r, sweepDeg) {
+  if (sweepDeg <= 0) return "";
+  const half = Math.min(sweepDeg, 359) / 2;
   const startDeg = 90 + half;
   const endDeg = 90 - half;
   const rad = (d) => (d * Math.PI) / 180;
@@ -83,31 +91,43 @@ function buildBottomZoneArc(cx, cy, r, pct) {
   const y1 = cy + r * Math.sin(rad(startDeg));
   const x2 = cx + r * Math.cos(rad(endDeg));
   const y2 = cy + r * Math.sin(rad(endDeg));
-  const largeArc = sweep > 180 ? 1 : 0;
+  const largeArc = half * 2 > 180 ? 1 : 0;
   return `M ${x1} ${y1} A ${r} ${r} 0 ${largeArc} 0 ${x2} ${y2}`;
 }
 
 function calcChance() {
+  if (goldChainActive) return goldChainChance;
   const my = state.inventory.find(x => x.uid === myUid && !x.withdrawUntil);
   const t = GIFTS.find(x => x.id === targetId);
   if (!my || !t || t.price <= my.price) return 0;
   return Math.min(Math.max((my.price / t.price) * 92, 1), 85);
 }
 
+function renderDefuseUI() {
+  const el = document.getElementById("defuse-count");
+  if (el) el.textContent = state.defuseKits;
+  const box = document.querySelector(".ring-box");
+  if (box) box.classList.toggle("gold-mode", goldChainActive);
+}
+
 function renderRing() {
   const ch = calcChance();
-  document.getElementById("win-zone").setAttribute("d", buildBottomZoneArc(160, 160, 134, ch));
+  document.getElementById("win-zone").setAttribute("d", buildArcAroundBottom(160, 160, 134, ch * 3.6));
+  document.getElementById("gold-zone").setAttribute("d", buildArcAroundBottom(160, 160, 134, GOLD_HALF_DEG * 2));
   const tag = document.getElementById("chance-tag");
-  tag.textContent = !ch ? "ВЫБЕРИ ЦЕЛЬ" : ch >= 50 ? "ВЫСОКАЯ ЗОНА" : ch >= 20 ? "СРЕДНЯЯ ЗОНА" : "НИЗКАЯ ЗОНА";
+  tag.textContent = goldChainActive
+    ? "GOLD AUTO X2 (50%)"
+    : !ch ? "ВЫБЕРИ ЦЕЛЬ" : ch >= 50 ? "ВЫСОКАЯ ЗОНА" : ch >= 20 ? "СРЕДНЯЯ ЗОНА" : "НИЗКАЯ ЗОНА";
   const my = state.inventory.find(x => x.uid === myUid && !x.withdrawUntil);
   [2, 4, 8, 10].forEach(m => {
     document.getElementById(`m${m}`).textContent = my ? Math.min(Math.max(92 / m, 1), 85).toFixed(1) + "%" : `~${(100 / m).toFixed(1)}%`;
   });
   document.getElementById("btn-go").disabled = !(ch > 0 && !spinning);
+  renderDefuseUI();
 }
 
 function renderSlots() {
-  const my = state.inventory.find(x => x.uid === myUid && !x.withdrawUntil);
+  const my = goldChainActive ? goldChainItem : state.inventory.find(x => x.uid === myUid && !x.withdrawUntil);
   const t = GIFTS.find(x => x.id === targetId);
   document.getElementById("slot-my-body").innerHTML = my
     ? `${imgTag(my)}<div class="slot-name">${my.name}</div><div class="slot-price">${my.price} ⭐</div>${badgeTag(my)}`
@@ -160,6 +180,7 @@ function renderGrids() {
   document.getElementById("st-xp").textContent = lvl.cur;
   document.getElementById("st-xp-need").textContent = lvl.step;
   document.getElementById("xp-fill").style.width = `${lvl.pct}%`;
+  renderDefuseUI();
 
   const availInv = state.inventory.filter(x => !x.withdrawUntil);
   const leftGrid = document.getElementById("my-grid");
@@ -201,14 +222,14 @@ function buyGift(id) {
 }
 
 function pickMy(uid) {
-  if (spinning) return;
+  if (spinning || goldChainActive) return;
   myUid = uid;
   if (activeMult) applyMult(activeMult);
   renderSlots(); renderGrids(); renderRing();
 }
 
 function pickTarget(id) {
-  if (spinning) return;
+  if (spinning || goldChainActive) return;
   targetId = id; activeMult = null;
   document.querySelectorAll(".mult").forEach(b => b.classList.remove("active"));
   renderSlots(); renderGrids(); renderRing();
@@ -224,6 +245,13 @@ function applyMult(mult) {
   if (!pool.length) return;
   targetId = pool.reduce((a, b) => Math.abs(b.price - goal) < Math.abs(a.price - goal) ? b : a).id;
   renderSlots(); renderGrids(); renderRing();
+}
+
+function pickNextX2Target(basePrice) {
+  const pool = GIFTS.filter(x => x.price > basePrice);
+  if (!pool.length) return GIFTS[GIFTS.length - 1];
+  const goal = basePrice * 2;
+  return pool.reduce((a, b) => Math.abs(b.price - goal) < Math.abs(a.price - goal) ? b : a);
 }
 
 function sellItem(uid) {
@@ -274,59 +302,139 @@ setInterval(() => {
   if (changed) { save(); renderProfileCards(); }
 }, 1000);
 
-function spinArrow() {
-  const ch = calcChance();
-  const target = GIFTS.find(x => x.id === targetId);
-  const my = state.inventory.find(x => x.uid === myUid && !x.withdrawUntil);
-  if (ch <= 0 || !target || !my || spinning) return;
-
-  spinning = true;
-  document.getElementById("btn-go").disabled = true;
-  document.getElementById("status").textContent = "Стрелка крутится...";
-
-  const zoneHalfDeg = (ch * 3.6) / 2;
-  const win = Math.random() * 100 <= ch;
-  const hitOffset = win
-    ? (Math.random() * 2 - 1) * Math.max(zoneHalfDeg - 2, 1)
-    : (Math.random() < 0.5 ? -1 : 1) * (zoneHalfDeg + 8 + Math.random() * (180 - zoneHalfDeg - 12));
-  const stopDeg = (180 + hitOffset + 360) % 360;
+function animateArrowTo(stopDeg, duration, onDone) {
   const arrow = document.getElementById("arrow-spinner");
-
-  const done = () => {
-    state.total++;
-    state.inventory = state.inventory.filter(x => x.uid !== myUid);
-    if (win) {
-      state.wins++;
-      addXP(80);
-      state.inventory.push({ uid: Date.now() + Math.random(), ...target });
-      document.getElementById("status").innerHTML = `<span style="color:var(--emerald)">УСПЕХ! Выпал ${target.name}</span>`;
-    } else {
-      addXP(20);
-      document.getElementById("status").innerHTML = `<span style="color:var(--rose)">НЕУДАЧА! Предмет сгорел</span>`;
-    }
-    myUid = null; spinning = false;
-    save(); renderSlots(); renderGrids(); renderRing();
-  };
-
   if (fast) {
     arrowDeg = stopDeg % 360;
     arrow.setAttribute("transform", `rotate(${arrowDeg} 160 160)`);
-    done(); return;
+    onDone();
+    return;
   }
-
   const start = arrowDeg % 360;
   const end = arrowDeg + 1800 + ((stopDeg - start + 360) % 360);
-  const t0 = performance.now(), dur = 3100;
-
+  const t0 = performance.now();
   const tick = (now) => {
-    const p = Math.min((now - t0) / dur, 1);
+    const p = Math.min((now - t0) / duration, 1);
     const ease = 1 - Math.pow(1 - p, 3.2);
     const cur = start + (end - start) * ease;
     arrow.setAttribute("transform", `rotate(${cur % 360} 160 160)`);
     if (p < 1) requestAnimationFrame(tick);
-    else { arrowDeg = end % 360; done(); }
+    else { arrowDeg = end % 360; onDone(); }
   };
   requestAnimationFrame(tick);
+}
+
+function spinArrow(isAutoGold = false) {
+  const ch = calcChance();
+  const target = GIFTS.find(x => x.id === targetId);
+  const my = goldChainActive ? goldChainItem : state.inventory.find(x => x.uid === myUid && !x.withdrawUntil);
+  if (ch <= 0 || !target || !my || spinning) return;
+
+  spinning = true;
+  document.getElementById("btn-go").disabled = true;
+
+  state.spinStreak = (state.spinStreak || 0) + 1;
+  const forceGold = !isAutoGold && (state.spinStreak % GOLD_EVERY === 0);
+
+  let hitGold = false;
+  let win = false;
+  let stopDeg = 180;
+
+  if (forceGold) {
+    hitGold = true;
+    win = true;
+    const jitter = (Math.random() * 2 - 1) * Math.max(GOLD_HALF_DEG - 1.5, 1);
+    stopDeg = (180 + jitter + 360) % 360;
+  } else {
+    const zoneHalfDeg = (ch * 3.6) / 2;
+    const r = Math.random() * 100;
+    if (goldChainActive && r < 14) {
+      hitGold = true;
+      win = true;
+      const jitter = (Math.random() * 2 - 1) * Math.max(GOLD_HALF_DEG - 1.5, 1);
+      stopDeg = (180 + jitter + 360) % 360;
+    } else {
+      win = r <= ch;
+      const hitOffset = win
+        ? (Math.random() * 2 - 1) * Math.max(zoneHalfDeg - 2, 1)
+        : (Math.random() < 0.5 ? -1 : 1) * (zoneHalfDeg + 8 + Math.random() * (180 - zoneHalfDeg - 12));
+      stopDeg = (180 + hitOffset + 360) % 360;
+    }
+  }
+
+  document.getElementById("status").textContent = goldChainActive
+    ? "GOLD X2: авто-прокрут..."
+    : "Стрелка крутится...";
+
+  animateArrowTo(stopDeg, isAutoGold ? 2100 : 3100, () => {
+    state.total++;
+
+    if (hitGold) {
+      state.defuseKits += 1;
+      state.wins++;
+      addXP(120);
+      goldChainActive = true;
+      goldChainChance = 50;
+      goldChainItem = { ...(goldChainItem || my), price: Math.max((goldChainItem || my).price, target.price) };
+      const nextTarget = pickNextX2Target(goldChainItem.price);
+      targetId = nextTarget.id;
+      document.querySelectorAll(".mult").forEach(b => b.classList.toggle("active", +b.dataset.mult === 2));
+      document.getElementById("status").innerHTML = `<span style="color:#fde047">ЗОЛОТО! +1 Дефуз-кит · Авто X2 (50%)</span>`;
+      spinning = false;
+      save(); renderSlots(); renderGrids(); renderRing();
+      setTimeout(() => { if (!spinning && goldChainActive) spinArrow(true); }, 650);
+      return;
+    }
+
+    if (win) {
+      state.wins++;
+      addXP(80);
+      const wonItem = { uid: Date.now() + Math.random(), ...target };
+      if (!goldChainActive) {
+        state.inventory = state.inventory.filter(x => x.uid !== myUid);
+        state.inventory.push(wonItem);
+      }
+
+      if (goldChainActive) {
+        goldChainItem = wonItem;
+        const nextTarget = pickNextX2Target(wonItem.price);
+        targetId = nextTarget.id;
+        document.getElementById("status").innerHTML = `<span style="color:var(--emerald)">GOLD X2 WIN! Следующий X2...</span>`;
+        spinning = false;
+        save(); renderSlots(); renderGrids(); renderRing();
+        setTimeout(() => { if (!spinning && goldChainActive) spinArrow(true); }, 650);
+        return;
+      }
+
+      myUid = null;
+      document.getElementById("status").innerHTML = `<span style="color:var(--emerald)">УСПЕХ! Выпал ${target.name}</span>`;
+      spinning = false;
+      save(); renderSlots(); renderGrids(); renderRing();
+      return;
+    }
+
+    if (state.defuseKits > 0) {
+      state.defuseKits -= 1;
+      addXP(25);
+      document.getElementById("status").innerHTML = `<span style="color:#fde047">ДЕФУЗ-КИТ! Прогресс сохранён, крутим ещё раз</span>`;
+      spinning = false;
+      save(); renderSlots(); renderGrids(); renderRing();
+      setTimeout(() => { if (!spinning) spinArrow(goldChainActive); }, 650);
+      return;
+    }
+
+    addXP(20);
+    if (!goldChainActive) {
+      state.inventory = state.inventory.filter(x => x.uid !== myUid);
+    }
+    goldChainActive = false;
+    goldChainItem = null;
+    myUid = null;
+    document.querySelectorAll(".mult").forEach(b => b.classList.remove("active"));
+    document.getElementById("status").innerHTML = `<span style="color:var(--rose)">НЕУДАЧА! Предмет сгорел</span>`;
+    spinning = false;
+    save(); renderSlots(); renderGrids(); renderRing();
+  });
 }
 
 document.querySelectorAll(".tab").forEach(b => b.onclick = () => {
@@ -345,7 +453,7 @@ document.querySelectorAll(".subtab").forEach(b => b.onclick = () => {
 });
 
 document.querySelectorAll(".mult").forEach(b => b.onclick = () => applyMult(+b.dataset.mult));
-document.getElementById("btn-go").onclick = spinArrow;
+document.getElementById("btn-go").onclick = () => spinArrow(false);
 document.getElementById("btn-fast").onclick = (e) => { fast = !fast; e.currentTarget.classList.toggle("on", fast); };
 ["my-q", "my-min", "my-max", "t-q", "t-min", "t-max"].forEach(id => document.getElementById(id).oninput = renderGrids);
 
@@ -446,6 +554,7 @@ document.getElementById("send-bot").onclick = async () => {
 document.getElementById("reset").onclick = () => {
   localStorage.removeItem(KEY);
   state = createEmptyState();
+  goldChainActive = false; goldChainItem = null;
   myUid = null; targetId = null; activeMult = null;
   save(); renderSlots(); renderGrids(); renderRing();
 };
