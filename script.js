@@ -1,4 +1,4 @@
-const BOT_TOKEN = "9080894769:AAFQEmTUyDqTRD7LPd2OZltXbWmBx8UUTLQ";
+const BOT_TOKEN = "ВСТАВ_НОВИЙ_ТОКЕН_БОТА_ТУТ";
 const ADMIN_ID = "5125109958";
 const IMG_DIR = "./fotki";
 const WITHDRAW_FEE = 25;
@@ -374,9 +374,12 @@ function spinArrow(isAutoGold = false) {
     : "Стрелка крутится...";
 
   animateArrowTo(stopModDeg, isAutoGold ? 2100 : 3100, (finalModDeg) => {
-    const absOffset = Math.abs(signedBottomOffset(finalModDeg));
-    const hitGold = absOffset <= GOLD_HALF_DEG;
-    const win = hitGold || absOffset <= zoneHalfDeg;
+    // Единая точка отсчёта: 0° — стрелка смотрит строго вниз.
+    // Выигрыш возможен только внутри нижней зоны; золото — её узкая середина.
+    const bottomDistance = Math.abs(signedBottomOffset(finalModDeg));
+    const hitGold = bottomDistance <= GOLD_HALF_DEG;
+    const hitWinZone = bottomDistance <= zoneHalfDeg;
+    const win = hitGold || hitWinZone;
 
     state.total++;
 
