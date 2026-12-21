@@ -1,160 +1,178 @@
 <!DOCTYPE html>
-<html lang="ru">
+<html lang="uk">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>NFT Gift Upgrader — Full</title>
-    <link rel="stylesheet" href="style.css">
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>NFT Upgrader — Neon</title>
+  <link rel="stylesheet" href="style.css" />
 </head>
 <body>
-    <!-- ВЕРХНЯЯ ПАНЕЛЬ -->
-    <header class="topbar">
-        <div class="brand">
-            <span class="brand-dot"></span>
-            <span>NFT UPGRADER</span>
-        </div>
+  <canvas id="bg-particles"></canvas>
 
-        <nav class="nav-tabs">
-            <button class="tab-btn active" onclick="switchTab('upgrader', this)">Апгрейдер</button>
-            <button class="tab-btn" onclick="switchTab('profile', this)">Профиль</button>
-        </nav>
-
-        <div class="balance-wrap">
-            <div class="balance-pill">
-                <span id="balance">500</span> ⭐
-            </div>
-            <button class="btn-plus" onclick="openTopupModal()" title="Пополнить баланс">+</button>
-        </div>
-    </header>
-
-    <!-- ВКЛАДКА: АПГРЕЙДЕР -->
-    <main id="upgrader" class="tab-content active">
-        <!-- АРЕНА -->
-        <section class="arena">
-            <!-- Твой предмет -->
-            <div class="arena-slot">
-                <div class="slot-title">ТВОЙ ПРЕДМЕТ</div>
-                <div id="my-slot-content" class="slot-body empty">Выбери предмет ниже</div>
-            </div>
-
-            <!-- КОЛЕСО -->
-            <div class="wheel-zone">
-                <div class="wheel-pointer">▼</div>
-                <div class="wheel-outer">
-                    <div class="wheel-ticks"></div>
-                    <div class="wheel" id="wheel">
-                        <div class="wheel-core">
-                            <div class="chance-val" id="chance-text">0.0%</div>
-                            <div class="chance-sub">ШАНС</div>
-                        </div>
-                    </div>
-                </div>
-
-                <!-- Быстрые кнопки -->
-                <div class="quick-mults">
-                    <button onclick="applyMultiplier(2)">x2</button>
-                    <button onclick="applyMultiplier(5)">x5</button>
-                    <button onclick="applyMultiplier(10)">x10</button>
-                    <button onclick="applyChance(30)">30%</button>
-                    <button onclick="applyChance(50)">50%</button>
-                    <button onclick="applyChance(75)">75%</button>
-                </div>
-
-                <button class="btn-upgrade" id="upgrade-btn" onclick="startUpgrade()" disabled>АПГРЕЙД</button>
-                <div id="status-msg" class="status-msg"></div>
-            </div>
-
-            <!-- Цель -->
-            <div class="arena-slot">
-                <div class="slot-title">ЦЕЛЬ АПГРЕЙДА</div>
-                <div id="target-slot-content" class="slot-body empty">Выбери цель ниже</div>
-            </div>
-        </section>
-
-        <!-- СЕТКИ ПРЕДМЕТОВ С ФИЛЬТРАМИ -->
-        <section class="lists-grid">
-            <!-- Инвентарь -->
-            <div class="panel">
-                <div class="panel-head">
-                    <h3>Твой инвентарь</h3>
-                    <div class="filters">
-                        <input type="text" id="inv-search" placeholder="Поиск NFT..." oninput="renderInventory()">
-                        <input type="number" id="inv-min" placeholder="От ⭐" oninput="renderInventory()">
-                        <input type="number" id="inv-max" placeholder="До ⭐" oninput="renderInventory()">
-                    </div>
-                </div>
-                <div class="items-grid" id="my-inventory-grid"></div>
-            </div>
-
-            <!-- Цели -->
-            <div class="panel">
-                <div class="panel-head">
-                    <h3>Выбери цель</h3>
-                    <div class="filters">
-                        <input type="text" id="target-search" placeholder="Поиск NFT..." oninput="renderTargets()">
-                        <input type="number" id="target-min" placeholder="От ⭐" oninput="renderTargets()">
-                        <input type="number" id="target-max" placeholder="До ⭐" oninput="renderTargets()">
-                    </div>
-                </div>
-                <div class="items-grid" id="target-items-grid"></div>
-            </div>
-        </section>
-    </main>
-
-    <!-- ВКЛАДКА: ПРОФИЛЬ -->
-    <main id="profile" class="tab-content">
-        <div class="profile-box">
-            <div>
-                <h2>Мой профиль</h2>
-                <p class="muted">Telegram ID: <b>5125109958</b></p>
-                <p class="muted">Всего круток: <b id="stat-total">0</b> | Побед: <b id="stat-wins">0</b></p>
-            </div>
-            <div class="profile-actions">
-                <button class="btn-action" onclick="openTopupModal()">Пополнить баланс</button>
-                <button class="btn-ghost" onclick="resetDemo()">Сбросить демо</button>
-            </div>
-        </div>
-        <h3 style="margin: 20px 0 12px;">Твои NFT (нажми на предмет, чтобы продать)</h3>
-        <div class="items-grid" id="profile-inventory-grid"></div>
-    </main>
-
-    <!-- МОДАЛКА ПОПОЛНЕНИЯ -->
-    <div id="topup-modal" class="modal">
-        <div class="modal-card">
-            <button class="modal-close" onclick="closeTopupModal()">&times;</button>
-            <h3>Пополнение баланса</h3>
-
-            <div class="pay-methods">
-                <button class="method-btn active" id="m-stars" onclick="selectPayMethod('stars')">⭐ Звёзды TG</button>
-                <button class="method-btn" id="m-card" onclick="selectPayMethod('card')">💳 Карта</button>
-            </div>
-
-            <label class="field-label">Сумма пополнения (⭐)</label>
-            <input type="number" id="topup-amount" value="500" min="10" class="modal-input">
-
-            <!-- Блок для Звёзд -->
-            <div id="pay-stars-block">
-                <p class="muted small">Перейди в Telegram-бота для оплаты звёздами.</p>
-                <a id="tg-bot-link" href="https://t.me/UpgraderGiftBot" target="_blank" class="btn-tg">Открыть бота для оплаты</a>
-            </div>
-
-            <!-- Блок для Карты (QR + Промокод + Бот) -->
-            <div id="pay-card-block" style="display:none;">
-                <button class="btn-action" id="btn-create-qr" onclick="createCardPayment()">Сформировать QR и промокод</button>
-
-                <div id="card-qr-area" style="display:none; text-align:center; margin-top:14px;">
-                    <div class="fake-qr" id="fake-qr">
-                        <div class="qr-inner">QR</div>
-                    </div>
-                    <p class="small muted" style="margin-top:8px;">Промокод заявки:</p>
-                    <div class="promo-code" id="promo-code">PAY-0000</div>
-                    <div id="pay-wait-status" class="wait-status">Нажми «Подтвердить» — заявка улетит тебе в бота</div>
-                    <button class="btn-action" id="btn-send-request" onclick="sendRequestToBot()">Я оплатил (Отправить в бота)</button>
-                </div>
-            </div>
-        </div>
+  <header class="topbar">
+    <div class="brand">
+      <span class="pulse"></span>
+      <span>NFT UPGRADER</span>
     </div>
 
-    <script src="script.js"></script>
+    <nav class="tabs">
+      <button class="tab active" data-tab="upgrader">Апгрейдер</button>
+      <button class="tab" data-tab="profile">Профіль</button>
+    </nav>
+
+    <div class="wallet">
+      <div class="balance"><span id="balance">500</span> ⭐</div>
+      <button class="plus-btn" id="open-topup" title="Поповнити">+</button>
+    </div>
+  </header>
+
+  <main id="tab-upgrader" class="tab-view active">
+    <section class="stage">
+      <!-- КІЛЬЦЕ ЯК НА СКРІНАХ, АЛЕ В НЕОН-СТИЛІ -->
+      <div class="ring-wrap">
+        <div class="ring-label top">100%</div>
+        <div class="ring-label left">50%</div>
+        <div class="ring-label right">50%</div>
+        <div class="ring-label bottom">0%</div>
+
+        <svg class="ring-svg" viewBox="0 0 260 260" id="ring-svg">
+          <defs>
+            <linearGradient id="chanceGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" stop-color="#00f5d4" />
+              <stop offset="50%" stop-color="#00bbf9" />
+              <stop offset="100%" stop-color="#9b5de5" />
+            </linearGradient>
+          </defs>
+          <circle class="ring-track" cx="130" cy="130" r="106" />
+          <circle class="ring-ticks" cx="130" cy="130" r="118" />
+          <circle class="ring-progress" id="ring-progress" cx="130" cy="130" r="106" />
+          <g id="pointer-group" transform="rotate(0 130 130)">
+            <polygon class="ring-pointer" points="130,6 122,24 138,24" />
+          </g>
+        </svg>
+
+        <div class="ring-center">
+          <div class="chance-num" id="chance-text">0.00%</div>
+          <div class="chance-badge" id="chance-badge">ОБЕРИ ЦІЛЬ</div>
+        </div>
+      </div>
+
+      <!-- ДВА СЛОТИ: ЗЛІВА ТТВІЙ, СПРАВА ЦІЛЬ -->
+      <div class="slots-row">
+        <div class="slot-card" id="slot-my">
+          <div class="corner tl"></div><div class="corner tr"></div>
+          <div class="corner bl"></div><div class="corner br"></div>
+          <div class="slot-tag">ТВІЙ ІНВЕНТАР</div>
+          <div class="slot-body" id="slot-my-body">
+            <div class="slot-plus">+</div>
+            <div class="slot-hint">Вибери зліва</div>
+          </div>
+          <div class="glow-pedestal"></div>
+        </div>
+
+        <div class="arrow-mid">›</div>
+
+        <div class="slot-card target" id="slot-target">
+          <div class="corner tl"></div><div class="corner tr"></div>
+          <div class="corner bl"></div><div class="corner br"></div>
+          <div class="slot-tag">ЦІЛЬ</div>
+          <div class="slot-body" id="slot-target-body">
+            <div class="slot-plus">+</div>
+            <div class="slot-hint">Вибери справа</div>
+          </div>
+          <div class="glow-pedestal purple"></div>
+        </div>
+      </div>
+
+      <!-- МНОЖНИКИ -->
+      <div class="mult-bar">
+        <button class="mult-btn" data-mult="2"><span>X2</span><small id="m-2">~50%</small></button>
+        <button class="mult-btn" data-mult="4"><span>X4</span><small id="m-4">~25%</small></button>
+        <button class="mult-btn" data-mult="8"><span>X8</span><small id="m-8">~12.5%</small></button>
+        <button class="mult-btn" data-mult="10"><span>X10</span><small id="m-10">~9%</small></button>
+      </div>
+
+      <!-- КНОПКА ДІЇ -->
+      <div class="cta-row">
+        <button class="btn-upgrade" id="btn-upgrade" disabled>ПОКРАЩИТИ</button>
+        <button class="btn-instant" id="btn-instant" title="Швидкий режим">⚡</button>
+      </div>
+      <div class="status-line" id="status-line"></div>
+    </section>
+
+    <!-- НИЖНІ СПИСКИ: ЗЛІВА ІНВЕНТАР, СПРАВА ЦІЛІ -->
+    <section class="lists">
+      <div class="box">
+        <div class="box-head">
+          <h3>Твій інвентарь</h3>
+          <div class="filters">
+            <input id="my-q" type="text" placeholder="Назва..." />
+            <input id="my-min" type="number" placeholder="Від ⭐" />
+            <input id="my-max" type="number" placeholder="До ⭐" />
+          </div>
+        </div>
+        <div class="grid" id="my-grid"></div>
+      </div>
+
+      <div class="box">
+        <div class="box-head">
+          <h3>Цілі для апгрейду</h3>
+          <div class="filters">
+            <input id="target-q" type="text" placeholder="Назва..." />
+            <input id="target-min" type="number" placeholder="Від ⭐" />
+            <input id="target-max" type="number" placeholder="До ⭐" />
+          </div>
+        </div>
+        <div class="grid" id="target-grid"></div>
+      </div>
+    </section>
+  </main>
+
+  <main id="tab-profile" class="tab-view">
+    <div class="profile-card">
+      <div>
+        <h2>Профіль</h2>
+        <p class="sub">TG ID: <b>5125109958</b> · Спроб: <b id="st-total">0</b> · Перемог: <b id="st-wins">0</b></p>
+      </div>
+      <div class="profile-btns">
+        <button class="btn-main" id="profile-topup">Поповнити</button>
+        <button class="btn-sec" id="reset-state">Скинути</button>
+      </div>
+    </div>
+    <h3 class="sec-title">Інвентарь (клік = продати в ⭐)</h3>
+    <div class="grid" id="profile-grid"></div>
+  </main>
+
+  <!-- МОДАЛКА ПОПОВНЕННЯ -->
+  <div class="modal" id="topup-modal">
+    <div class="modal-box">
+      <button class="modal-x" id="close-topup">×</button>
+      <h3>Поповнення балансу</h3>
+
+      <div class="methods">
+        <button class="method active" data-method="stars">⭐ Зірки TG</button>
+        <button class="method" data-method="card">💳 Карта (QR)</button>
+      </div>
+
+      <label class="lbl">Сума (⭐)</label>
+      <input type="number" id="topup-amount" value="300" min="10" class="inp" />
+
+      <div id="box-stars">
+        <a class="btn-tg" href="https://t.me/UpgraderGiftBot" target="_blank">Відкрити бота для оплати зірками</a>
+      </div>
+
+      <div id="box-card" style="display:none;">
+        <button class="btn-main" id="gen-qr">Згенерувати QR і промокод</button>
+        <div id="qr-panel" style="display:none;">
+          <div class="qr-box"><span>QR</span></div>
+          <div class="promo" id="promo-text">PAY-0000</div>
+          <div class="wait" id="wait-text">Натисни «Оплатив» — запит піде в бота</div>
+          <button class="btn-main" id="send-bot">Оплатив (відправити в бота)</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="script.js"></script>
 </body>
 </html>
