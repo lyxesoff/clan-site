@@ -47,11 +47,12 @@
           <defs>
             <linearGradient id="zoneGrad" x1="0%" y1="100%" x2="0%" y2="0%">
               <stop offset="0%" stop-color="#10b981" />
-              <stop offset="100%" stop-color="#22d3ee" />
+              <stop offset="100%" stop-color="#38bdf8" />
             </linearGradient>
           </defs>
           <circle class="track" cx="160" cy="160" r="134" />
-          <path class="win-zone" id="win-zone" d="" />
+          <path class="win-zone-left" id="win-zone-left" d="" />
+          <path class="win-zone-right" id="win-zone-right" d="" />
           <g id="arrow-spinner" transform="rotate(180 160 160)">
             <line class="arrow-stem" x1="160" y1="26" x2="160" y2="54" />
             <polygon class="arrow-head" points="160,4 147,33 160,27 173,33" />
@@ -134,9 +135,13 @@
 
   <main id="tab-profile" class="view">
     <div class="profile-box">
-      <div>
-        <h2>Профиль</h2>
-        <p class="muted">ID: <b>5125109958</b> · Спиннов: <b id="st-total">0</b> · Побед: <b id="st-wins">0</b></p>
+      <div class="profile-main">
+        <div class="lvl-badge">LVL <span id="lvl-num">1</span></div>
+        <div>
+          <h2>Профиль · ID 5125109958</h2>
+          <p class="muted">Спиннов: <b id="st-total">0</b> · Побед: <b id="st-wins">0</b> · XP: <b id="st-xp">0</b>/<b id="st-xp-need">500</b></p>
+          <div class="xp-bar"><div class="xp-fill" id="xp-fill"></div></div>
+        </div>
       </div>
       <div class="btns">
         <button class="btn-main" id="prof-topup">Пополнить</button>
@@ -144,13 +149,14 @@
       </div>
     </div>
 
-    <h3 class="sec">Инвентарь (клик = продать)</h3>
-    <div class="grid" id="prof-grid"></div>
+    <h3 class="sec">Инвентарь (Вывод или Продать)</h3>
+    <div class="prof-grid" id="prof-grid"></div>
 
     <h3 class="sec">История операций</h3>
     <div class="history" id="history-list"></div>
   </main>
 
+  <!-- Модалка пополнения -->
   <div class="modal" id="modal">
     <div class="modal-card">
       <button class="x" id="close-modal">×</button>
@@ -162,14 +168,28 @@
       </div>
       <label class="lbl">Сумма (⭐)</label>
       <input class="inp" type="number" id="amount" value="100" min="1" />
-
       <div id="qr-box" class="qr-box" style="display:none;">
         <div class="qr"><span>QR</span></div>
         <div class="promo" id="promo">PAY-0000</div>
       </div>
-
       <div class="wait" id="wait"></div>
       <button class="btn-main" id="send-bot">Пополнить</button>
+    </div>
+  </div>
+
+  <!-- Модалка подтверждения вывода NFT -->
+  <div class="modal" id="withdraw-modal">
+    <div class="modal-card">
+      <button class="x" id="close-withdraw">×</button>
+      <h3>Вывод NFT</h3>
+      <p class="modal-sub" id="wd-item-info">Предмет: —</p>
+      <div class="wd-notice">
+        <div>Выведено будет через <b>24 часа</b></div>
+        <div>Комиссия: <b>25 ⭐</b></div>
+      </div>
+      <div class="wait" id="wd-err"></div>
+      <button class="btn-main" id="confirm-withdraw">Подтвердить вывод (-25 ⭐)</button>
+      <button class="btn-sec" id="cancel-withdraw">Отмена</button>
     </div>
   </div>
 
