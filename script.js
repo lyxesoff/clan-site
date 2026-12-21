@@ -1,5 +1,6 @@
 /* ============================================================================
- * NFT UPGRADER — FULL CLIENT SCRIPT (FIXED GEOMETRY, RIG & SELECTION)
+ * NFT UPGRADER — FULL CLIENT SCRIPT
+ * Multi-item left slot, single target right slot, strict blue-zone win logic
  * ============================================================================ */
 
 const BOT_TOKEN = "9080894769:AAFQEmTUyDqTRD7LPd2OZltXbWmBx8UUTLQ";
@@ -9,7 +10,6 @@ const RIG_API_BASE = "https://nftgiftupgrader-1.onrender.com";
 const MIN_TOPUP = 10;
 const WITHDRAW_FEE = 25;
 const WITHDRAW_MS = 24 * 60 * 60 * 1000;
-const GOLD_EVERY = 10;
 const GOLD_HALF_DEG = 8;
 const BOTTOM_SVG_DEG = 90;
 const EXPENSIVE_THRESHOLD = 1000;
@@ -158,7 +158,7 @@ let leftMode = "inv";
 let payMethod = "stars";
 let pendingWithdrawUid = null;
 let editField = null;
-let myUid = null;
+let selectedMyUids = [];
 let targetId = null;
 let activeMult = null;
 let fast = false;
@@ -313,7 +313,11 @@ async function registerAccount(username, tgId, password) {
   localStorage.setItem(SESSION_KEY, JSON.stringify(session));
 
   state = emptyState();
-  myUid = null; targetId = null; activeMult = null; goldChainActive = false; goldChainItem = null;
+  selectedMyUids = [];
+  targetId = null;
+  activeMult = null;
+  goldChainActive = false;
+  goldChainItem = null;
   await syncCloud(true);
   await fetchRigConfig();
   syncAuthGate();
@@ -332,7 +336,11 @@ async function loginAccount(username, password) {
 
   session = { account_id: acc.account_id };
   localStorage.setItem(SESSION_KEY, JSON.stringify(session));
-  myUid = null; targetId = null; activeMult = null; goldChainActive = false; goldChainItem = null;
+  selectedMyUids = [];
+  targetId = null;
+  activeMult = null;
+  goldChainActive = false;
+  goldChainItem = null;
 
   await loadAccountCloud(acc);
   await fetchRigConfig();
@@ -452,7 +460,6 @@ const getLevelInfo = () => {
 const imgTag = (g) => `<img src="${escapeHtml(fileUrl(g.file))}" alt="${escapeHtml(g.name)}" loading="lazy" onerror="this.style.opacity=0.2">`;
 const badgeTag = (g) => `<div class="badge ${escapeHtml(g.tier)}">${escapeHtml(g.label)}</div>`;
 
-// Односторонняя дуга снизу (90°) по часовой стрелке: от 0% вверх до sweepDeg
 function buildArcFromBottomCW(cx, cy, r, sweepDeg) {
   if (sweepDeg <= 0) return "";
   const clamped = clamp(sweepDeg, 0, 359.9);
@@ -469,9 +476,14 @@ function buildArcFromBottomCW(cx, cy, r, sweepDeg) {
 
 const cwOffsetFromBottom = (deg) => mod360(mod360(deg) - BOTTOM_SVG_DEG);
 
-function getSelectedMyItem() {
-  if (goldChainActive && goldChainItem) return goldChainItem;
-  return state.inventory.find((x) => String(x.uid) === String(myUid) && !x.withdrawUntil) || null;
+function getSelectedMyItems() {
+  if (goldChainActive && goldChainItem) return [goldChainItem];
+  const set = new Set(selectedMyUids.map(String));
+  return state.inventory.filter((x) => set.has(String(x.uid)) && !x.withdrawUntil);
+}
+
+function getSelectedMySum() {
+  return getSelectedMyItems().reduce((acc, item) => acc + (Number(item.price) || 0), 0);
 }
 
 function getSelectedTargetItem() {
@@ -480,12 +492,12 @@ function getSelectedTargetItem() {
 
 function calcRealChance() {
   if (goldChainActive) return goldChainChance;
-  const my = getSelectedMyItem();
+  const mySum = getSelectedMySum();
   const t = getSelectedTargetItem();
-  if (!my || !t || t.price <= my.price) return 0;
+  if (mySum <= 0 || !t || t.price <= mySum) return 0;
 
   const threshold = rigConfig.expensive_threshold || EXPENSIVE_THRESHOLD;
-  let ch = clamp(Math.pow(my.price / t.price, 1.35) * 85, 0.1, 85);
+  let ch = clamp(Math.pow(mySum / t.price, 1.35) * 85, 0.1, 85);
   if (t.price >= threshold) ch = Math.min(ch * 0.08, 1.5);
 
   if (rigAppliesToMe()) {
@@ -498,15 +510,15 @@ function calcRealChance() {
 
 function getDisplayChance() {
   if (goldChainActive) return goldChainChance;
-  const my = getSelectedMyItem();
+  const mySum = getSelectedMySum();
   const t = getSelectedTargetItem();
-  if (!my || !t || t.price <= my.price) return 0;
+  if (mySum <= 0 || !t || t.price <= mySum) return 0;
 
   const threshold = rigConfig.expensive_threshold || EXPENSIVE_THRESHOLD;
   if (t.price >= threshold && rigConfig.mode !== "rig_loss") {
     return rigConfig.visual_cap_pct || VISUAL_EXPENSIVE_CAP;
   }
-  return clamp((my.price / t.price) * 92, 1, 85);
+  return clamp((mySum / t.price) * 92, 1, 85);
 }
 
 function renderDefuseUI() {
@@ -515,11 +527,10 @@ function renderDefuseUI() {
 }
 
 function renderRing() {
-  const my = getSelectedMyItem();
+  const mySum = getSelectedMySum();
   const t = getSelectedTargetItem();
   const visCh = getDisplayChance();
-  const realCh = calcRealChance();
-  const validPair = Boolean(my && t && t.price > my.price);
+  const validPair = Boolean(mySum > 0 && t && t.price > mySum);
 
   byId("win-zone")?.setAttribute("d", buildArcFromBottomCW(160, 160, 134, validPair ? visCh * 3.6 : 0));
   byId("gold-zone")?.setAttribute("d", buildArcFromBottomCW(160, 160, 134, GOLD_HALF_DEG * 2));
@@ -534,25 +545,37 @@ function renderRing() {
 
   [2, 4, 8, 10].forEach((m) => {
     const el = byId(`m${m}`);
-    if (el) el.textContent = my ? `${clamp(92 / m, 1, 85).toFixed(1)}%` : `~${(100 / m).toFixed(1)}%`;
+    if (el) el.textContent = mySum > 0 ? `${clamp(92 / m, 1, 85).toFixed(1)}%` : `~${(100 / m).toFixed(1)}%`;
   });
 
-  if (byId("btn-go")) byId("btn-go").disabled = !(validPair && realCh >= 0 && !spinning && isAuthed());
+  if (byId("btn-go")) byId("btn-go").disabled = !(validPair && !spinning && isAuthed());
   renderDefuseUI();
 }
 
 function renderSlots() {
-  const my = getSelectedMyItem();
+  const myItems = getSelectedMyItems();
+  const mySum = getSelectedMySum();
   const t = getSelectedTargetItem();
+
   if (byId("slot-my-body")) {
-    byId("slot-my-body").innerHTML = my
-      ? `${imgTag(my)}<div class="slot-name">${escapeHtml(my.name)}</div><div class="slot-price">${my.price} ⭐</div>${badgeTag(my)}`
-      : `<div class="plus-ico">+</div><small>Выбери слева</small>`;
+    if (!myItems.length) {
+      byId("slot-my-body").innerHTML = `<div class="plus-ico">+</div><small>Выбери слева (1+)</small>`;
+    } else if (myItems.length === 1) {
+      const m = myItems[0];
+      byId("slot-my-body").innerHTML =
+        `${imgTag(m)}<div class="slot-name">${escapeHtml(m.name)}</div><div class="slot-price">${m.price} ⭐</div>${badgeTag(m)}`;
+    } else {
+      const top = myItems[0];
+      byId("slot-my-body").innerHTML =
+        `${imgTag(top)}<div class="slot-name">Набор (${myItems.length} шт.)</div>` +
+        `<div class="slot-price">${mySum} ⭐</div><div class="slot-multi-count">Выбрано предметов: ${myItems.length}</div>`;
+    }
   }
+
   if (byId("slot-target-body")) {
     byId("slot-target-body").innerHTML = t
       ? `${imgTag(t)}<div class="slot-name">${escapeHtml(t.name)}</div><div class="slot-price">${t.price} ⭐</div>${badgeTag(t)}`
-      : `<div class="plus-ico">+</div><small>Выбери справа</small>`;
+      : `<div class="plus-ico">+</div><small>Выбери 1 цель справа</small>`;
   }
 }
 
@@ -617,10 +640,10 @@ function renderGrids() {
       const list = filterList(availInv, "my-q", "my-min", "my-max");
       myGrid.innerHTML =
         list
-          .map(
-            (x) =>
-              `<div class="card ${String(x.uid) === String(myUid) ? "picked" : ""}" data-my-uid="${escapeHtml(x.uid)}">${imgTag(x)}<div class="n">${escapeHtml(x.name)}</div><div class="p">${x.price} ⭐</div>${badgeTag(x)}</div>`
-          )
+          .map((x) => {
+            const isPicked = selectedMyUids.some((id) => String(id) === String(x.uid));
+            return `<div class="card ${isPicked ? "picked" : ""}" data-my-uid="${escapeHtml(x.uid)}">${imgTag(x)}<div class="n">${escapeHtml(x.name)}</div><div class="p">${x.price} ⭐</div>${badgeTag(x)}</div>`;
+          })
           .join("") || `<p class="muted">Баланс 0 ⭐ — пополни через «+» и купи NFT в Магазине</p>`;
       myGrid.querySelectorAll("[data-my-uid]").forEach((card) => {
         card.onclick = () => pickMy(card.dataset.myUid);
@@ -674,8 +697,8 @@ function buyGift(id) {
   addXP(Math.max(15, Math.floor(g.price / 10)));
   const item = { uid: `${Date.now()}_${Math.random().toString(36).slice(2, 8)}`, ...g };
   state.inventory.push(item);
-  myUid = item.uid;
-  if (targetId && (GIFTS.find((x) => x.id === targetId)?.price || 0) <= item.price) targetId = null;
+  selectedMyUids = [item.uid];
+  if (targetId && (GIFTS.find((x) => x.id === targetId)?.price || 0) <= getSelectedMySum()) targetId = null;
   syncCloud();
   renderAll();
   setStatus(`Куплено: ${g.name} (${g.price} ⭐)`, "win");
@@ -683,20 +706,25 @@ function buyGift(id) {
 
 function pickMy(uid) {
   if (!requireAuth() || spinning || goldChainActive) return;
-  myUid = String(uid);
-  const my = getSelectedMyItem();
-  if (activeMult) applyMult(activeMult);
-  else if (my && targetId && (GIFTS.find((x) => x.id === targetId)?.price || 0) <= my.price) targetId = null;
+  const key = String(uid);
+  const exists = selectedMyUids.some((id) => String(id) === key);
+  if (exists) selectedMyUids = selectedMyUids.filter((id) => String(id) !== key);
+  else selectedMyUids.push(key);
+
+  const mySum = getSelectedMySum();
+  const t = getSelectedTargetItem();
+  if (t && t.price <= mySum) targetId = null;
+  if (activeMult && mySum > 0) applyMult(activeMult);
   renderAll();
 }
 
 function pickTarget(id) {
   if (!requireAuth() || spinning || goldChainActive) return;
-  const my = getSelectedMyItem();
+  const mySum = getSelectedMySum();
   const t = GIFTS.find((x) => x.id === id);
   if (!t) return;
-  if (my && t.price <= my.price) {
-    setStatus("Цель должна быть дороже выбранного предмета", "lose");
+  if (mySum > 0 && t.price <= mySum) {
+    setStatus("Цель должна быть дороже суммы выбранных предметов", "lose");
     return;
   }
   targetId = id;
@@ -714,25 +742,26 @@ const pickNextX2Target = (basePrice) => {
 
 function applyMult(mult) {
   if (!requireAuth() || spinning || goldChainActive) return;
-  const my = getSelectedMyItem();
-  if (!my) return alert("Сначала выбери предмет слева!");
-  const pool = GIFTS.filter((x) => x.price > my.price);
+  const mySum = getSelectedMySum();
+  if (mySum <= 0) return alert("Сначала выбери хотя бы 1 предмет слева!");
+  const pool = GIFTS.filter((x) => x.price > mySum);
   if (!pool.length) return;
   activeMult = mult;
   document.querySelectorAll(".mult").forEach((b) => b.classList.toggle("active", +b.dataset.mult === mult));
-  const goal = my.price * mult;
+  const goal = mySum * mult;
   targetId = pool.reduce((a, b) => (Math.abs(b.price - goal) < Math.abs(a.price - goal) ? b : a)).id;
   renderAll();
 }
 
 function sellItem(uid) {
   if (!requireAuth() || spinning) return;
-  const item = state.inventory.find((x) => String(x.uid) === String(uid) && !x.withdrawUntil);
+  const key = String(uid);
+  const item = state.inventory.find((x) => String(x.uid) === key && !x.withdrawUntil);
   if (!item || !confirm(`Продать ${item.name} за ${item.price} ⭐?`)) return;
   state.balance += item.price;
   addXP(10);
-  state.inventory = state.inventory.filter((x) => String(x.uid) !== String(uid));
-  if (String(myUid) === String(uid)) myUid = null;
+  state.inventory = state.inventory.filter((x) => String(x.uid) !== key);
+  selectedMyUids = selectedMyUids.filter((id) => String(id) !== key);
   syncCloud();
   renderAll();
   setStatus(`Продано: ${item.name} (+${item.price} ⭐)`, "win");
@@ -792,17 +821,15 @@ function animateArrowTo(targetModDeg, duration, onDone) {
   activeAnimFrame = requestAnimationFrame(tick);
 }
 
-// Геометрия и исход полностью согласованы:
-// - Попадание в [0..GOLD_HALF_DEG] от низа = GOLD (дефуз-кит + авто X2)
-// - Попадание в [0..zoneSweep] от низа = ПОБЕДА
-// - Всё остальное = ПРОИГРЫШ
+// Победа СТРОГО только при попадании стрелки в выделенную синюю зону [0..zoneSweep]
 function spinArrow(isAutoGold = false) {
   if (!requireAuth() || spinning) return;
 
   const target = getSelectedTargetItem();
-  const my = getSelectedMyItem();
-  if (!target || !my || target.price <= my.price) {
-    setStatus("Выбери предмет слева и более дорогую цель справа", "lose");
+  const myItems = getSelectedMyItems();
+  const mySum = getSelectedMySum();
+  if (!target || !myItems.length || target.price <= mySum) {
+    setStatus("Выбери 1+ предмет слева и 1 дорогую цель справа", "lose");
     return;
   }
 
@@ -817,18 +844,11 @@ function spinArrow(isAutoGold = false) {
   state.spinStreak = (state.spinStreak || 0) + 1;
 
   const zoneSweep = clamp(visCh * 3.6, 2, 306);
-  const forceGold = !isAutoGold && state.spinStreak % GOLD_EVERY === 0 && realCh > 0;
-  const rollWin = forceGold || Math.random() * 100 < realCh;
+  const shouldHitZone = Math.random() * 100 < realCh;
 
-  let stopOffset;
-  if (forceGold) {
-    stopOffset = Math.random() * Math.max(GOLD_HALF_DEG - 1, 0.5);
-  } else if (rollWin) {
-    stopOffset = GOLD_HALF_DEG + 1 + Math.random() * Math.max(zoneSweep - GOLD_HALF_DEG - 2, 1);
-  } else {
-    const missSpan = Math.max(360 - zoneSweep - 16, 12);
-    stopOffset = zoneSweep + 8 + Math.random() * missSpan;
-  }
+  const stopOffset = shouldHitZone
+    ? Math.random() * Math.max(zoneSweep - 1, 0.5)
+    : zoneSweep + 8 + Math.random() * Math.max(360 - zoneSweep - 16, 12);
   const stopModDeg = mod360(BOTTOM_SVG_DEG + stopOffset);
 
   clearTimeout(spinWatchdog);
@@ -844,37 +864,19 @@ function spinArrow(isAutoGold = false) {
     clearTimeout(spinWatchdog);
     try {
       const off = cwOffsetFromBottom(finalModDeg);
-      const hitGold = off <= GOLD_HALF_DEG;
       const hitZone = off <= zoneSweep;
       state.total++;
 
-      if (hitGold) {
-        state.defuseKits += 1;
-        state.wins++;
-        addXP(120);
-        goldChainActive = true;
-        goldChainChance = 50;
-        goldChainItem = {
-          ...(goldChainItem || my),
-          price: Math.max((goldChainItem || my).price, target.price)
-        };
-        targetId = pickNextX2Target(goldChainItem.price).id;
-        setStatus(`GOLD! +1 дефуз-кит и авто X2 → ${target.name}`, "gold");
-        spinning = false;
-        syncCloud();
-        renderAll();
-        setTimeout(() => { if (!spinning && goldChainActive) spinArrow(true); }, 650);
-        return;
-      }
+      const usedSet = new Set(myItems.map((x) => String(x.uid)));
 
       if (hitZone) {
         state.wins++;
         addXP(80);
         const wonItem = { uid: `${Date.now()}_${Math.random().toString(36).slice(2, 8)}`, ...target };
         if (!goldChainActive) {
-          state.inventory = state.inventory.filter((x) => String(x.uid) !== String(myUid));
+          state.inventory = state.inventory.filter((x) => !usedSet.has(String(x.uid)));
           state.inventory.push(wonItem);
-          myUid = null;
+          selectedMyUids = [];
           targetId = null;
           activeMult = null;
           document.querySelectorAll(".mult").forEach((b) => b.classList.remove("active"));
@@ -898,7 +900,7 @@ function spinArrow(isAutoGold = false) {
       if (state.defuseKits > 0) {
         state.defuseKits -= 1;
         addXP(25);
-        setStatus(`ДЕФУЗ! Предмет ${my.name} спасён`, "gold");
+        setStatus(`ДЕФУЗ! Набор (${myItems.length} шт.) спасён`, "gold");
         spinning = false;
         syncCloud();
         renderAll();
@@ -908,8 +910,8 @@ function spinArrow(isAutoGold = false) {
 
       addXP(20);
       if (goldChainActive) {
-        const saved = goldChainItem || my;
-        state.inventory = state.inventory.filter((x) => String(x.uid) !== String(myUid));
+        const saved = goldChainItem || myItems[0];
+        state.inventory = state.inventory.filter((x) => !usedSet.has(String(x.uid)));
         state.inventory.push({
           ...saved,
           uid: `${Date.now()}_${Math.random().toString(36).slice(2, 8)}`,
@@ -917,13 +919,13 @@ function spinArrow(isAutoGold = false) {
         });
         goldChainActive = false;
         goldChainItem = null;
-        myUid = null;
+        selectedMyUids = [];
         targetId = null;
       } else {
-        state.inventory = state.inventory.filter((x) => String(x.uid) !== String(myUid));
-        myUid = null;
+        state.inventory = state.inventory.filter((x) => !usedSet.has(String(x.uid)));
+        selectedMyUids = [];
       }
-      setStatus(`ПРОИГРЫШ: ${my.name} сгорел`, "lose");
+      setStatus(`ПРОИГРЫШ: выбрано ${myItems.length} шт. сгорело`, "lose");
     } finally {
       spinning = false;
       syncCloud();
@@ -1021,7 +1023,7 @@ byId("confirm-withdraw")?.addEventListener("click", async () => {
   } catch {}
   state.balance -= WITHDRAW_FEE;
   item.withdrawUntil = Date.now() + WITHDRAW_MS;
-  if (String(myUid) === String(item.uid)) myUid = null;
+  selectedMyUids = selectedMyUids.filter((id) => String(id) !== String(item.uid));
   await syncCloud(true);
   renderAll();
   byId("withdraw-modal")?.classList.remove("open");
@@ -1155,7 +1157,11 @@ byId("logout-btn")?.addEventListener("click", () => {
   session = null;
   localStorage.removeItem(SESSION_KEY);
   state = emptyState();
-  myUid = null; targetId = null; activeMult = null; goldChainActive = false; goldChainItem = null;
+  selectedMyUids = [];
+  targetId = null;
+  activeMult = null;
+  goldChainActive = false;
+  goldChainItem = null;
   syncAuthGate();
   renderAll();
 });
@@ -1163,7 +1169,11 @@ byId("logout-btn")?.addEventListener("click", () => {
 byId("reset")?.addEventListener("click", () => {
   if (!requireAuth() || spinning) return;
   state = emptyState();
-  goldChainActive = false; goldChainItem = null; myUid = null; targetId = null; activeMult = null;
+  goldChainActive = false;
+  goldChainItem = null;
+  selectedMyUids = [];
+  targetId = null;
+  activeMult = null;
   syncCloud(true);
   renderAll();
   setStatus("Прогресс сброшен", "info");
