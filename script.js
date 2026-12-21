@@ -1,6 +1,5 @@
 /* ============================================================================
- * NFT UPGRADER — FULL CLIENT SCRIPT
- * Multi-item left slot, single target right slot, strict blue-zone win logic
+ * NFT UPGRADER — UNIFIED RING & ARROW COORDINATES (CW FROM BOTTOM RIGHT)
  * ============================================================================ */
 
 const BOT_TOKEN = "9080894769:AAFQEmTUyDqTRD7LPd2OZltXbWmBx8UUTLQ";
@@ -10,8 +9,9 @@ const RIG_API_BASE = "https://nftgiftupgrader-1.onrender.com";
 const MIN_TOPUP = 10;
 const WITHDRAW_FEE = 25;
 const WITHDRAW_MS = 24 * 60 * 60 * 1000;
-const GOLD_HALF_DEG = 8;
-const BOTTOM_SVG_DEG = 90;
+const GOLD_HALF_DEG = 10;
+const START_SVG_DEG = 90;        // Низ кольца (0% шкалы)
+const MAX_ZONE_SWEEP = 320;      // Максимальная длина дуги по часовой
 const EXPENSIVE_THRESHOLD = 1000;
 const VISUAL_EXPENSIVE_CAP = 75;
 const XP_PER_LEVEL = 500;
@@ -166,7 +166,7 @@ let spinning = false;
 let goldChainActive = false;
 let goldChainItem = null;
 let goldChainChance = 50;
-let arrowRot = 0;
+let arrowAngleCW = 0; // 0 = низ, растет по часовой (правая сторона кольца)
 let promo = "";
 let pollId = null;
 let rigPollId = null;
@@ -460,21 +460,29 @@ const getLevelInfo = () => {
 const imgTag = (g) => `<img src="${escapeHtml(fileUrl(g.file))}" alt="${escapeHtml(g.name)}" loading="lazy" onerror="this.style.opacity=0.2">`;
 const badgeTag = (g) => `<div class="badge ${escapeHtml(g.tier)}">${escapeHtml(g.label)}</div>`;
 
-function buildArcFromBottomCW(cx, cy, r, sweepDeg) {
+// Дуга от низа (90°) по часовой стрелке (правая сторона кольца)
+function buildArcCW(cx, cy, r, sweepDeg) {
   if (sweepDeg <= 0) return "";
-  const clamped = clamp(sweepDeg, 0, 359.9);
-  const startDeg = BOTTOM_SVG_DEG;
-  const endDeg = BOTTOM_SVG_DEG + clamped;
-  const rad = (d) => (d * Math.PI) / 180;
-  const x1 = cx + r * Math.cos(rad(startDeg));
-  const y1 = cy + r * Math.sin(rad(startDeg));
-  const x2 = cx + r * Math.cos(rad(endDeg));
-  const y2 = cy + r * Math.sin(rad(endDeg));
+  const clamped = clamp(sweepDeg, 0, MAX_ZONE_SWEEP);
+  const a0 = (START_SVG_DEG * Math.PI) / 180;
+  const a1 = ((START_SVG_DEG + clamped) * Math.PI) / 180;
+  const x1 = cx + r * Math.cos(a0);
+  const y1 = cy + r * Math.sin(a0);
+  const x2 = cx + r * Math.cos(a1);
+  const y2 = cy + r * Math.sin(a1);
   const largeArc = clamped > 180 ? 1 : 0;
   return `M ${x1} ${y1} A ${r} ${r} 0 ${largeArc} 1 ${x2} ${y2}`;
 }
 
-const cwOffsetFromBottom = (deg) => mod360(mod360(deg) - BOTTOM_SVG_DEG);
+// Стрелка в SVG изначально смотрит вверх (0°).
+// При arrowAngleCW = 0 нос стрелки должен смотреть ровно вниз (180°).
+function setArrowAngle(angleCW) {
+  arrowAngleCW = angleCW;
+  const arrow = byId("arrow-spinner");
+  if (arrow) {
+    arrow.setAttribute("transform", `rotate(${mod360(angleCW + 180)} 160 160)`);
+  }
+}
 
 function getSelectedMyItems() {
   if (goldChainActive && goldChainItem) return [goldChainItem];
@@ -521,6 +529,12 @@ function getDisplayChance() {
   return clamp((mySum / t.price) * 92, 1, 85);
 }
 
+function getZoneSweepDeg() {
+  const visCh = getDisplayChance();
+  if (visCh <= 0) return 0;
+  return clamp(visCh * 3.2, 8, MAX_ZONE_SWEEP);
+}
+
 function renderDefuseUI() {
   if (byId("defuse-count")) byId("defuse-count").textContent = state.defuseKits;
   document.querySelector(".ring-box")?.classList.toggle("gold-mode", goldChainActive);
@@ -531,9 +545,10 @@ function renderRing() {
   const t = getSelectedTargetItem();
   const visCh = getDisplayChance();
   const validPair = Boolean(mySum > 0 && t && t.price > mySum);
+  const sweep = validPair ? getZoneSweepDeg() : 0;
 
-  byId("win-zone")?.setAttribute("d", buildArcFromBottomCW(160, 160, 134, validPair ? visCh * 3.6 : 0));
-  byId("gold-zone")?.setAttribute("d", buildArcFromBottomCW(160, 160, 134, GOLD_HALF_DEG * 2));
+  byId("win-zone")?.setAttribute("d", buildArcCW(160, 160, 134, sweep));
+  byId("gold-zone")?.setAttribute("d", buildArcCW(160, 160, 134, validPair ? GOLD_HALF_DEG : 0));
 
   if (byId("chance-tag")) {
     byId("chance-tag").textContent = goldChainActive
@@ -613,12 +628,8 @@ function renderProfileCards() {
       })
       .join("") || `<p class="muted">Инвентарь пуст</p>`;
 
-  grid.querySelectorAll("[data-wd-uid]").forEach((btn) => {
-    btn.onclick = () => openWithdraw(btn.dataset.wdUid);
-  });
-  grid.querySelectorAll("[data-sell-uid]").forEach((btn) => {
-    btn.onclick = () => sellItem(btn.dataset.sellUid);
-  });
+  grid.querySelectorAll("[data-wd-uid]").forEach((btn) => { btn.onclick = () => openWithdraw(btn.dataset.wdUid); });
+  grid.querySelectorAll("[data-sell-uid]").forEach((btn) => { btn.onclick = () => sellItem(btn.dataset.sellUid); });
 }
 
 function renderGrids() {
@@ -645,9 +656,7 @@ function renderGrids() {
             return `<div class="card ${isPicked ? "picked" : ""}" data-my-uid="${escapeHtml(x.uid)}">${imgTag(x)}<div class="n">${escapeHtml(x.name)}</div><div class="p">${x.price} ⭐</div>${badgeTag(x)}</div>`;
           })
           .join("") || `<p class="muted">Баланс 0 ⭐ — пополни через «+» и купи NFT в Магазине</p>`;
-      myGrid.querySelectorAll("[data-my-uid]").forEach((card) => {
-        card.onclick = () => pickMy(card.dataset.myUid);
-      });
+      myGrid.querySelectorAll("[data-my-uid]").forEach((card) => { card.onclick = () => pickMy(card.dataset.myUid); });
     } else {
       const list = filterList(GIFTS, "my-q", "my-min", "my-max");
       myGrid.innerHTML = list
@@ -656,9 +665,7 @@ function renderGrids() {
             `<div class="card">${imgTag(x)}<div class="n">${escapeHtml(x.name)}</div><div class="p">${x.price} ⭐</div>${badgeTag(x)}<button class="buy-btn" data-buy-id="${x.id}">Купить</button></div>`
         )
         .join("");
-      myGrid.querySelectorAll("[data-buy-id]").forEach((btn) => {
-        btn.onclick = () => buyGift(+btn.dataset.buyId);
-      });
+      myGrid.querySelectorAll("[data-buy-id]").forEach((btn) => { btn.onclick = () => buyGift(+btn.dataset.buyId); });
     }
   }
 
@@ -671,9 +678,7 @@ function renderGrids() {
           `<div class="card ${x.id === targetId ? "picked" : ""}" data-target-id="${x.id}">${imgTag(x)}<div class="n">${escapeHtml(x.name)}</div><div class="p">${x.price} ⭐</div>${badgeTag(x)}</div>`
       )
       .join("");
-    tGrid.querySelectorAll("[data-target-id]").forEach((card) => {
-      card.onclick = () => pickTarget(+card.dataset.targetId);
-    });
+    tGrid.querySelectorAll("[data-target-id]").forEach((card) => { card.onclick = () => pickTarget(+card.dataset.targetId); });
   }
 
   renderProfileCards();
@@ -707,10 +712,11 @@ function buyGift(id) {
 function pickMy(uid) {
   if (!requireAuth() || spinning || goldChainActive) return;
   const key = String(uid);
-  const exists = selectedMyUids.some((id) => String(id) === key);
-  if (exists) selectedMyUids = selectedMyUids.filter((id) => String(id) !== key);
-  else selectedMyUids.push(key);
-
+  if (selectedMyUids.some((id) => String(id) === key)) {
+    selectedMyUids = selectedMyUids.filter((id) => String(id) !== key);
+  } else {
+    selectedMyUids.push(key);
+  }
   const mySum = getSelectedMySum();
   const t = getSelectedTargetItem();
   if (t && t.price <= mySum) targetId = null;
@@ -777,20 +783,19 @@ function openWithdraw(uid) {
   byId("withdraw-modal")?.classList.add("open");
 }
 
-function animateArrowTo(targetModDeg, duration, onDone) {
+function animateArrowCW(targetCW, duration, onDone) {
   const arrow = byId("arrow-spinner");
-  if (!arrow) return onDone(mod360(targetModDeg));
+  if (!arrow) return onDone(mod360(targetCW));
 
   if (activeAnimFrame) cancelAnimationFrame(activeAnimFrame);
   clearTimeout(activeSafetyTimer);
 
-  const currentMod = mod360(arrowRot);
-  const endRot = arrowRot + 1800 + mod360(targetModDeg - currentMod);
+  const curMod = mod360(arrowAngleCW);
+  const endCW = arrowAngleCW + 1800 + mod360(targetCW - curMod);
 
   if (fast) {
-    arrowRot = endRot;
-    arrow.setAttribute("transform", `rotate(${mod360(arrowRot + 180)} 160 160)`);
-    onDone(mod360(arrowRot));
+    setArrowAngle(endCW);
+    onDone(mod360(endCW));
     return;
   }
 
@@ -800,28 +805,26 @@ function animateArrowTo(targetModDeg, duration, onDone) {
     finished = true;
     clearTimeout(activeSafetyTimer);
     if (activeAnimFrame) cancelAnimationFrame(activeAnimFrame);
-    arrowRot = endRot;
-    arrow.setAttribute("transform", `rotate(${mod360(endRot + 180)} 160 160)`);
+    setArrowAngle(endCW);
     onDone(mod360(deg));
   };
 
-  const startRot = arrowRot;
+  const startCW = arrowAngleCW;
   const t0 = performance.now();
-  activeSafetyTimer = setTimeout(() => finish(mod360(endRot)), duration + 500);
+  activeSafetyTimer = setTimeout(() => finish(mod360(endCW)), duration + 500);
 
   const tick = (now) => {
     if (finished) return;
     const p = clamp((now - t0) / duration, 0, 1);
     const eased = 1 - Math.pow(1 - p, 3.2);
-    const cur = startRot + (endRot - startRot) * eased;
-    arrow.setAttribute("transform", `rotate(${mod360(cur + 180)} 160 160)`);
+    setArrowAngle(startCW + (endCW - startCW) * eased);
     if (p < 1) activeAnimFrame = requestAnimationFrame(tick);
-    else finish(mod360(endRot));
+    else finish(mod360(endCW));
   };
   activeAnimFrame = requestAnimationFrame(tick);
 }
 
-// Победа СТРОГО только при попадании стрелки в выделенную синюю зону [0..zoneSweep]
+// Победа строго при попадании в синюю полосу [0..sweep] по часовой от низа
 function spinArrow(isAutoGold = false) {
   if (!requireAuth() || spinning) return;
 
@@ -840,16 +843,13 @@ function spinArrow(isAutoGold = false) {
   fetchRigConfig();
 
   const realCh = calcRealChance();
-  const visCh = getDisplayChance();
+  const sweep = getZoneSweepDeg();
   state.spinStreak = (state.spinStreak || 0) + 1;
 
-  const zoneSweep = clamp(visCh * 3.6, 2, 306);
-  const shouldHitZone = Math.random() * 100 < realCh;
-
-  const stopOffset = shouldHitZone
-    ? Math.random() * Math.max(zoneSweep - 1, 0.5)
-    : zoneSweep + 8 + Math.random() * Math.max(360 - zoneSweep - 16, 12);
-  const stopModDeg = mod360(BOTTOM_SVG_DEG + stopOffset);
+  const shouldWin = Math.random() * 100 < realCh;
+  const stopCW = shouldWin
+    ? Math.random() * Math.max(sweep - 2, 1)
+    : sweep + 12 + Math.random() * Math.max(360 - sweep - 24, 15);
 
   clearTimeout(spinWatchdog);
   spinWatchdog = setTimeout(() => {
@@ -860,13 +860,11 @@ function spinArrow(isAutoGold = false) {
     }
   }, SPIN_WATCHDOG_MS);
 
-  animateArrowTo(stopModDeg, isAutoGold ? 2100 : 3100, (finalModDeg) => {
+  animateArrowCW(stopCW, isAutoGold ? 2100 : 3100, (finalCW) => {
     clearTimeout(spinWatchdog);
     try {
-      const off = cwOffsetFromBottom(finalModDeg);
-      const hitZone = off <= zoneSweep;
+      const hitZone = finalCW <= sweep;
       state.total++;
-
       const usedSet = new Set(myItems.map((x) => String(x.uid)));
 
       if (hitZone) {
@@ -1212,6 +1210,7 @@ setInterval(() => {
     await fetchRigConfig();
     syncAuthGate();
   }
+  setArrowAngle(0);
   renderAll();
   clearInterval(rigPollId);
   rigPollId = setInterval(() => { if (isAuthed() && !spinning) fetchRigConfig(); }, RIG_POLL_MS);
