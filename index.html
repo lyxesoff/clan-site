@@ -9,7 +9,7 @@
 <body class="auth-locked">
   <canvas id="particles"></canvas>
 
-  <!-- ОБОВ'ЯЗКОВЕ ВІКНО ВХОДУ / РЕЄСТРАЦІЇ -->
+  <!-- ОБЯЗАТЕЛЬНОЕ ОКНО ВХОДА / РЕГИСТРАЦИИ -->
   <div id="auth-gate" class="auth-gate open" aria-modal="true" role="dialog">
     <div class="auth-card">
       <div class="auth-badge">TELEGRAM AUTH GATE</div>
@@ -30,13 +30,13 @@
 
       <div class="auth-actions">
         <button id="auth-login-btn" type="button" class="btn-primary">Войти</button>
-        <button id="auth-register-btn" type="button" class="btn-secondary">Создать аккаунт</button>
+        <button id="auth-register-btn" type="button" class="btn-secondary" style="display:none;">Создать аккаунт</button>
       </div>
       <div id="auth-hint" class="auth-hint">Никто кроме тебя и администрации не видит и не меняет твой @username.</div>
     </div>
   </div>
 
-  <!-- ОСНОВНИЙ ІНТЕРФЕЙС (ЗАБЛОКОВАНИЙ ДО ВХОДУ) -->
+  <!-- ОСНОВНОЙ ИНТЕРФЕЙС (ЗАБЛОКИРОВАН ДО ВХОДА) -->
   <div id="app-shell" class="app-shell">
     <header class="topbar">
       <div class="brand">
@@ -137,7 +137,7 @@
         </div>
       </section>
 
-      <!-- ВКЛАДКА ПРОФІЛЮ -->
+      <!-- ВКЛАДКА ПРОФИЛЯ -->
       <section id="tab-profile" class="view">
         <div class="profile-grid">
           <div class="panel profile-card">
@@ -176,7 +176,7 @@
     </main>
   </div>
 
-  <!-- МОДАЛКА ПОПОВНЕННЯ -->
+  <!-- МОДАЛКА ПОПОЛНЕНИЯ -->
   <div id="modal" class="modal">
     <div class="modal-card">
       <div class="modal-head">
@@ -193,7 +193,7 @@
     </div>
   </div>
 
-  <!-- МОДАЛКА ВИВОДУ -->
+  <!-- МОДАЛКА ВЫВОДА -->
   <div id="withdraw-modal" class="modal">
     <div class="modal-card">
       <div class="modal-head">
