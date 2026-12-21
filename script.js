@@ -1,6 +1,5 @@
 /* ============================================================================
- * NFT UPGRADER — FULL CLIENT SCRIPT
- * Auth Gate, Supabase Sync, Bottom-CW Ring Math, Rig Poll, Topup & Withdrawals
+ * NFT UPGRADER — FULL CLIENT SCRIPT (FIXED GEOMETRY, RIG & SELECTION)
  * ============================================================================ */
 
 const BOT_TOKEN = "9080894769:AAFQEmTUyDqTRD7LPd2OZltXbWmBx8UUTLQ";
@@ -11,14 +10,14 @@ const MIN_TOPUP = 10;
 const WITHDRAW_FEE = 25;
 const WITHDRAW_MS = 24 * 60 * 60 * 1000;
 const GOLD_EVERY = 10;
-const GOLD_HALF_DEG = 7;
+const GOLD_HALF_DEG = 8;
 const BOTTOM_SVG_DEG = 90;
 const EXPENSIVE_THRESHOLD = 1000;
 const VISUAL_EXPENSIVE_CAP = 75;
 const XP_PER_LEVEL = 500;
 const TOPUP_POLL_MS = 2000;
 const RIG_POLL_MS = 15000;
-const RIG_FETCH_TIMEOUT_MS = 1600;
+const RIG_FETCH_TIMEOUT_MS = 1500;
 const SPIN_WATCHDOG_MS = 9500;
 const CLOUD_SYNC_DEBOUNCE_MS = 220;
 const IMG_DIR = "./fotki";
@@ -31,31 +30,18 @@ const SESSION_KEY = "nft_session_v1";
 const STATE_PREFIX = "nft_state_";
 
 const byId = (id) => document.getElementById(id);
-
-const normUser = (u) =>
-  String(u || "")
-    .trim()
-    .replace(/^@+/, "")
-    .toLowerCase();
-
+const normUser = (u) => String(u || "").trim().replace(/^@+/, "").toLowerCase();
 const normTgId = (id) => String(id || "").replace(/\D/g, "");
-
 const clamp = (v, min, max) => Math.min(Math.max(v, min), max);
-
 const mod360 = (deg) => ((deg % 360) + 360) % 360;
-
 const escapeHtml = (str) =>
   String(str ?? "")
     .replace(/&/g, "&amp;")
     .replace(/</g, "&lt;")
     .replace(/>/g, "&gt;")
     .replace(/"/g, "&quot;");
-
 const fileUrl = (name) => `${IMG_DIR}/${encodeURIComponent(name)}.webp`;
 
-/* --------------------------------------------------------------------------
- * Supabase Client
- * -------------------------------------------------------------------------- */
 const sb = (() => {
   try {
     if (window.supabase && SUPABASE_URL.startsWith("https://") && SUPABASE_KEY) {
@@ -67,9 +53,6 @@ const sb = (() => {
   return null;
 })();
 
-/* --------------------------------------------------------------------------
- * Catalog
- * -------------------------------------------------------------------------- */
 const GIFTS = [
   { id: 1,  name: "Heart",               price: 15,     tier: "common", label: "Обычный",    file: "Heart" },
   { id: 2,  name: "Teddy Bear",          price: 15,     tier: "common", label: "Обычный",    file: "Teddy Bear" },
@@ -95,9 +78,6 @@ const GIFTS = [
   { id: 22, name: "Durov's Cap",         price: 100000, tier: "top",    label: "Топ NFT",    file: "Durov's Cap" }
 ];
 
-/* --------------------------------------------------------------------------
- * State & Persistence
- * -------------------------------------------------------------------------- */
 const emptyState = () => ({
   balance: 0,
   total: 0,
@@ -105,7 +85,8 @@ const emptyState = () => ({
   xp: 0,
   spinStreak: 0,
   defuseKits: 0,
-  inventory: []
+  inventory: [],
+  updatedAt: new Date().toISOString()
 });
 
 function normInventoryItem(raw) {
@@ -113,8 +94,8 @@ function normInventoryItem(raw) {
   const base = GIFTS.find((g) => g.id === raw.id) || {};
   const price = Math.max(0, Number(raw.price ?? base.price ?? 0) || 0);
   return {
-    uid: raw.uid ?? `${Date.now()}_${Math.random().toString(36).slice(2, 8)}`,
-    id: raw.id ?? base.id ?? 0,
+    uid: String(raw.uid ?? `${Date.now()}_${Math.random().toString(36).slice(2, 8)}`),
+    id: Number(raw.id ?? base.id ?? 0),
     name: String(raw.name || base.name || "Gift"),
     price,
     tier: raw.tier || base.tier || "common",
@@ -136,16 +117,15 @@ function normState(raw) {
     xp: Math.max(0, Number(raw.xp) || 0),
     spinStreak: Math.max(0, Number(raw.spinStreak) || 0),
     defuseKits: Math.max(0, Number(raw.defuseKits) || 0),
-    inventory: inv
+    inventory: inv,
+    updatedAt: raw.updatedAt || new Date().toISOString()
   };
 }
 
 async function sha256(text) {
   const buf = new TextEncoder().encode(String(text));
   const digest = await crypto.subtle.digest("SHA-256", buf);
-  return [...new Uint8Array(digest)]
-    .map((b) => b.toString(16).padStart(2, "0"))
-    .join("");
+  return [...new Uint8Array(digest)].map((b) => b.toString(16).padStart(2, "0")).join("");
 }
 
 let accounts = (() => {
@@ -167,7 +147,6 @@ let session = (() => {
 })();
 
 let state = emptyState();
-
 let rigConfig = {
   scope: "none",
   mode: "normal",
@@ -202,20 +181,13 @@ const isAuthed = () => Boolean(session?.account_id && accounts[session.account_i
 const curAcc = () => (isAuthed() ? accounts[session.account_id] : null);
 
 function saveAccountsLocal() {
-  try {
-    localStorage.setItem(ACCOUNTS_KEY, JSON.stringify(accounts));
-  } catch (err) {
-    console.warn("[saveAccountsLocal]", err);
-  }
+  try { localStorage.setItem(ACCOUNTS_KEY, JSON.stringify(accounts)); } catch {}
 }
 
 function saveStateLocal() {
   if (!session?.account_id) return;
-  try {
-    localStorage.setItem(STATE_PREFIX + session.account_id, JSON.stringify(state));
-  } catch (err) {
-    console.warn("[saveStateLocal]", err);
-  }
+  state.updatedAt = new Date().toISOString();
+  try { localStorage.setItem(STATE_PREFIX + session.account_id, JSON.stringify(state)); } catch {}
 }
 
 function requireAuth() {
@@ -224,9 +196,6 @@ function requireAuth() {
   return false;
 }
 
-/* --------------------------------------------------------------------------
- * Cloud Sync (Supabase)
- * -------------------------------------------------------------------------- */
 async function syncCloud(immediate = false) {
   saveStateLocal();
   const acc = curAcc();
@@ -261,22 +230,20 @@ async function syncCloud(immediate = false) {
   };
 
   clearTimeout(saveTimer);
-  if (immediate) {
-    await runUpsert();
-  } else {
-    saveTimer = setTimeout(runUpsert, CLOUD_SYNC_DEBOUNCE_MS);
-  }
+  if (immediate) await runUpsert();
+  else saveTimer = setTimeout(runUpsert, CLOUD_SYNC_DEBOUNCE_MS);
 }
 
 async function loadAccountCloud(acc) {
   const localRaw = localStorage.getItem(STATE_PREFIX + acc.account_id);
   let localState = emptyState();
+  let localTs = 0;
   if (localRaw) {
     try {
-      localState = normState(JSON.parse(localRaw));
-    } catch {
-      localState = emptyState();
-    }
+      const parsed = JSON.parse(localRaw);
+      localState = normState(parsed);
+      localTs = Date.parse(parsed?.updatedAt || "") || 0;
+    } catch {}
   }
   state = localState;
 
@@ -296,11 +263,11 @@ async function loadAccountCloud(acc) {
         xp: data.xp,
         spinStreak: data.spin_streak,
         defuseKits: data.defuse_kits,
-        inventory: data.inventory
+        inventory: data.inventory,
+        updatedAt: data.updated_at
       });
-      const cloudUpdated = Date.parse(data.updated_at || "") || 0;
-      const localUpdated = Date.parse(localRaw ? (JSON.parse(localRaw)?.updatedAt || 0) : 0) || 0;
-      state = cloudUpdated >= localUpdated ? cloudState : localState;
+      const cloudTs = Date.parse(data.updated_at || "") || 0;
+      state = cloudTs >= localTs ? cloudState : localState;
       saveStateLocal();
     }
   } catch (err) {
@@ -323,29 +290,16 @@ async function fetchAccountByUsername(username) {
       saveAccountsLocal();
       return data;
     }
-  } catch (err) {
-    console.warn("[fetchAccountByUsername]", err);
-  }
+  } catch {}
   return null;
 }
 
-/* --------------------------------------------------------------------------
- * Auth Gate & Account Editing
- * -------------------------------------------------------------------------- */
 async function registerAccount(username, tgId, password) {
   const u = normUser(username);
   const tid = normTgId(tgId);
-  if (!/^[a-z0-9_]{3,32}$/.test(u)) {
-    throw new Error("Укажи корректный @username (3–32 символа: латиница, цифры, _)");
-  }
-  if (!password || password.length < 6) {
-    throw new Error("Пароль минимум 6 символов");
-  }
-
-  const exists = await fetchAccountByUsername(u);
-  if (exists) {
-    throw new Error("Этот @username уже зарегистрирован — выбери вкладку «Вход»");
-  }
+  if (!/^[a-z0-9_]{3,32}$/.test(u)) throw new Error("Укажи корректный @username (3–32 символа)");
+  if (!password || password.length < 6) throw new Error("Пароль минимум 6 символов");
+  if (await fetchAccountByUsername(u)) throw new Error("Этот @username уже зарегистрирован — выбери «Вход»");
 
   const acc = {
     account_id: `acc_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
@@ -353,62 +307,37 @@ async function registerAccount(username, tgId, password) {
     tg_id: tid,
     password_hash: await sha256(password)
   };
-
   accounts[acc.account_id] = acc;
   saveAccountsLocal();
   session = { account_id: acc.account_id };
   localStorage.setItem(SESSION_KEY, JSON.stringify(session));
 
   state = emptyState();
-  myUid = null;
-  targetId = null;
-  activeMult = null;
-  goldChainActive = false;
-  goldChainItem = null;
-
+  myUid = null; targetId = null; activeMult = null; goldChainActive = false; goldChainItem = null;
   await syncCloud(true);
   await fetchRigConfig();
   syncAuthGate();
-  renderSlots();
-  renderGrids();
-  renderRing();
+  renderAll();
   setStatus(`Аккаунт @${u} создан`, "win");
 }
 
 async function loginAccount(username, password) {
   const u = normUser(username);
-  if (!/^[a-z0-9_]{3,32}$/.test(u)) {
-    throw new Error("Укажи корректный @username");
-  }
-  if (!password) {
-    throw new Error("Введи пароль");
-  }
+  if (!/^[a-z0-9_]{3,32}$/.test(u)) throw new Error("Укажи корректный @username");
+  if (!password) throw new Error("Введи пароль");
 
   const acc = await fetchAccountByUsername(u);
-  if (!acc) {
-    throw new Error("Этот @username не зарегистрирован — сначала пройди регистрацию");
-  }
-
-  const hash = await sha256(password);
-  if (acc.password_hash !== hash) {
-    throw new Error("Неверный пароль");
-  }
+  if (!acc) throw new Error("Этот @username не зарегистрирован");
+  if (acc.password_hash !== (await sha256(password))) throw new Error("Неверный пароль");
 
   session = { account_id: acc.account_id };
   localStorage.setItem(SESSION_KEY, JSON.stringify(session));
-
-  myUid = null;
-  targetId = null;
-  activeMult = null;
-  goldChainActive = false;
-  goldChainItem = null;
+  myUid = null; targetId = null; activeMult = null; goldChainActive = false; goldChainItem = null;
 
   await loadAccountCloud(acc);
   await fetchRigConfig();
   syncAuthGate();
-  renderSlots();
-  renderGrids();
-  renderRing();
+  renderAll();
   setStatus(`Вход выполнен: @${u}`, "win");
 }
 
@@ -438,19 +367,14 @@ function openEditModal(field) {
   const acc = curAcc();
   if (!acc) return;
   editField = field;
-  byId("edit-acc-title").textContent =
-    field === "username" ? "Изменить @username" : "Изменить привязанный TG ID";
-  byId("edit-acc-label").textContent =
-    field === "username" ? "Новый @username" : "Новый Telegram ID";
+  byId("edit-acc-title").textContent = field === "username" ? "Изменить @username" : "Изменить TG ID";
+  byId("edit-acc-label").textContent = field === "username" ? "Новый @username" : "Новый Telegram ID";
   byId("edit-acc-value").value = field === "username" ? acc.username : acc.tg_id || "";
   byId("edit-acc-pass").value = "";
   byId("edit-acc-err").textContent = "";
   byId("edit-account-modal")?.classList.add("open");
 }
 
-/* --------------------------------------------------------------------------
- * Rig Config Polling (Render + Supabase)
- * -------------------------------------------------------------------------- */
 async function fetchRigConfig() {
   if (!RIG_API_BASE) return;
   const ctrl = new AbortController();
@@ -458,8 +382,10 @@ async function fetchRigConfig() {
   try {
     const acc = curAcc();
     const q = encodeURIComponent(acc?.tg_id || "");
-    const url = `${RIG_API_BASE.replace(/\/+$/, "")}/rig-status?tg_id=${q}`;
-    const res = await fetch(url, { signal: ctrl.signal, cache: "no-store" });
+    const res = await fetch(`${RIG_API_BASE.replace(/\/+$/, "")}/rig-status?tg_id=${q}`, {
+      signal: ctrl.signal,
+      cache: "no-store"
+    });
     if (res.ok) {
       const cfg = await res.json();
       rigConfig = {
@@ -470,11 +396,8 @@ async function fetchRigConfig() {
       };
       if (!spinning) renderRing();
     }
-  } catch {
-    // Non-blocking fallback: keep last known rigConfig
-  } finally {
-    clearTimeout(timer);
-  }
+  } catch {}
+  finally { clearTimeout(timer); }
 }
 
 function rigAppliesToMe() {
@@ -485,89 +408,51 @@ function rigAppliesToMe() {
   return false;
 }
 
-/* --------------------------------------------------------------------------
- * Status & Toast Output (Independent of Cursor / Hover)
- * -------------------------------------------------------------------------- */
 function setStatus(msg, tone = "info") {
   const el = byId("status");
   if (el) {
     el.textContent = msg;
     el.style.color =
-      tone === "win"
-        ? "var(--emerald)"
-        : tone === "lose"
-        ? "var(--rose)"
-        : tone === "gold"
-        ? "#fde047"
-        : "var(--txt)";
+      tone === "win" ? "var(--emerald)" :
+      tone === "lose" ? "var(--rose)" :
+      tone === "gold" ? "#fde047" : "var(--txt)";
   }
 
   let toast = byId("spin-toast");
   if (!toast) {
     toast = document.createElement("div");
     toast.id = "spin-toast";
-    toast.style.cssText = [
-      "position:fixed",
-      "right:18px",
-      "bottom:18px",
-      "z-index:1200",
-      "max-width:340px",
-      "padding:12px 16px",
-      "border-radius:12px",
-      "font-weight:800",
-      "font-size:0.9rem",
-      "background:#0d1528",
-      "box-shadow:0 12px 32px rgba(0,0,0,0.6)",
-      "pointer-events:none",
-      "transition:opacity 0.22s ease"
-    ].join(";");
+    toast.style.cssText =
+      "position:fixed;right:18px;bottom:18px;z-index:1200;max-width:340px;padding:12px 16px;" +
+      "border-radius:12px;font-weight:800;font-size:0.9rem;background:#0d1528;" +
+      "box-shadow:0 12px 32px rgba(0,0,0,0.6);pointer-events:none;transition:opacity 0.22s ease;";
     document.body.appendChild(toast);
   }
-
   toast.textContent = msg;
   toast.style.border =
-    tone === "win"
-      ? "1px solid rgba(16,185,129,0.75)"
-      : tone === "lose"
-      ? "1px solid rgba(251,113,133,0.75)"
-      : tone === "gold"
-      ? "1px solid rgba(250,204,21,0.85)"
-      : "1px solid rgba(56,189,248,0.45)";
+    tone === "win" ? "1px solid rgba(16,185,129,0.75)" :
+    tone === "lose" ? "1px solid rgba(251,113,133,0.75)" :
+    tone === "gold" ? "1px solid rgba(250,204,21,0.85)" : "1px solid rgba(56,189,248,0.45)";
   toast.style.color =
-    tone === "win"
-      ? "#6ee7b7"
-      : tone === "lose"
-      ? "#fda4af"
-      : tone === "gold"
-      ? "#fde047"
-      : "#e2e8f0";
+    tone === "win" ? "#6ee7b7" :
+    tone === "lose" ? "#fda4af" :
+    tone === "gold" ? "#fde047" : "#e2e8f0";
   toast.style.opacity = "1";
 
   clearTimeout(statusToastTimer);
-  statusToastTimer = setTimeout(() => {
-    toast.style.opacity = "0";
-  }, 3400);
+  statusToastTimer = setTimeout(() => { toast.style.opacity = "0"; }, 3400);
 }
 
-/* --------------------------------------------------------------------------
- * XP, Level & Ring Geometry (Bottom -> CW Only)
- * -------------------------------------------------------------------------- */
-const addXP = (pts) => {
-  state.xp += Math.max(0, Number(pts) || 0);
-};
-
+const addXP = (pts) => { state.xp += Math.max(0, Number(pts) || 0); };
 const getLevelInfo = () => {
   const lvl = Math.floor(state.xp / XP_PER_LEVEL) + 1;
   const cur = state.xp % XP_PER_LEVEL;
   return { lvl, cur, step: XP_PER_LEVEL, pct: (cur / XP_PER_LEVEL) * 100 };
 };
+const imgTag = (g) => `<img src="${escapeHtml(fileUrl(g.file))}" alt="${escapeHtml(g.name)}" loading="lazy" onerror="this.style.opacity=0.2">`;
+const badgeTag = (g) => `<div class="badge ${escapeHtml(g.tier)}">${escapeHtml(g.label)}</div>`;
 
-const imgTag = (g) =>
-  `<img src="${escapeHtml(fileUrl(g.file))}" alt="${escapeHtml(g.name)}" loading="lazy" onerror="this.style.opacity=0.2">`;
-
-const badgeTag = (g) =>
-  `<div class="badge ${escapeHtml(g.tier)}">${escapeHtml(g.label)}</div>`;
-
+// Односторонняя дуга снизу (90°) по часовой стрелке: от 0% вверх до sweepDeg
 function buildArcFromBottomCW(cx, cy, r, sweepDeg) {
   if (sweepDeg <= 0) return "";
   const clamped = clamp(sweepDeg, 0, 359.9);
@@ -586,7 +471,7 @@ const cwOffsetFromBottom = (deg) => mod360(mod360(deg) - BOTTOM_SVG_DEG);
 
 function getSelectedMyItem() {
   if (goldChainActive && goldChainItem) return goldChainItem;
-  return state.inventory.find((x) => x.uid === myUid && !x.withdrawUntil) || null;
+  return state.inventory.find((x) => String(x.uid) === String(myUid) && !x.withdrawUntil) || null;
 }
 
 function getSelectedTargetItem() {
@@ -600,20 +485,13 @@ function calcRealChance() {
   if (!my || !t || t.price <= my.price) return 0;
 
   const threshold = rigConfig.expensive_threshold || EXPENSIVE_THRESHOLD;
-  const ratio = my.price / t.price;
-  let ch = Math.pow(ratio, 1.35) * 85;
-
-  if (t.price >= threshold) {
-    ch = Math.min(ch * 0.08, 1.5);
-  }
-  ch = clamp(ch, 0.1, 85);
+  let ch = clamp(Math.pow(my.price / t.price, 1.35) * 85, 0.1, 85);
+  if (t.price >= threshold) ch = Math.min(ch * 0.08, 1.5);
 
   if (rigAppliesToMe()) {
     if (rigConfig.mode === "rig_loss") return 0;
     if (rigConfig.mode === "rig_win") return clamp(ch * 2.5, 25, 90);
-    if (rigConfig.mode === "cap_expensive" && t.price >= threshold) {
-      return Math.min(ch * 0.05, 0.25);
-    }
+    if (rigConfig.mode === "cap_expensive" && t.price >= threshold) return Math.min(ch * 0.05, 0.25);
   }
   return ch;
 }
@@ -631,9 +509,6 @@ function getDisplayChance() {
   return clamp((my.price / t.price) * 92, 1, 85);
 }
 
-/* --------------------------------------------------------------------------
- * Rendering
- * -------------------------------------------------------------------------- */
 function renderDefuseUI() {
   if (byId("defuse-count")) byId("defuse-count").textContent = state.defuseKits;
   document.querySelector(".ring-box")?.classList.toggle("gold-mode", goldChainActive);
@@ -644,44 +519,36 @@ function renderRing() {
   const t = getSelectedTargetItem();
   const visCh = getDisplayChance();
   const realCh = calcRealChance();
+  const validPair = Boolean(my && t && t.price > my.price);
 
-  byId("win-zone")?.setAttribute("d", buildArcFromBottomCW(160, 160, 134, visCh * 3.6));
+  byId("win-zone")?.setAttribute("d", buildArcFromBottomCW(160, 160, 134, validPair ? visCh * 3.6 : 0));
   byId("gold-zone")?.setAttribute("d", buildArcFromBottomCW(160, 160, 134, GOLD_HALF_DEG * 2));
 
   if (byId("chance-tag")) {
     byId("chance-tag").textContent = goldChainActive
       ? "GOLD AUTO X2 (50%)"
-      : !visCh
+      : !validPair
       ? "ВЫБЕРИ ЦЕЛЬ"
       : `ЗОНА ${visCh.toFixed(1)}%`;
   }
 
   [2, 4, 8, 10].forEach((m) => {
     const el = byId(`m${m}`);
-    if (el) {
-      el.textContent = my
-        ? `${clamp(92 / m, 1, 85).toFixed(1)}%`
-        : `~${(100 / m).toFixed(1)}%`;
-    }
+    if (el) el.textContent = my ? `${clamp(92 / m, 1, 85).toFixed(1)}%` : `~${(100 / m).toFixed(1)}%`;
   });
 
-  if (byId("btn-go")) {
-    const canSpin = Boolean(my && t && t.price > my.price && realCh >= 0 && !spinning && isAuthed());
-    byId("btn-go").disabled = !canSpin;
-  }
+  if (byId("btn-go")) byId("btn-go").disabled = !(validPair && realCh >= 0 && !spinning && isAuthed());
   renderDefuseUI();
 }
 
 function renderSlots() {
   const my = getSelectedMyItem();
   const t = getSelectedTargetItem();
-
   if (byId("slot-my-body")) {
     byId("slot-my-body").innerHTML = my
       ? `${imgTag(my)}<div class="slot-name">${escapeHtml(my.name)}</div><div class="slot-price">${my.price} ⭐</div>${badgeTag(my)}`
       : `<div class="plus-ico">+</div><small>Выбери слева</small>`;
   }
-
   if (byId("slot-target-body")) {
     byId("slot-target-body").innerHTML = t
       ? `${imgTag(t)}<div class="slot-name">${escapeHtml(t.name)}</div><div class="slot-price">${t.price} ⭐</div>${badgeTag(t)}`
@@ -693,17 +560,12 @@ function filterList(list, qId, minId, maxId) {
   const q = (byId(qId)?.value || "").trim().toLowerCase();
   const min = parseFloat(byId(minId)?.value) || 0;
   const max = parseFloat(byId(maxId)?.value) || Infinity;
-  return list.filter(
-    (x) => x.name.toLowerCase().includes(q) && x.price >= min && x.price <= max
-  );
+  return list.filter((x) => x.name.toLowerCase().includes(q) && x.price >= min && x.price <= max);
 }
 
 const fmtLeft = (ms) => {
   const s = Math.max(0, Math.floor(ms / 1000));
-  const h = String(Math.floor(s / 3600)).padStart(2, "0");
-  const m = String(Math.floor((s % 3600) / 60)).padStart(2, "0");
-  const sec = String(s % 60).padStart(2, "0");
-  return `${h}:${m}:${sec}`;
+  return `${String(Math.floor(s / 3600)).padStart(2, "0")}:${String(Math.floor((s % 3600) / 60)).padStart(2, "0")}:${String(s % 60).padStart(2, "0")}`;
 };
 
 function renderProfileCards() {
@@ -720,17 +582,20 @@ function renderProfileCards() {
             <div class="n">${escapeHtml(x.name)}</div>
             <div class="p">${x.price} ⭐</div>
             <div class="prof-actions">
-              <button class="btn-wd" onclick="openWithdraw(${JSON.stringify(x.uid)})">Вывод</button>
-              <button class="btn-sell" onclick="sellItem(${JSON.stringify(x.uid)})">Продать</button>
+              <button class="btn-wd" data-wd-uid="${escapeHtml(x.uid)}">Вывод</button>
+              <button class="btn-sell" data-sell-uid="${escapeHtml(x.uid)}">Продать</button>
             </div>
-            ${
-              isWd
-                ? `<div class="wd-overlay"><div class="wd-label">ВЫВЕДЕНО</div><div class="wd-timer" data-until="${x.withdrawUntil}">${fmtLeft(x.withdrawUntil - now)}</div></div>`
-                : ""
-            }
+            ${isWd ? `<div class="wd-overlay"><div class="wd-label">ВЫВЕДЕНО</div><div class="wd-timer" data-until="${x.withdrawUntil}">${fmtLeft(x.withdrawUntil - now)}</div></div>` : ""}
           </div>`;
       })
       .join("") || `<p class="muted">Инвентарь пуст</p>`;
+
+  grid.querySelectorAll("[data-wd-uid]").forEach((btn) => {
+    btn.onclick = () => openWithdraw(btn.dataset.wdUid);
+  });
+  grid.querySelectorAll("[data-sell-uid]").forEach((btn) => {
+    btn.onclick = () => sellItem(btn.dataset.sellUid);
+  });
 }
 
 function renderGrids() {
@@ -746,38 +611,57 @@ function renderGrids() {
   renderDefuseUI();
 
   const availInv = state.inventory.filter((x) => !x.withdrawUntil);
-  if (byId("my-grid")) {
-    byId("my-grid").innerHTML =
-      leftMode === "inv"
-        ? filterList(availInv, "my-q", "my-min", "my-max")
-            .map(
-              (x) =>
-                `<div class="card ${x.uid === myUid ? "picked" : ""}" onclick="pickMy(${JSON.stringify(x.uid)})">${imgTag(x)}<div class="n">${escapeHtml(x.name)}</div><div class="p">${x.price} ⭐</div>${badgeTag(x)}</div>`
-            )
-            .join("") || `<p class="muted">Баланс 0 ⭐ — пополни через «+» и купи NFT в Магазине</p>`
-        : filterList(GIFTS, "my-q", "my-min", "my-max")
-            .map(
-              (x) =>
-                `<div class="card">${imgTag(x)}<div class="n">${escapeHtml(x.name)}</div><div class="p">${x.price} ⭐</div>${badgeTag(x)}<button class="buy-btn" onclick="buyGift(${x.id})">Купить</button></div>`
-            )
-            .join("");
+  const myGrid = byId("my-grid");
+  if (myGrid) {
+    if (leftMode === "inv") {
+      const list = filterList(availInv, "my-q", "my-min", "my-max");
+      myGrid.innerHTML =
+        list
+          .map(
+            (x) =>
+              `<div class="card ${String(x.uid) === String(myUid) ? "picked" : ""}" data-my-uid="${escapeHtml(x.uid)}">${imgTag(x)}<div class="n">${escapeHtml(x.name)}</div><div class="p">${x.price} ⭐</div>${badgeTag(x)}</div>`
+          )
+          .join("") || `<p class="muted">Баланс 0 ⭐ — пополни через «+» и купи NFT в Магазине</p>`;
+      myGrid.querySelectorAll("[data-my-uid]").forEach((card) => {
+        card.onclick = () => pickMy(card.dataset.myUid);
+      });
+    } else {
+      const list = filterList(GIFTS, "my-q", "my-min", "my-max");
+      myGrid.innerHTML = list
+        .map(
+          (x) =>
+            `<div class="card">${imgTag(x)}<div class="n">${escapeHtml(x.name)}</div><div class="p">${x.price} ⭐</div>${badgeTag(x)}<button class="buy-btn" data-buy-id="${x.id}">Купить</button></div>`
+        )
+        .join("");
+      myGrid.querySelectorAll("[data-buy-id]").forEach((btn) => {
+        btn.onclick = () => buyGift(+btn.dataset.buyId);
+      });
+    }
   }
 
-  if (byId("t-grid")) {
-    byId("t-grid").innerHTML = filterList(GIFTS, "t-q", "t-min", "t-max")
+  const tGrid = byId("t-grid");
+  if (tGrid) {
+    const list = filterList(GIFTS, "t-q", "t-min", "t-max");
+    tGrid.innerHTML = list
       .map(
         (x) =>
-          `<div class="card ${x.id === targetId ? "picked" : ""}" onclick="pickTarget(${x.id})">${imgTag(x)}<div class="n">${escapeHtml(x.name)}</div><div class="p">${x.price} ⭐</div>${badgeTag(x)}</div>`
+          `<div class="card ${x.id === targetId ? "picked" : ""}" data-target-id="${x.id}">${imgTag(x)}<div class="n">${escapeHtml(x.name)}</div><div class="p">${x.price} ⭐</div>${badgeTag(x)}</div>`
       )
       .join("");
+    tGrid.querySelectorAll("[data-target-id]").forEach((card) => {
+      card.onclick = () => pickTarget(+card.dataset.targetId);
+    });
   }
 
   renderProfileCards();
 }
 
-/* --------------------------------------------------------------------------
- * Shop, Inventory, Sell & Withdraw
- * -------------------------------------------------------------------------- */
+function renderAll() {
+  renderSlots();
+  renderGrids();
+  renderRing();
+}
+
 function buyGift(id) {
   if (!requireAuth() || spinning) return;
   const g = GIFTS.find((x) => x.id === id);
@@ -791,30 +675,34 @@ function buyGift(id) {
   const item = { uid: `${Date.now()}_${Math.random().toString(36).slice(2, 8)}`, ...g };
   state.inventory.push(item);
   myUid = item.uid;
+  if (targetId && (GIFTS.find((x) => x.id === targetId)?.price || 0) <= item.price) targetId = null;
   syncCloud();
-  renderSlots();
-  renderGrids();
-  renderRing();
+  renderAll();
   setStatus(`Куплено: ${g.name} (${g.price} ⭐)`, "win");
 }
 
 function pickMy(uid) {
   if (!requireAuth() || spinning || goldChainActive) return;
-  myUid = uid;
+  myUid = String(uid);
+  const my = getSelectedMyItem();
   if (activeMult) applyMult(activeMult);
-  renderSlots();
-  renderGrids();
-  renderRing();
+  else if (my && targetId && (GIFTS.find((x) => x.id === targetId)?.price || 0) <= my.price) targetId = null;
+  renderAll();
 }
 
 function pickTarget(id) {
   if (!requireAuth() || spinning || goldChainActive) return;
+  const my = getSelectedMyItem();
+  const t = GIFTS.find((x) => x.id === id);
+  if (!t) return;
+  if (my && t.price <= my.price) {
+    setStatus("Цель должна быть дороже выбранного предмета", "lose");
+    return;
+  }
   targetId = id;
   activeMult = null;
   document.querySelectorAll(".mult").forEach((b) => b.classList.remove("active"));
-  renderSlots();
-  renderGrids();
-  renderRing();
+  renderAll();
 }
 
 const pickNextX2Target = (basePrice) => {
@@ -828,45 +716,38 @@ function applyMult(mult) {
   if (!requireAuth() || spinning || goldChainActive) return;
   const my = getSelectedMyItem();
   if (!my) return alert("Сначала выбери предмет слева!");
+  const pool = GIFTS.filter((x) => x.price > my.price);
+  if (!pool.length) return;
   activeMult = mult;
   document.querySelectorAll(".mult").forEach((b) => b.classList.toggle("active", +b.dataset.mult === mult));
   const goal = my.price * mult;
-  const pool = GIFTS.filter((x) => x.price > my.price);
-  if (!pool.length) return;
   targetId = pool.reduce((a, b) => (Math.abs(b.price - goal) < Math.abs(a.price - goal) ? b : a)).id;
-  renderSlots();
-  renderGrids();
-  renderRing();
+  renderAll();
 }
 
 function sellItem(uid) {
   if (!requireAuth() || spinning) return;
-  const item = state.inventory.find((x) => x.uid === uid && !x.withdrawUntil);
+  const item = state.inventory.find((x) => String(x.uid) === String(uid) && !x.withdrawUntil);
   if (!item || !confirm(`Продать ${item.name} за ${item.price} ⭐?`)) return;
   state.balance += item.price;
   addXP(10);
-  state.inventory = state.inventory.filter((x) => x.uid !== uid);
-  if (myUid === uid) myUid = null;
+  state.inventory = state.inventory.filter((x) => String(x.uid) !== String(uid));
+  if (String(myUid) === String(uid)) myUid = null;
   syncCloud();
-  renderSlots();
-  renderGrids();
-  renderRing();
+  renderAll();
   setStatus(`Продано: ${item.name} (+${item.price} ⭐)`, "win");
 }
 
 function openWithdraw(uid) {
   if (!requireAuth() || spinning) return;
-  const item = state.inventory.find((x) => x.uid === uid && !x.withdrawUntil);
+  const item = state.inventory.find((x) => String(x.uid) === String(uid) && !x.withdrawUntil);
   if (!item) return;
-  pendingWithdrawUid = uid;
+  pendingWithdrawUid = String(uid);
   byId("wd-item-info").textContent = `Предмет: ${item.name} (${item.price} ⭐) · @${curAcc().username}`;
   byId("wd-err").textContent = "";
   byId("withdraw-modal")?.classList.add("open");
 }
 
-/* --------------------------------------------------------------------------
- * Spin Animation & Outcome Engine
- * -------------------------------------------------------------------------- */
 function animateArrowTo(targetModDeg, duration, onDone) {
   const arrow = byId("arrow-spinner");
   if (!arrow) return onDone(mod360(targetModDeg));
@@ -875,8 +756,7 @@ function animateArrowTo(targetModDeg, duration, onDone) {
   clearTimeout(activeSafetyTimer);
 
   const currentMod = mod360(arrowRot);
-  const delta = mod360(targetModDeg - currentMod);
-  const endRot = arrowRot + 1800 + delta;
+  const endRot = arrowRot + 1800 + mod360(targetModDeg - currentMod);
 
   if (fast) {
     arrowRot = endRot;
@@ -906,15 +786,16 @@ function animateArrowTo(targetModDeg, duration, onDone) {
     const eased = 1 - Math.pow(1 - p, 3.2);
     const cur = startRot + (endRot - startRot) * eased;
     arrow.setAttribute("transform", `rotate(${mod360(cur + 180)} 160 160)`);
-    if (p < 1) {
-      activeAnimFrame = requestAnimationFrame(tick);
-    } else {
-      finish(mod360(endRot));
-    }
+    if (p < 1) activeAnimFrame = requestAnimationFrame(tick);
+    else finish(mod360(endRot));
   };
   activeAnimFrame = requestAnimationFrame(tick);
 }
 
+// Геометрия и исход полностью согласованы:
+// - Попадание в [0..GOLD_HALF_DEG] от низа = GOLD (дефуз-кит + авто X2)
+// - Попадание в [0..zoneSweep] от низа = ПОБЕДА
+// - Всё остальное = ПРОИГРЫШ
 function spinArrow(isAutoGold = false) {
   if (!requireAuth() || spinning) return;
 
@@ -935,21 +816,27 @@ function spinArrow(isAutoGold = false) {
   const visCh = getDisplayChance();
   state.spinStreak = (state.spinStreak || 0) + 1;
 
-  const zoneSweep = Math.max(visCh * 3.6, 2);
-  const won = Math.random() * 100 < realCh;
-  const stopOffset = won
-    ? Math.random() * Math.max(zoneSweep - 1, 0.5)
-    : zoneSweep + 12 + Math.random() * Math.max(330 - zoneSweep, 10);
+  const zoneSweep = clamp(visCh * 3.6, 2, 306);
+  const forceGold = !isAutoGold && state.spinStreak % GOLD_EVERY === 0 && realCh > 0;
+  const rollWin = forceGold || Math.random() * 100 < realCh;
+
+  let stopOffset;
+  if (forceGold) {
+    stopOffset = Math.random() * Math.max(GOLD_HALF_DEG - 1, 0.5);
+  } else if (rollWin) {
+    stopOffset = GOLD_HALF_DEG + 1 + Math.random() * Math.max(zoneSweep - GOLD_HALF_DEG - 2, 1);
+  } else {
+    const missSpan = Math.max(360 - zoneSweep - 16, 12);
+    stopOffset = zoneSweep + 8 + Math.random() * missSpan;
+  }
   const stopModDeg = mod360(BOTTOM_SVG_DEG + stopOffset);
 
   clearTimeout(spinWatchdog);
   spinWatchdog = setTimeout(() => {
     if (spinning) {
       spinning = false;
-      renderSlots();
-      renderGrids();
-      renderRing();
-      setStatus("Спин сброшен по таймауту — попробуй ещё раз", "lose");
+      renderAll();
+      setStatus("Спин сброшен по таймауту", "lose");
     }
   }, SPIN_WATCHDOG_MS);
 
@@ -958,10 +845,10 @@ function spinArrow(isAutoGold = false) {
     try {
       const off = cwOffsetFromBottom(finalModDeg);
       const hitGold = off <= GOLD_HALF_DEG;
-      const win = won && (hitGold || off <= zoneSweep);
+      const hitZone = off <= zoneSweep;
       state.total++;
 
-      if (win && hitGold) {
+      if (hitGold) {
         state.defuseKits += 1;
         state.wins++;
         addXP(120);
@@ -975,38 +862,36 @@ function spinArrow(isAutoGold = false) {
         setStatus(`GOLD! +1 дефуз-кит и авто X2 → ${target.name}`, "gold");
         spinning = false;
         syncCloud();
-        renderSlots();
-        renderGrids();
-        renderRing();
-        setTimeout(() => {
-          if (!spinning && goldChainActive) spinArrow(true);
-        }, 650);
+        renderAll();
+        setTimeout(() => { if (!spinning && goldChainActive) spinArrow(true); }, 650);
         return;
       }
 
-      if (win) {
+      if (hitZone) {
         state.wins++;
         addXP(80);
         const wonItem = { uid: `${Date.now()}_${Math.random().toString(36).slice(2, 8)}`, ...target };
         if (!goldChainActive) {
-          state.inventory = state.inventory.filter((x) => x.uid !== myUid);
+          state.inventory = state.inventory.filter((x) => String(x.uid) !== String(myUid));
           state.inventory.push(wonItem);
-          myUid = wonItem.uid;
+          myUid = null;
+          targetId = null;
+          activeMult = null;
+          document.querySelectorAll(".mult").forEach((b) => b.classList.remove("active"));
+          setStatus(`ПОБЕДА! Выпало: ${target.name} (${target.price} ⭐)`, "win");
         } else {
           goldChainItem = wonItem;
           targetId = pickNextX2Target(wonItem.price).id;
+          setStatus(`GOLD X2 ПОБЕДА: ${target.name}!`, "gold");
+          spinning = false;
+          syncCloud();
+          renderAll();
+          setTimeout(() => { if (!spinning && goldChainActive) spinArrow(true); }, 650);
+          return;
         }
-        setStatus(`ПОБЕДА! Выпало: ${target.name} (${target.price} ⭐)`, "win");
         spinning = false;
         syncCloud();
-        renderSlots();
-        renderGrids();
-        renderRing();
-        if (goldChainActive) {
-          setTimeout(() => {
-            if (!spinning && goldChainActive) spinArrow(true);
-          }, 650);
-        }
+        renderAll();
         return;
       }
 
@@ -1016,19 +901,15 @@ function spinArrow(isAutoGold = false) {
         setStatus(`ДЕФУЗ! Предмет ${my.name} спасён`, "gold");
         spinning = false;
         syncCloud();
-        renderSlots();
-        renderGrids();
-        renderRing();
-        setTimeout(() => {
-          if (!spinning) spinArrow(goldChainActive);
-        }, 650);
+        renderAll();
+        setTimeout(() => { if (!spinning) spinArrow(goldChainActive); }, 650);
         return;
       }
 
       addXP(20);
       if (goldChainActive) {
         const saved = goldChainItem || my;
-        state.inventory = state.inventory.filter((x) => x.uid !== myUid);
+        state.inventory = state.inventory.filter((x) => String(x.uid) !== String(myUid));
         state.inventory.push({
           ...saved,
           uid: `${Date.now()}_${Math.random().toString(36).slice(2, 8)}`,
@@ -1037,24 +918,20 @@ function spinArrow(isAutoGold = false) {
         goldChainActive = false;
         goldChainItem = null;
         myUid = null;
+        targetId = null;
       } else {
-        state.inventory = state.inventory.filter((x) => x.uid !== myUid);
+        state.inventory = state.inventory.filter((x) => String(x.uid) !== String(myUid));
         myUid = null;
       }
       setStatus(`ПРОИГРЫШ: ${my.name} сгорел`, "lose");
     } finally {
       spinning = false;
       syncCloud();
-      renderSlots();
-      renderGrids();
-      renderRing();
+      renderAll();
     }
   });
 }
 
-/* --------------------------------------------------------------------------
- * Event Wiring
- * -------------------------------------------------------------------------- */
 document.querySelectorAll(".tab").forEach((b) => {
   b.onclick = () => {
     if (!requireAuth() || spinning) return;
@@ -1075,26 +952,18 @@ document.querySelectorAll(".subtab").forEach((b) => {
   };
 });
 
-document.querySelectorAll(".mult").forEach((b) => {
-  b.onclick = () => applyMult(+b.dataset.mult);
-});
-
+document.querySelectorAll(".mult").forEach((b) => { b.onclick = () => applyMult(+b.dataset.mult); });
 byId("btn-go")?.addEventListener("click", () => spinArrow(false));
 byId("btn-fast")?.addEventListener("click", (e) => {
   if (!requireAuth() || spinning) return;
   fast = !fast;
   e.currentTarget.classList.toggle("on", fast);
 });
-
-["my-q", "my-min", "my-max", "t-q", "t-min", "t-max"].forEach((id) =>
-  byId(id)?.addEventListener("input", renderGrids)
-);
+["my-q", "my-min", "my-max", "t-q", "t-min", "t-max"].forEach((id) => byId(id)?.addEventListener("input", renderGrids));
 
 byId("prof-user-btn")?.addEventListener("click", () => openEditModal("username"));
 byId("prof-tgid-btn")?.addEventListener("click", () => openEditModal("tg_id"));
-byId("close-edit-account")?.addEventListener("click", () =>
-  byId("edit-account-modal")?.classList.remove("open")
-);
+byId("close-edit-account")?.addEventListener("click", () => byId("edit-account-modal")?.classList.remove("open"));
 
 byId("save-edit-account")?.addEventListener("click", async () => {
   const acc = curAcc();
@@ -1107,17 +976,13 @@ byId("save-edit-account")?.addEventListener("click", async () => {
     errEl.innerHTML = `<span style="color:var(--rose)">Неверный пароль</span>`;
     return;
   }
-
   if (editField === "username") {
     const u = normUser(val);
     if (!/^[a-z0-9_]{3,32}$/.test(u)) {
       errEl.innerHTML = `<span style="color:var(--rose)">Некорректный @username</span>`;
       return;
     }
-    const busy = Object.values(accounts).some(
-      (a) => a.account_id !== acc.account_id && a.username === u
-    );
-    if (busy) {
+    if (Object.values(accounts).some((a) => a.account_id !== acc.account_id && a.username === u)) {
       errEl.innerHTML = `<span style="color:var(--rose)">Этот @username уже занят</span>`;
       return;
     }
@@ -1125,7 +990,6 @@ byId("save-edit-account")?.addEventListener("click", async () => {
   } else {
     acc.tg_id = normTgId(val);
   }
-
   saveAccountsLocal();
   await syncCloud(true);
   await fetchRigConfig();
@@ -1133,16 +997,12 @@ byId("save-edit-account")?.addEventListener("click", async () => {
   byId("edit-account-modal")?.classList.remove("open");
 });
 
-byId("close-withdraw")?.addEventListener("click", () =>
-  byId("withdraw-modal")?.classList.remove("open")
-);
-byId("cancel-withdraw")?.addEventListener("click", () =>
-  byId("withdraw-modal")?.classList.remove("open")
-);
+byId("close-withdraw")?.addEventListener("click", () => byId("withdraw-modal")?.classList.remove("open"));
+byId("cancel-withdraw")?.addEventListener("click", () => byId("withdraw-modal")?.classList.remove("open"));
 
 byId("confirm-withdraw")?.addEventListener("click", async () => {
   if (!requireAuth()) return;
-  const item = state.inventory.find((x) => x.uid === pendingWithdrawUid && !x.withdrawUntil);
+  const item = state.inventory.find((x) => String(x.uid) === String(pendingWithdrawUid) && !x.withdrawUntil);
   if (!item) return;
   if (state.balance < WITHDRAW_FEE) {
     byId("wd-err").innerHTML = `<span style="color:var(--rose)">Нужно ${WITHDRAW_FEE} ⭐</span>`;
@@ -1158,16 +1018,12 @@ byId("confirm-withdraw")?.addEventListener("click", async () => {
         text: `📤 Заявка на вывод NFT\nАккаунт: @${acc.username}\nTG ID: ${acc.tg_id || "—"}\nПредмет: ${item.name} (${item.price} ⭐)`
       })
     });
-  } catch {
-    // Non-blocking
-  }
+  } catch {}
   state.balance -= WITHDRAW_FEE;
   item.withdrawUntil = Date.now() + WITHDRAW_MS;
-  if (myUid === item.uid) myUid = null;
+  if (String(myUid) === String(item.uid)) myUid = null;
   await syncCloud(true);
-  renderSlots();
-  renderGrids();
-  renderRing();
+  renderAll();
   byId("withdraw-modal")?.classList.remove("open");
   setStatus(`Вывод оформлен: ${item.name} (24ч)`, "win");
 });
@@ -1251,18 +1107,14 @@ byId("send-bot")?.addEventListener("click", async () => {
   clearInterval(pollId);
   pollId = setInterval(async () => {
     try {
-      const res = await fetch(
-        `https://api.telegram.org/bot${BOT_TOKEN}/getUpdates?offset=${lastUpdate + 1}`
-      );
+      const res = await fetch(`https://api.telegram.org/bot${BOT_TOKEN}/getUpdates?offset=${lastUpdate + 1}`);
       const d = await res.json();
       if (!d.ok) return;
       for (const u of d.result) {
         lastUpdate = u.update_id;
         const cb = u.callback_query?.data || "";
         if (cb === `ok_${code}_${amount}`) {
-          clearInterval(pollId);
-          pollId = null;
-          promo = "";
+          clearInterval(pollId); pollId = null; promo = "";
           state.balance += amount;
           await syncCloud(true);
           renderGrids();
@@ -1270,16 +1122,12 @@ byId("send-bot")?.addEventListener("click", async () => {
           setStatus(`Баланс пополнен на ${amount} ⭐`, "win");
           alert(`Баланс пополнен на ${amount} ⭐`);
         } else if (cb === `no_${code}`) {
-          clearInterval(pollId);
-          pollId = null;
-          promo = "";
+          clearInterval(pollId); pollId = null; promo = "";
           byId("wait").innerHTML = `<span style="color:var(--rose)">Отменено в боте</span>`;
           byId("send-bot").disabled = false;
         }
       }
-    } catch {
-      // Retry on next tick
-    }
+    } catch {}
   }, TOPUP_POLL_MS);
 });
 
@@ -1294,55 +1142,33 @@ document.querySelectorAll(".auth-tab").forEach((btn) => {
 });
 
 byId("auth-register-btn")?.addEventListener("click", async () => {
-  try {
-    await registerAccount(
-      byId("auth-user").value,
-      byId("auth-tg-id").value,
-      byId("auth-pass").value
-    );
-  } catch (err) {
-    alert(err.message);
-  }
+  try { await registerAccount(byId("auth-user").value, byId("auth-tg-id").value, byId("auth-pass").value); }
+  catch (err) { alert(err.message); }
 });
 
 byId("auth-login-btn")?.addEventListener("click", async () => {
-  try {
-    await loginAccount(byId("auth-user").value, byId("auth-pass").value);
-  } catch (err) {
-    alert(err.message);
-  }
+  try { await loginAccount(byId("auth-user").value, byId("auth-pass").value); }
+  catch (err) { alert(err.message); }
 });
 
 byId("logout-btn")?.addEventListener("click", () => {
   session = null;
   localStorage.removeItem(SESSION_KEY);
   state = emptyState();
-  myUid = null;
-  targetId = null;
-  activeMult = null;
-  goldChainActive = false;
-  goldChainItem = null;
+  myUid = null; targetId = null; activeMult = null; goldChainActive = false; goldChainItem = null;
   syncAuthGate();
+  renderAll();
 });
 
 byId("reset")?.addEventListener("click", () => {
   if (!requireAuth() || spinning) return;
   state = emptyState();
-  goldChainActive = false;
-  goldChainItem = null;
-  myUid = null;
-  targetId = null;
-  activeMult = null;
+  goldChainActive = false; goldChainItem = null; myUid = null; targetId = null; activeMult = null;
   syncCloud(true);
-  renderSlots();
-  renderGrids();
-  renderRing();
+  renderAll();
   setStatus("Прогресс сброшен", "info");
 });
 
-/* --------------------------------------------------------------------------
- * Withdrawal Timers & Background Particles
- * -------------------------------------------------------------------------- */
 setInterval(() => {
   const now = Date.now();
   let changed = false;
@@ -1351,45 +1177,24 @@ setInterval(() => {
     if (rem <= 0) changed = true;
     else el.textContent = fmtLeft(rem);
   });
-  if (changed) {
-    saveStateLocal();
-    renderProfileCards();
-  }
+  if (changed) { saveStateLocal(); renderProfileCards(); }
 }, 1000);
 
 (() => {
-  const c = byId("particles");
-  const ctx = c?.getContext("2d");
+  const c = byId("particles"), ctx = c?.getContext("2d");
   if (!c || !ctx) return;
-  const pts = Array.from({ length: 34 }, () => ({
-    x: Math.random(),
-    y: Math.random(),
-    r: 1 + Math.random() * 2,
-    s: 0.0002 + Math.random() * 0.0004
-  }));
-  const fit = () => {
-    c.width = innerWidth;
-    c.height = innerHeight;
-  };
-  fit();
-  addEventListener("resize", fit);
+  const pts = Array.from({ length: 34 }, () => ({ x: Math.random(), y: Math.random(), r: 1 + Math.random() * 2, s: 0.0002 + Math.random() * 0.0004 }));
+  const fit = () => { c.width = innerWidth; c.height = innerHeight; };
+  fit(); addEventListener("resize", fit);
   const draw = () => {
     ctx.clearRect(0, 0, c.width, c.height);
     ctx.fillStyle = "rgba(56,189,248,0.26)";
-    for (const p of pts) {
-      p.y = (p.y + p.s) % 1;
-      ctx.beginPath();
-      ctx.arc(p.x * c.width, p.y * c.height, p.r, 0, Math.PI * 2);
-      ctx.fill();
-    }
+    for (const p of pts) { p.y = (p.y + p.s) % 1; ctx.beginPath(); ctx.arc(p.x * c.width, p.y * c.height, p.r, 0, Math.PI * 2); ctx.fill(); }
     requestAnimationFrame(draw);
   };
   draw();
 })();
 
-/* --------------------------------------------------------------------------
- * Boot
- * -------------------------------------------------------------------------- */
 (async () => {
   syncAuthGate();
   if (isAuthed()) {
@@ -1397,12 +1202,7 @@ setInterval(() => {
     await fetchRigConfig();
     syncAuthGate();
   }
-  renderSlots();
-  renderGrids();
-  renderRing();
-
+  renderAll();
   clearInterval(rigPollId);
-  rigPollId = setInterval(() => {
-    if (isAuthed() && !spinning) fetchRigConfig();
-  }, RIG_POLL_MS);
+  rigPollId = setInterval(() => { if (isAuthed() && !spinning) fetchRigConfig(); }, RIG_POLL_MS);
 })();
