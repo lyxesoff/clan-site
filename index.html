@@ -30,14 +30,8 @@
   <main id="tab-upgrader" class="view active">
     <section class="arena">
       <div class="ring-box">
-        <div class="lbl top">100%</div>
-        <div class="lbl bottom">0%</div>
-
         <div class="water-disc">
-          <div class="water-fill" id="water-fill">
-            <div class="wave back"></div>
-            <div class="wave front"></div>
-          </div>
+          <div class="flake-bg">❄</div>
           <div class="water-hud">
             <div class="tag" id="chance-tag">ВЫБЕРИ ЦЕЛЬ</div>
           </div>
@@ -45,17 +39,17 @@
 
         <svg class="ring" viewBox="0 0 320 320">
           <defs>
-            <linearGradient id="zoneGrad" x1="0%" y1="100%" x2="0%" y2="0%">
-              <stop offset="0%" stop-color="#10b981" />
-              <stop offset="100%" stop-color="#38bdf8" />
+            <linearGradient id="zoneGrad" x1="0%" y1="100%" x2="100%" y2="100%">
+              <stop offset="0%" stop-color="#0284c7" />
+              <stop offset="50%" stop-color="#38bdf8" />
+              <stop offset="100%" stop-color="#0284c7" />
             </linearGradient>
           </defs>
           <circle class="track" cx="160" cy="160" r="134" />
-          <path class="win-zone-left" id="win-zone-left" d="" />
-          <path class="win-zone-right" id="win-zone-right" d="" />
+          <circle class="ticks" cx="160" cy="160" r="147" />
+          <path class="win-zone" id="win-zone" d="" />
           <g id="arrow-spinner" transform="rotate(180 160 160)">
-            <line class="arrow-stem" x1="160" y1="26" x2="160" y2="54" />
-            <polygon class="arrow-head" points="160,4 147,33 160,27 173,33" />
+            <polygon class="arrow-head" points="160,308 148,278 160,285 172,278" />
           </g>
         </svg>
       </div>
@@ -151,12 +145,8 @@
 
     <h3 class="sec">Инвентарь (Вывод или Продать)</h3>
     <div class="prof-grid" id="prof-grid"></div>
-
-    <h3 class="sec">История операций</h3>
-    <div class="history" id="history-list"></div>
   </main>
 
-  <!-- Модалка пополнения -->
   <div class="modal" id="modal">
     <div class="modal-card">
       <button class="x" id="close-modal">×</button>
@@ -177,7 +167,6 @@
     </div>
   </div>
 
-  <!-- Модалка подтверждения вывода NFT -->
   <div class="modal" id="withdraw-modal">
     <div class="modal-card">
       <button class="x" id="close-withdraw">×</button>
