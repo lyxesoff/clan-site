@@ -5,36 +5,56 @@ const IMG_DIR = "./fotki";
 const fileUrl = (name) => `${IMG_DIR}/${encodeURIComponent(name)}.webp`;
 
 const GIFTS = [
-  { id: 1,  name: "Heart",               price: 15,   file: "Heart" },
-  { id: 2,  name: "Heart Locket",        price: 25,   file: "Heart Locket" },
-  { id: 3,  name: "Teddy Bear",          price: 45,   file: "Teddy Bear" },
-  { id: 4,  name: "Rose",                price: 60,   file: "Rose" },
-  { id: 5,  name: "Birthday Cake",       price: 90,   file: "Birthday Cake" },
-  { id: 6,  name: "Ice Crystal",         price: 140,  file: "Ice Crystal" },
-  { id: 7,  name: "Flowers",             price: 210,  file: "Flowers" },
-  { id: 8,  name: "Rocket",              price: 300,  file: "Rocket" },
-  { id: 9,  name: "Choco Almond",        price: 380,  file: "Choco Almond" },
-  { id: 10, name: "Spicy Beef",          price: 450,  file: "Spicy Beef" },
-  { id: 11, name: "Sharp Tongue",        price: 540,  file: "Sharp Tongue" },
-  { id: 12, name: "Striker",             price: 680,  file: "Striker" },
-  { id: 13, name: "Trophy",              price: 820,  file: "Trophy" },
-  { id: 14, name: "Twin Peaks",          price: 950,  file: "Twin Peaks" },
-  { id: 15, name: "Quarterback",         price: 1150, file: "Quarterback" },
-  { id: 16, name: "Tribal Totem",        price: 1400, file: "Tribal Totem" },
-  { id: 17, name: "SnoopDog",            price: 1750, file: "SnoopDog" },
-  { id: 18, name: "Diamond",             price: 2200, file: "Diamond" },
-  { id: 19, name: "Golden World Trophy", price: 2900, file: "Golden World Trophy" },
-  { id: 20, name: "Gem Signet",          price: 3600, file: "Gem Signet" },
-  { id: 21, name: "Swiss Watch",         price: 4400, file: "Swiss Watch" },
-  { id: 22, name: "Durov's Cap",         price: 5500, file: "Durov's Cap" }
+  { id: 1,  name: "Heart",               price: 15,     tier: "common", label: "Обычный",    file: "Heart" },
+  { id: 2,  name: "Teddy Bear",          price: 15,     tier: "common", label: "Обычный",    file: "Teddy Bear" },
+  { id: 3,  name: "Rose",                price: 25,     tier: "common", label: "Обычный",    file: "Rose" },
+  { id: 4,  name: "Birthday Cake",       price: 50,     tier: "common", label: "Обычный",    file: "Birthday Cake" },
+  { id: 5,  name: "Flowers (Bouquet)",   price: 50,     tier: "common", label: "Обычный",    file: "Flowers" },
+  { id: 6,  name: "Rocket",              price: 50,     tier: "common", label: "Обычный",    file: "Rocket" },
+  { id: 7,  name: "Trophy",              price: 100,    tier: "common", label: "Обычный",    file: "Trophy" },
+  { id: 8,  name: "Diamond",             price: 100,    tier: "common", label: "Обычный",    file: "Diamond" },
+  { id: 9,  name: "Ice Cream",           price: 357,    tier: "nft",    label: "NFT",        file: "Choco Almond" },
+  { id: 10, name: "Ramen",               price: 357,    tier: "nft",    label: "NFT",        file: "Spicy Beef" },
+  { id: 11, name: "Telegram Backpack",   price: 357,    tier: "nft",    label: "NFT",        file: "Striker" },
+  { id: 12, name: "Liberty Torch",       price: 357,    tier: "nft",    label: "NFT",        file: "Tribal Totem" },
+  { id: 13, name: "Socks",               price: 358,    tier: "nft",    label: "NFT",        file: "Twin Peaks" },
+  { id: 14, name: "Liberty Figure",      price: 383,    tier: "nft",    label: "NFT",        file: "Quarterback" },
+  { id: 15, name: "SnoopDog",            price: 399,    tier: "nft",    label: "NFT",        file: "SnoopDog" },
+  { id: 16, name: "Sharp Tongue",        price: 3386,   tier: "nft",    label: "NFT",        file: "Sharp Tongue" },
+  { id: 17, name: "Ice Crystal",         price: 5643,   tier: "nft",    label: "NFT",        file: "Ice Crystal" },
+  { id: 18, name: "Gem Signet",          price: 20000,  tier: "rare",   label: "Редкий NFT", file: "Gem Signet" },
+  { id: 19, name: "Swiss Watch",         price: 25000,  tier: "rare",   label: "Редкий NFT", file: "Swiss Watch" },
+  { id: 20, name: "Golden World Trophy", price: 35000,  tier: "rare",   label: "Редкий NFT", file: "Golden World Trophy" },
+  { id: 21, name: "Heart Locket",        price: 45000,  tier: "rare",   label: "Редкий NFT", file: "Heart Locket" },
+  { id: 22, name: "Durov's Cap",         price: 100000, tier: "top",    label: "Топ NFT",    file: "Durov's Cap" }
 ];
 
-const KEY = "nft_upgrader_verified_v3";
-let state = JSON.parse(localStorage.getItem(KEY)) || {
-  balance: 0, total: 0, wins: 0, inventory: [], history: []
-};
+const KEY = "nft_upgrader_prices_v5";
+[
+  "nft_full_state", "nft_neon_state_v1", "nft_upgrader_fotki_v1",
+  "nft_upgrader_water_v1", "nft_upgrader_side_shop_v1",
+  "nft_upgrader_verified_v2", "nft_upgrader_verified_v3", "nft_upgrader_zero_v4"
+].forEach(k => localStorage.removeItem(k));
 
-let leftMode = "inv";
+const createEmptyState = () => ({ balance: 0, total: 0, wins: 0, inventory: [], history: [] });
+
+let state = (() => {
+  try {
+    const raw = JSON.parse(localStorage.getItem(KEY));
+    if (!raw) return createEmptyState();
+    return {
+      balance: Number.isFinite(+raw.balance) ? Math.max(0, +raw.balance) : 0,
+      total: +raw.total || 0,
+      wins: +raw.wins || 0,
+      inventory: Array.isArray(raw.inventory) ? raw.inventory : [],
+      history: Array.isArray(raw.history) ? raw.history : []
+    };
+  } catch {
+    return createEmptyState();
+  }
+})();
+
+let leftMode = "inv", payMethod = "stars";
 let myUid = null, targetId = null, activeMult = null, fast = false, spinning = false;
 let arrowDeg = 180, promo = "", pollId = null, lastUpdate = 0;
 
@@ -44,6 +64,7 @@ const addHistory = (title, meta) => {
   state.history = state.history.slice(0, 25);
 };
 const imgTag = (g) => `<img src="${fileUrl(g.file)}" alt="${g.name}" loading="lazy" onerror="this.style.opacity=0.2">`;
+const badgeTag = (g) => `<div class="badge ${g.tier}">${g.label}</div>`;
 
 function describeBottomUpArc(cx, cy, r, pct) {
   if (pct <= 0) return "";
@@ -83,10 +104,10 @@ function renderSlots() {
   const my = state.inventory.find(x => x.uid === myUid);
   const t = GIFTS.find(x => x.id === targetId);
   document.getElementById("slot-my-body").innerHTML = my
-    ? `${imgTag(my)}<div class="slot-name">${my.name}</div><div class="slot-price">${my.price} ⭐</div>`
+    ? `${imgTag(my)}<div class="slot-name">${my.name}</div><div class="slot-price">${my.price} ⭐</div>${badgeTag(my)}`
     : `<div class="plus-ico">+</div><small>Выбери слева</small>`;
   document.getElementById("slot-target-body").innerHTML = t
-    ? `${imgTag(t)}<div class="slot-name">${t.name}</div><div class="slot-price">${t.price} ⭐</div>`
+    ? `${imgTag(t)}<div class="slot-name">${t.name}</div><div class="slot-price">${t.price} ⭐</div>${badgeTag(t)}`
     : `<div class="plus-ico">+</div><small>Выбери справа</small>`;
 }
 
@@ -113,13 +134,13 @@ function renderGrids() {
   if (leftMode === "inv") {
     leftGrid.innerHTML = filterList(state.inventory, "my-q", "my-min", "my-max").map(x => `
       <div class="card ${x.uid === myUid ? "picked" : ""}" onclick="pickMy(${x.uid})">
-        ${imgTag(x)}<div class="n">${x.name}</div><div class="p">${x.price} ⭐</div>
+        ${imgTag(x)}<div class="n">${x.name}</div><div class="p">${x.price} ⭐</div>${badgeTag(x)}
       </div>
     `).join("") || `<p class="muted">Баланс 0 ⭐ — пополни через «+» и купи NFT в Магазине</p>`;
   } else {
     leftGrid.innerHTML = filterList(GIFTS, "my-q", "my-min", "my-max").map(x => `
       <div class="card">
-        ${imgTag(x)}<div class="n">${x.name}</div><div class="p">${x.price} ⭐</div>
+        ${imgTag(x)}<div class="n">${x.name}</div><div class="p">${x.price} ⭐</div>${badgeTag(x)}
         <button class="buy-btn" onclick="buyGift(${x.id})">Купить</button>
       </div>
     `).join("");
@@ -127,13 +148,13 @@ function renderGrids() {
 
   document.getElementById("t-grid").innerHTML = filterList(GIFTS, "t-q", "t-min", "t-max").map(x => `
     <div class="card ${x.id === targetId ? "picked" : ""}" onclick="pickTarget(${x.id})">
-      ${imgTag(x)}<div class="n">${x.name}</div><div class="p">${x.price} ⭐</div>
+      ${imgTag(x)}<div class="n">${x.name}</div><div class="p">${x.price} ⭐</div>${badgeTag(x)}
     </div>
   `).join("");
 
   document.getElementById("prof-grid").innerHTML = state.inventory.map(x => `
     <div class="card" onclick="sellItem(${x.uid})">
-      ${imgTag(x)}<div class="n">${x.name}</div><div class="p">${x.price} ⭐ · Продать</div>
+      ${imgTag(x)}<div class="n">${x.name}</div><div class="p">${x.price} ⭐ · Продать</div>${badgeTag(x)}
     </div>
   `).join("") || `<p class="muted">Инвентарь пуст</p>`;
 
@@ -261,48 +282,75 @@ document.getElementById("btn-go").onclick = spinArrow;
 document.getElementById("btn-fast").onclick = (e) => { fast = !fast; e.currentTarget.classList.toggle("on", fast); };
 ["my-q", "my-min", "my-max", "t-q", "t-min", "t-max"].forEach(id => document.getElementById(id).oninput = renderGrids);
 
-// Topup + Bot
+// Topup -> сразу шлёт заявку в бота (и для звёзд, и для карты)
 const modal = document.getElementById("modal");
-document.getElementById("open-topup").onclick = () => modal.classList.add("open");
-document.getElementById("prof-topup").onclick = () => modal.classList.add("open");
+const syncPayUI = () => {
+  const isCard = payMethod === "card";
+  document.getElementById("qr-box").style.display = isCard ? "block" : "none";
+  if (isCard && !promo) {
+    promo = "PAY-" + Math.floor(1000 + Math.random() * 9000);
+    document.getElementById("promo").textContent = promo;
+  }
+};
+
+document.getElementById("open-topup").onclick = () => {
+  document.getElementById("wait").textContent = "";
+  document.getElementById("send-bot").disabled = false;
+  syncPayUI();
+  modal.classList.add("open");
+};
+document.getElementById("prof-topup").onclick = document.getElementById("open-topup").onclick;
 document.getElementById("close-modal").onclick = () => { modal.classList.remove("open"); clearInterval(pollId); };
 
 document.querySelectorAll(".method").forEach(m => m.onclick = () => {
   document.querySelectorAll(".method").forEach(x => x.classList.remove("active"));
   m.classList.add("active");
-  const isCard = m.dataset.m === "card";
-  document.getElementById("m-stars").style.display = isCard ? "none" : "block";
-  document.getElementById("m-card").style.display = isCard ? "block" : "none";
+  payMethod = m.dataset.m;
+  promo = "";
+  syncPayUI();
 });
-
-document.getElementById("gen-qr").onclick = () => {
-  promo = "PAY-" + Math.floor(1000 + Math.random() * 9000);
-  document.getElementById("promo").textContent = promo;
-  document.getElementById("qr-wrap").style.display = "block";
-  document.getElementById("wait").textContent = "Отправь заявку в бота";
-  document.getElementById("send-bot").disabled = false;
-};
 
 document.getElementById("send-bot").onclick = async () => {
   const amount = parseInt(document.getElementById("amount").value, 10) || 0;
-  if (amount < 10) return alert("Минимум 10 ⭐");
-  document.getElementById("send-bot").disabled = true;
-  document.getElementById("wait").textContent = "Жду подтверждения в боте...";
+  if (amount <= 0) return alert("Введи сумму");
 
-  await fetch(`https://api.telegram.org/bot${BOT_TOKEN}/sendMessage`, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({
-      chat_id: ADMIN_ID,
-      text: `💳 Пополнение\nКод: ${promo}\nСумма: ${amount} ⭐`,
-      reply_markup: { inline_keyboard: [[
-        { text: "✅ Принять", callback_data: `ok_${promo}_${amount}` },
-        { text: "❌ Отклонить", callback_data: `no_${promo}` }
-      ]]}
-    })
-  });
+  if (payMethod === "card" && !promo) {
+    promo = "PAY-" + Math.floor(1000 + Math.random() * 9000);
+    document.getElementById("promo").textContent = promo;
+    document.getElementById("qr-box").style.display = "block";
+  }
+
+  const label = payMethod === "card" ? `Карта (QR · ${promo})` : "Звёзды TG";
+  const text =
+    `💰 Заявка на пополнение\n` +
+    `Способ: ${label}\n` +
+    `Сумма: ${amount} ⭐\n` +
+    `ID: ${ADMIN_ID}`;
+
+  document.getElementById("send-bot").disabled = true;
+  document.getElementById("wait").textContent = "Заявка отправлена в бота — ждём решение...";
+
+  try {
+    await fetch(`https://api.telegram.org/bot${BOT_TOKEN}/sendMessage`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        chat_id: ADMIN_ID,
+        text,
+        reply_markup: { inline_keyboard: [[
+          { text: "✅ Пополнить", callback_data: `ok_${promo || "TG"}_${amount}` },
+          { text: "❌ Отменить", callback_data: `no_${promo || "TG"}` }
+        ]]}
+      })
+    });
+  } catch (_) {
+    document.getElementById("wait").innerHTML = `<span style="color:var(--rose)">Ошибка отправки в бота</span>`;
+    document.getElementById("send-bot").disabled = false;
+    return;
+  }
 
   clearInterval(pollId);
+  const code = promo || "TG";
   pollId = setInterval(async () => {
     try {
       const d = await (await fetch(`https://api.telegram.org/bot${BOT_TOKEN}/getUpdates?offset=${lastUpdate + 1}`)).json();
@@ -310,16 +358,18 @@ document.getElementById("send-bot").onclick = async () => {
       for (const u of d.result) {
         lastUpdate = u.update_id;
         const cb = u.callback_query?.data || "";
-        if (cb === `ok_${promo}_${amount}`) {
+        if (cb === `ok_${code}_${amount}`) {
           clearInterval(pollId);
+          promo = "";
           state.balance += amount;
-          addHistory(`Пополнение (${promo})`, `+${amount} ⭐`);
+          addHistory(`Пополнение (${label})`, `+${amount} ⭐`);
           save(); renderGrids();
           modal.classList.remove("open");
-          alert(`Начислено ${amount} ⭐`);
-        } else if (cb === `no_${promo}`) {
+          alert(`Баланс пополнен на ${amount} ⭐`);
+        } else if (cb === `no_${code}`) {
           clearInterval(pollId);
-          document.getElementById("wait").innerHTML = `<span style="color:var(--rose)">Недостаточно средств</span>`;
+          promo = "";
+          document.getElementById("wait").innerHTML = `<span style="color:var(--rose)">Недостаточно средств / отменено</span>`;
           document.getElementById("send-bot").disabled = false;
         }
       }
@@ -327,7 +377,12 @@ document.getElementById("send-bot").onclick = async () => {
   }, 2000);
 };
 
-document.getElementById("reset").onclick = () => { localStorage.removeItem(KEY); location.reload(); };
+document.getElementById("reset").onclick = () => {
+  localStorage.removeItem(KEY);
+  state = createEmptyState();
+  myUid = null; targetId = null; activeMult = null;
+  save(); renderSlots(); renderGrids(); renderRing();
+};
 
 (() => {
   const c = document.getElementById("particles"), ctx = c.getContext("2d");
