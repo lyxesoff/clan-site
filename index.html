@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>NFT Upgrader</title>
-  <link rel="stylesheet" href="styles.css" />
+  <link rel="stylesheet" href="./styles.css" />
 </head>
 <body class="auth-locked">
   <canvas id="particles"></canvas>
@@ -36,7 +36,7 @@
     </div>
   </div>
 
-  <!-- ОСНОВНОЙ ИНТЕРФЕЙС (ЗАБЛОКИРОВАН ДО ВХОДА) -->
+  <!-- ОСНОВНОЙ ИНТЕРФЕЙС -->
   <div id="app-shell" class="app-shell">
     <header class="topbar">
       <div class="brand">
@@ -63,7 +63,6 @@
     </header>
 
     <main class="container">
-      <!-- ВКЛАДКА АПГРЕЙДЕРА -->
       <section id="tab-upgrade" class="view active">
         <div class="ring-panel">
           <div class="ring-box">
@@ -137,7 +136,6 @@
         </div>
       </section>
 
-      <!-- ВКЛАДКА ПРОФИЛЯ -->
       <section id="tab-profile" class="view">
         <div class="profile-grid">
           <div class="panel profile-card">
@@ -176,7 +174,6 @@
     </main>
   </div>
 
-  <!-- МОДАЛКА ПОПОЛНЕНИЯ -->
   <div id="modal" class="modal">
     <div class="modal-card">
       <div class="modal-head">
@@ -193,7 +190,6 @@
     </div>
   </div>
 
-  <!-- МОДАЛКА ВЫВОДА -->
   <div id="withdraw-modal" class="modal">
     <div class="modal-card">
       <div class="modal-head">
@@ -211,6 +207,6 @@
   </div>
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script src="script.js"></script>
+  <script src="./script.js"></script>
 </body>
 </html>
