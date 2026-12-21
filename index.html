@@ -3,178 +3,568 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>NFT Upgrader — Verified</title>
-  <link rel="stylesheet" href="style.css" />
+  <title>NFT Gift Upgrader</title>
+  <link rel="icon" type="image/webp" href="fotki/diamond.webp" />
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', system-ui, sans-serif; }
+    body {
+      background: #0b0f19;
+      color: #fff;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      overflow-x: hidden;
+    }
+
+    /* HEADER */
+    header {
+      height: 64px;
+      background: #111827;
+      border-bottom: 1px solid #1f2937;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 24px;
+    }
+    .logo { font-size: 20px; font-weight: 800; color: #38bdf8; letter-spacing: 0.5px; }
+    .balance-box {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      background: #1f2937;
+      padding: 8px 14px;
+      border-radius: 12px;
+      border: 1px solid #374151;
+    }
+    .balance-amount { font-weight: 700; color: #fbbf24; font-size: 16px; }
+    .btn-topup {
+      background: #2563eb;
+      color: #fff;
+      border: none;
+      padding: 7px 14px;
+      border-radius: 8px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: 0.2s;
+    }
+    .btn-topup:hover { background: #1d4ed8; }
+
+    /* MAIN LAYOUT */
+    .layout {
+      flex: 1;
+      display: grid;
+      grid-template-columns: 320px 1fr;
+      gap: 20px;
+      padding: 20px;
+      max-width: 1440px;
+      width: 100%;
+      margin: 0 auto;
+    }
+
+    /* LEFT SHOP */
+    .shop-panel {
+      background: #111827;
+      border: 1px solid #1f2937;
+      border-radius: 16px;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      max-height: calc(100vh - 104px);
+    }
+    .panel-title { font-size: 16px; font-weight: 700; margin-bottom: 12px; color: #e5e7eb; }
+    .shop-list {
+      overflow-y: auto;
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+      padding-right: 4px;
+    }
+    .gift-card {
+      background: #1a2234;
+      border: 1px solid #28354d;
+      border-radius: 12px;
+      padding: 10px 8px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      cursor: pointer;
+      transition: 0.2s;
+    }
+    .gift-card:hover { border-color: #38bdf8; transform: translateY(-2px); }
+    .gift-card.active { border-color: #22c55e; box-shadow: 0 0 12px rgba(34,197,94,0.35); }
+    .gift-card img { width: 54px; height: 54px; object-fit: contain; margin-bottom: 6px; }
+    .gift-name { font-size: 12px; font-weight: 600; color: #f3f4f6; margin-bottom: 4px; }
+    .gift-price { font-size: 12px; font-weight: 700; color: #fbbf24; }
+    .btn-buy {
+      margin-top: 6px;
+      width: 100%;
+      background: #1f2937;
+      border: 1px solid #374151;
+      color: #38bdf8;
+      border-radius: 6px;
+      padding: 4px 0;
+      font-size: 11px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .btn-buy:hover { background: #2563eb; color: #fff; border-color: #2563eb; }
+
+    /* CENTER / RIGHT AREA */
+    .main-area {
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+
+    /* UPGRADER STAGE */
+    .upgrader-box {
+      background: #111827;
+      border: 1px solid #1f2937;
+      border-radius: 16px;
+      padding: 24px;
+      display: grid;
+      grid-template-columns: 1fr 280px 1fr;
+      align-items: center;
+      gap: 20px;
+    }
+    .slot {
+      background: #161e2e;
+      border: 1px dashed #334155;
+      border-radius: 16px;
+      height: 220px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      text-align: center;
+    }
+    .slot img { width: 100px; height: 100px; object-fit: contain; margin-bottom: 10px; }
+    .slot-label { font-size: 12px; color: #9ca3af; margin-bottom: 6px; text-transform: uppercase; letter-spacing: 0.5px; }
+    .slot-name { font-size: 15px; font-weight: 700; }
+    .slot-price { font-size: 14px; font-weight: 700; color: #fbbf24; margin-top: 4px; }
+
+    /* WHEEL & WATER METER */
+    .wheel-wrapper {
+      position: relative;
+      width: 260px;
+      height: 260px;
+      margin: 0 auto;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .wheel-ring {
+      position: relative;
+      width: 240px;
+      height: 240px;
+      border-radius: 50%;
+      background: conic-gradient(from 180deg, #1f2937 0% 100%);
+      border: 6px solid #0b0f19;
+      box-shadow: 0 0 25px rgba(0,0,0,0.6);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .wheel-inner {
+      position: relative;
+      width: 196px;
+      height: 196px;
+      border-radius: 50%;
+      background: #0f172a;
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-direction: column;
+      z-index: 2;
+    }
+    /* WATER ANIMATION */
+    .water {
+      position: absolute;
+      left: 0;
+      bottom: 0;
+      width: 100%;
+      height: 0%;
+      background: linear-gradient(180deg, #22c55e 0%, #15803d 100%);
+      transition: height 0.5s ease;
+      z-index: 1;
+      opacity: 0.85;
+    }
+    .water::before {
+      content: "";
+      position: absolute;
+      width: 200%;
+      height: 200%;
+      top: -192%;
+      left: -50%;
+      background: rgba(15, 23, 42, 0.92);
+      border-radius: 42%;
+      animation: wave 4s linear infinite;
+    }
+    @keyframes wave {
+      0% { transform: rotate(0deg); }
+      100% { transform: rotate(360deg); }
+    }
+    .chance-text {
+      position: relative;
+      z-index: 3;
+      font-size: 32px;
+      font-weight: 800;
+      text-shadow: 0 2px 10px rgba(0,0,0,0.8);
+    }
+    .chance-sub {
+      position: relative;
+      z-index: 3;
+      font-size: 12px;
+      color: #cbd5e1;
+      margin-top: 2px;
+    }
+
+    /* SPINNING ARROW */
+    .arrow-orbit {
+      position: absolute;
+      inset: 0;
+      border-radius: 50%;
+      z-index: 5;
+      pointer-events: none;
+      transform: rotate(0deg);
+    }
+    .arrow-pointer {
+      position: absolute;
+      top: -2px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 0;
+      height: 0;
+      border-left: 11px solid transparent;
+      border-right: 11px solid transparent;
+      border-top: 22px solid #facc15;
+      filter: drop-shadow(0 0 6px rgba(250, 204, 21, 0.8));
+    }
+
+    .upgrade-controls {
+      display: flex;
+      justify-content: center;
+      gap: 12px;
+      margin-top: 4px;
+    }
+    .btn-upgrade {
+      background: linear-gradient(90deg, #16a34a, #22c55e);
+      color: #fff;
+      border: none;
+      padding: 14px 48px;
+      border-radius: 12px;
+      font-size: 16px;
+      font-weight: 800;
+      cursor: pointer;
+      transition: 0.2s;
+    }
+    .btn-upgrade:disabled { opacity: 0.45; cursor: not-allowed; }
+    .btn-upgrade:hover:not(:disabled) { transform: scale(1.03); }
+
+    .result-msg {
+      text-align: center;
+      font-size: 15px;
+      font-weight: 700;
+      min-height: 22px;
+    }
+
+    /* INVENTORY & TARGET SELECTOR */
+    .bottom-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 20px;
+    }
+    .box {
+      background: #111827;
+      border: 1px solid #1f2937;
+      border-radius: 16px;
+      padding: 16px;
+      max-height: 360px;
+      display: flex;
+      flex-direction: column;
+    }
+    .grid-cards {
+      overflow-y: auto;
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(115px, 1fr));
+      gap: 10px;
+      padding-right: 4px;
+    }
+
+    /* SCROLLBAR */
+    ::-webkit-scrollbar { width: 6px; }
+    ::-webkit-scrollbar-thumb { background: #334155; border-radius: 4px; }
+  </style>
 </head>
 <body>
-  <canvas id="particles"></canvas>
 
-  <header class="topbar">
-    <div class="brand">
-      <i class="dot"></i>
-      <span>NFT UPGRADER</span>
-      <span class="verified">VERIFIED</span>
-    </div>
-    <nav class="tabs">
-      <button class="tab active" data-tab="upgrader">Апгрейдер</button>
-      <button class="tab" data-tab="profile">Профиль</button>
-    </nav>
-    <div class="wallet">
-      <div class="balance"><span id="balance">0</span> ⭐</div>
-      <button class="plus" id="open-topup" title="Пополнить баланс">+</button>
-    </div>
-  </header>
-
-  <main id="tab-upgrader" class="view active">
-    <section class="arena">
-      <div class="ring-box">
-        <div class="lbl top">100%</div>
-        <div class="lbl bottom">0%</div>
-
-        <div class="water-disc">
-          <div class="water-fill" id="water-fill">
-            <div class="wave back"></div>
-            <div class="wave front"></div>
-          </div>
-          <div class="water-hud">
-            <div class="tag" id="chance-tag">ВЫБЕРИ ЦЕЛЬ</div>
-          </div>
-        </div>
-
-        <svg class="ring" viewBox="0 0 320 320">
-          <defs>
-            <linearGradient id="zoneGrad" x1="0%" y1="100%" x2="0%" y2="0%">
-              <stop offset="0%" stop-color="#10b981" />
-              <stop offset="100%" stop-color="#22d3ee" />
-            </linearGradient>
-          </defs>
-          <circle class="track" cx="160" cy="160" r="134" />
-          <path class="win-zone" id="win-zone" d="" />
-          <g id="arrow-spinner" transform="rotate(180 160 160)">
-            <line class="arrow-stem" x1="160" y1="26" x2="160" y2="54" />
-            <polygon class="arrow-head" points="160,4 147,33 160,27 173,33" />
-          </g>
-        </svg>
-      </div>
-
-      <div class="slots">
-        <div class="slot" id="slot-my">
-          <span class="corner tl"></span><span class="corner tr"></span>
-          <span class="corner bl"></span><span class="corner br"></span>
-          <div class="slot-title">ВАШ ИНВЕНТАРЬ</div>
-          <div class="slot-content" id="slot-my-body">
-            <div class="plus-ico">+</div>
-            <small>Выбери слева</small>
-          </div>
-          <div class="pedestal"></div>
-        </div>
-
-        <div class="mid-arrow">›</div>
-
-        <div class="slot target" id="slot-target">
-          <span class="corner tl"></span><span class="corner tr"></span>
-          <span class="corner bl"></span><span class="corner br"></span>
-          <div class="slot-title">ЦЕЛЬ</div>
-          <div class="slot-content" id="slot-target-body">
-            <div class="plus-ico">+</div>
-            <small>Выбери справа</small>
-          </div>
-          <div class="pedestal purple"></div>
-        </div>
-      </div>
-
-      <div class="mults">
-        <button class="mult" data-mult="2"><b>X2</b><span id="m2">~50%</span></button>
-        <button class="mult" data-mult="4"><b>X4</b><span id="m4">~25%</span></button>
-        <button class="mult" data-mult="8"><b>X8</b><span id="m8">~12.5%</span></button>
-        <button class="mult" data-mult="10"><b>X10</b><span id="m10">~9%</span></button>
-      </div>
-
-      <div class="cta">
-        <button class="btn-go" id="btn-go" disabled>УЛУЧШИТЬ</button>
-        <button class="btn-fast" id="btn-fast" title="Быстро">⚡</button>
-      </div>
-      <div class="status" id="status"></div>
-    </section>
-
-    <section class="lists">
-      <div class="panel">
-        <div class="panel-head">
-          <div class="panel-top">
-            <div class="subtabs">
-              <button class="subtab active" data-side="inv">Инвентарь</button>
-              <button class="subtab" data-side="shop">Магазин</button>
-            </div>
-            <span class="hint-mini">Покупка сразу в слот</span>
-          </div>
-          <div class="filters">
-            <input id="my-q" placeholder="Поиск..." />
-            <input id="my-min" type="number" placeholder="От ⭐" />
-            <input id="my-max" type="number" placeholder="До ⭐" />
-          </div>
-        </div>
-        <div class="grid" id="my-grid"></div>
-      </div>
-
-      <div class="panel">
-        <div class="panel-head">
-          <h3>Цели апгрейда</h3>
-          <div class="filters">
-            <input id="t-q" placeholder="Поиск..." />
-            <input id="t-min" type="number" placeholder="От ⭐" />
-            <input id="t-max" type="number" placeholder="До ⭐" />
-          </div>
-        </div>
-        <div class="grid" id="t-grid"></div>
-      </div>
-    </section>
-  </main>
-
-  <main id="tab-profile" class="view">
-    <div class="profile-box">
-      <div>
-        <h2>Профиль</h2>
-        <p class="muted">ID: <b>5125109958</b> · Спиннов: <b id="st-total">0</b> · Побед: <b id="st-wins">0</b></p>
-      </div>
-      <div class="btns">
-        <button class="btn-main" id="prof-topup">Пополнить</button>
-        <button class="btn-sec" id="reset">Сброс</button>
-      </div>
-    </div>
-
-    <h3 class="sec">Инвентарь (клик = продать)</h3>
-    <div class="grid" id="prof-grid"></div>
-
-    <h3 class="sec">История операций</h3>
-    <div class="history" id="history-list"></div>
-  </main>
-
-  <div class="modal" id="modal">
-    <div class="modal-card">
-      <button class="x" id="close-modal">×</button>
-      <h3>Пополнение счёта</h3>
-      <p class="modal-sub">Заявка подтверждается через Telegram-бот администратора.</p>
-      <div class="methods">
-        <button class="method active" data-m="stars">⭐ Звёзды TG</button>
-        <button class="method" data-m="card">💳 Карта (QR)</button>
-      </div>
-      <label class="lbl">Сумма (⭐)</label>
-      <input class="inp" type="number" id="amount" value="300" min="10" />
-      <div id="m-stars">
-        <a class="btn-tg" href="https://t.me/UpgraderGiftBot" target="_blank">Открыть бота</a>
-      </div>
-      <div id="m-card" style="display:none;">
-        <button class="btn-main" id="gen-qr">Создать QR и промокод</button>
-        <div id="qr-wrap" style="display:none;">
-          <div class="qr"><span>QR</span></div>
-          <div class="promo" id="promo">PAY-0000</div>
-          <div class="wait" id="wait">Отправь заявку в бота</div>
-          <button class="btn-main" id="send-bot">Оплатил</button>
-        </div>
-      </div>
-    </div>
+<header>
+  <div class="logo">⚡ NFT Gift Upgrader</div>
+  <div class="balance-box">
+    <span>Баланс:</span>
+    <span class="balance-amount" id="balance">0</span> ⭐
+    <button class="btn-topup" onclick="topUp()">Пополнить (TG Bot)</button>
   </div>
+</header>
 
-  <script src="script.js"></script>
+<div class="layout">
+  <!-- LEFT SHOP -->
+  <aside class="shop-panel">
+    <div class="panel-title">🛒 Магазин подарков</div>
+    <div class="shop-list" id="shopList"></div>
+  </aside>
+
+  <!-- RIGHT MAIN -->
+  <main class="main-area">
+    <section class="upgrader-box">
+      <div class="slot" id="fromSlot">
+        <div class="slot-label">Ваш предмет</div>
+        <div class="slot-name" style="color:#64748b;">Не выбран</div>
+      </div>
+
+      <div>
+        <div class="wheel-wrapper">
+          <div class="wheel-ring" id="wheelRing">
+            <div class="wheel-inner">
+              <div class="water" id="waterLevel"></div>
+              <div class="chance-text" id="chanceText">0%</div>
+              <div class="chance-sub">Шанс апгрейда</div>
+            </div>
+          </div>
+          <div class="arrow-orbit" id="arrowOrbit">
+            <div class="arrow-pointer"></div>
+          </div>
+        </div>
+        <div class="upgrade-controls">
+          <button class="btn-upgrade" id="upgradeBtn" onclick="startUpgrade()" disabled>АПГРЕЙД</button>
+        </div>
+        <div class="result-msg" id="resultMsg"></div>
+      </div>
+
+      <div class="slot" id="toSlot">
+        <div class="slot-label">Цель апгрейда</div>
+        <div class="slot-name" style="color:#64748b;">Не выбрана</div>
+      </div>
+    </section>
+
+    <section class="bottom-grid">
+      <div class="box">
+        <div class="panel-title">🎒 Ваш инвентарь (нажмите для выбора)</div>
+        <div class="grid-cards" id="inventoryList"></div>
+      </div>
+      <div class="box">
+        <div class="panel-title">🎯 Выберите цель апгрейда</div>
+        <div class="grid-cards" id="targetList"></div>
+      </div>
+    </section>
+  </main>
+</div>
+
+<script>
+  const ADMIN_TG_ID = "5125109958";
+
+  const GIFTS = [
+    { name: "Heart", price: 15, type: "normal", img: "fotki/heart.webp" },
+    { name: "Teddy Bear", price: 15, type: "normal", img: "fotki/teddy_bear.webp" },
+    { name: "Rose", price: 25, type: "normal", img: "fotki/rose.webp" },
+    { name: "Birthday Cake", price: 50, type: "normal", img: "fotki/birthday_cake.webp" },
+    { name: "Flowers", price: 50, type: "normal", img: "fotki/flowers.webp" },
+    { name: "Rocket", price: 50, type: "normal", img: "fotki/rocket.webp" },
+    { name: "Trophy", price: 100, type: "normal", img: "fotki/trophy.webp" },
+    { name: "Diamond", price: 100, type: "normal", img: "fotki/diamond.webp" },
+    { name: "Ice Cream", price: 357, type: "nft", img: "fotki/choco_almond.webp" },
+    { name: "Ramen", price: 357, type: "nft", img: "fotki/spicy_beef.webp" },
+    { name: "Telegram Backpack", price: 357, type: "nft", img: "fotki/striker.webp" },
+    { name: "Liberty Torch", price: 357, type: "nft", img: "fotki/tribal_totem.webp" },
+    { name: "Socks", price: 358, type: "nft", img: "fotki/twin_peaks.webp" },
+    { name: "Liberty Figure", price: 383, type: "nft", img: "fotki/quarterback.webp" },
+    { name: "SnoopDog", price: 399, type: "nft", img: "fotki/snoopdog.webp" },
+    { name: "Sharp Tongue", price: 3386, type: "nft", img: "fotki/sharp_tongue.webp" },
+    { name: "Ice Crystal", price: 5643, type: "nft", img: "fotki/ice_crystal.webp" },
+    { name: "Gem Signet", price: 20000, type: "nft", img: "fotki/gem_signet.webp" },
+    { name: "Swiss Watch", price: 25000, type: "nft", img: "fotki/swiss_watch.webp" },
+    { name: "Golden World Trophy", price: 35000, type: "nft", img: "fotki/golden_world_trophy.webp" },
+    { name: "Heart Locket", price: 45000, type: "nft", img: "fotki/heart_locket.webp" },
+    { name: "Durov's Cap", price: 100000, type: "nft", img: "fotki/durovs_cap.webp" }
+  ];
+
+  let balance = 0;
+  let inventory = [];
+  let selectedFromIndex = null;
+  let selectedToGift = null;
+  let isSpinning = false;
+  let currentRotation = 0;
+
+  function renderBalance() {
+    document.getElementById("balance").textContent = balance;
+  }
+
+  function topUp() {
+    alert(`Пополнение баланса через Telegram-бота.\nID администратора: ${ADMIN_TG_ID}`);
+  }
+
+  function renderShop() {
+    const el = document.getElementById("shopList");
+    el.innerHTML = GIFTS.map((g, i) => `
+      <div class="gift-card">
+        <img src="${g.img}" alt="${g.name}">
+        <div class="gift-name">${g.name}</div>
+        <div class="gift-price">${g.price} ⭐</div>
+        <button class="btn-buy" onclick="buyGift(${i})">Купить</button>
+      </div>
+    `).join("");
+  }
+
+  function buyGift(index) {
+    const gift = GIFTS[index];
+    if (balance < gift.price) {
+      document.getElementById("resultMsg").style.color = "#f87171";
+      document.getElementById("resultMsg").textContent = "Недостаточно звёзд для покупки!";
+      return;
+    }
+    balance -= gift.price;
+    inventory.push({ ...gift, id: Date.now() + Math.random() });
+    renderBalance();
+    renderInventory();
+    document.getElementById("resultMsg").style.color = "#4ade80";
+    document.getElementById("resultMsg").textContent = `Куплено: ${gift.name}`;
+  }
+
+  function renderInventory() {
+    const el = document.getElementById("inventoryList");
+    if (inventory.length === 0) {
+      el.innerHTML = `<div style="color:#64748b;font-size:13px;grid-column:1/-1;">Инвентарь пуст. Купите подарок в магазине слева.</div>`;
+      return;
+    }
+    el.innerHTML = inventory.map((g, i) => `
+      <div class="gift-card ${selectedFromIndex === i ? 'active' : ''}" onclick="selectFrom(${i})">
+        <img src="${g.img}" alt="${g.name}">
+        <div class="gift-name">${g.name}</div>
+        <div class="gift-price">${g.price} ⭐</div>
+      </div>
+    `).join("");
+  }
+
+  function renderTargets() {
+    const el = document.getElementById("targetList");
+    el.innerHTML = GIFTS.map((g, i) => `
+      <div class="gift-card ${selectedToGift && selectedToGift.name === g.name ? 'active' : ''}" onclick="selectTo(${i})">
+        <img src="${g.img}" alt="${g.name}">
+        <div class="gift-name">${g.name}</div>
+        <div class="gift-price">${g.price} ⭐</div>
+      </div>
+    `).join("");
+  }
+
+  function selectFrom(idx) {
+    if (isSpinning) return;
+    selectedFromIndex = idx;
+    const g = inventory[idx];
+    document.getElementById("fromSlot").innerHTML = `
+      <div class="slot-label">Ваш предмет</div>
+      <img src="${g.img}" alt="${g.name}">
+      <div class="slot-name">${g.name}</div>
+      <div class="slot-price">${g.price} ⭐</div>
+    `;
+    renderInventory();
+    updateChance();
+  }
+
+  function selectTo(idx) {
+    if (isSpinning) return;
+    selectedToGift = GIFTS[idx];
+    document.getElementById("toSlot").innerHTML = `
+      <div class="slot-label">Цель апгрейда</div>
+      <img src="${selectedToGift.img}" alt="${selectedToGift.name}">
+      <div class="slot-name">${selectedToGift.name}</div>
+      <div class="slot-price">${selectedToGift.price} ⭐</div>
+    `;
+    renderTargets();
+    updateChance();
+  }
+
+  function getChance() {
+    if (selectedFromIndex === null || !selectedToGift) return 0;
+    const fromPrice = inventory[selectedFromIndex].price;
+    const toPrice = selectedToGift.price;
+    if (toPrice <= fromPrice) return 0;
+    const raw = (fromPrice / toPrice) * 85;
+    return Math.min(80, Math.max(1, Number(raw.toFixed(2))));
+  }
+
+  function updateChance() {
+    const chance = getChance();
+    document.getElementById("chanceText").textContent = chance + "%";
+    document.getElementById("waterLevel").style.height = chance + "%";
+
+    const deg = (chance / 100) * 360;
+    const ring = document.getElementById("wheelRing");
+    // Зелёная зона растёт снизу вверх (от 180deg)
+    ring.style.background = `conic-gradient(from ${180 - deg / 2}deg, #22c55e 0deg ${deg}deg, #1f2937 ${deg}deg 360deg)`;
+
+    const btn = document.getElementById("upgradeBtn");
+    btn.disabled = chance <= 0 || isSpinning;
+  }
+
+  function startUpgrade() {
+    if (isSpinning || selectedFromIndex === null || !selectedToGift) return;
+    const chance = getChance();
+    if (chance <= 0) return;
+
+    isSpinning = true;
+    document.getElementById("upgradeBtn").disabled = true;
+    document.getElementById("resultMsg").textContent = "";
+
+    const win = Math.random() * 100 < chance;
+    const deg = (chance / 100) * 360;
+    const greenStart = 180 - deg / 2;
+    const greenEnd = 180 + deg / 2;
+
+    let targetAngle;
+    if (win) {
+      targetAngle = greenStart + Math.random() * (greenEnd - greenStart);
+    } else {
+      const failSpan = 360 - deg;
+      targetAngle = (greenEnd + Math.random() * failSpan) % 360;
+    }
+
+    const extraSpins = 360 * 5;
+    const finalRotation = currentRotation - (currentRotation % 360) + extraSpins + targetAngle;
+    currentRotation = finalRotation;
+
+    const orbit = document.getElementById("arrowOrbit");
+    orbit.style.transition = "transform 4.2s cubic-bezier(0.12, 0.85, 0.15, 1)";
+    orbit.style.transform = `rotate(${finalRotation}deg)`;
+
+    setTimeout(() => {
+      isSpinning = false;
+      const msg = document.getElementById("resultMsg");
+      if (win) {
+        inventory.splice(selectedFromIndex, 1, { ...selectedToGift, id: Date.now() });
+        msg.style.color = "#4ade80";
+        msg.textContent = `🎉 Успех! Вы выиграли ${selectedToGift.name}!`;
+      } else {
+        inventory.splice(selectedFromIndex, 1);
+        msg.style.color = "#f87171";
+        msg.textContent = `❌ Не повезло. Предмет сгорел.`;
+      }
+      selectedFromIndex = null;
+      document.getElementById("fromSlot").innerHTML = `
+        <div class="slot-label">Ваш предмет</div>
+        <div class="slot-name" style="color:#64748b;">Не выбран</div>
+      `;
+      renderInventory();
+      updateChance();
+    }, 4300);
+  }
+
+  renderBalance();
+  renderShop();
+  renderInventory();
+  renderTargets();
+</script>
 </body>
 </html>
