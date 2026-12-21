@@ -3,314 +3,155 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>MyWolfClan — Minecraft Сервер</title>
-    <link rel="icon" type="image/png" href="https://github.com/lyxesoff.png">
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Minecraft&family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+    <title>NFT Gift Upgrader — Full</title>
     <link rel="stylesheet" href="style.css">
-    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 </head>
 <body>
-    <!-- Анимированный фон в стиле Minecraft -->
-    <div id="parallax-bg" class="parallax-bg"></div>
-    <div class="bg-overlay"></div>
-    <canvas id="mc-particles"></canvas>
+    <!-- ВЕРХНЯЯ ПАНЕЛЬ -->
+    <header class="topbar">
+        <div class="brand">
+            <span class="brand-dot"></span>
+            <span>NFT UPGRADER</span>
+        </div>
 
-    <!-- Навигация -->
-    <header class="navbar">
-        <div class="nav-container">
-            <div class="brand" onclick="switchTab('home')">
-                <span class="brand-logo">MWC</span>
-                <span class="brand-name">MyWolfClan</span>
+        <nav class="nav-tabs">
+            <button class="tab-btn active" onclick="switchTab('upgrader', this)">Апгрейдер</button>
+            <button class="tab-btn" onclick="switchTab('profile', this)">Профиль</button>
+        </nav>
+
+        <div class="balance-wrap">
+            <div class="balance-pill">
+                <span id="balance">500</span> ⭐
             </div>
-
-            <nav class="nav-links" id="nav-links">
-                <button class="nav-btn active" data-tab="home">Главная</button>
-                <button class="nav-btn" data-tab="shop">Магазин</button>
-                <button class="nav-btn" data-tab="rules">Правила</button>
-                <button class="nav-btn" data-tab="about">О сервере</button>
-            </nav>
-
-            <div class="nav-right">
-                <div class="wc-pill" id="wc-pill" style="display: none;" onclick="openTopupModal()" title="Пополнить WC">
-                    <span>💎</span>
-                    <span id="wc-balance">0</span>
-                    <span>WC</span>
-                    <span class="wc-plus">+</span>
-                </div>
-                <div id="auth-header-box"></div>
-                <button class="burger" id="burger" aria-label="Меню">☰</button>
-            </div>
+            <button class="btn-plus" onclick="openTopupModal()" title="Пополнить баланс">+</button>
         </div>
     </header>
 
-    <!-- Основной контент -->
-    <main class="main-content">
-        <!-- ГЛАВНАЯ -->
-        <section id="tab-home" class="tab-section active">
-            <div class="hero-card">
-                <div class="hero-badge">MINECRAFT 1.20.1 • ВЫЖИВАНИЕ</div>
-                <h1 class="hero-title">MYWOLFCLAN</h1>
-                <p class="hero-subtitle">
-                    Приватное выживание с кланами, событиями, кастомными механиками и честной экономикой.
-                </p>
+    <!-- ВКЛАДКА: АПГРЕЙДЕР -->
+    <main id="upgrader" class="tab-content active">
+        <!-- АРЕНА -->
+        <section class="arena">
+            <!-- Твой предмет -->
+            <div class="arena-slot">
+                <div class="slot-title">ТВОЙ ПРЕДМЕТ</div>
+                <div id="my-slot-content" class="slot-body empty">Выбери предмет ниже</div>
+            </div>
 
-                <div class="ip-box" onclick="copyIP()" title="Нажмите, чтобы скопировать IP">
-                    <span class="ip-label">IP:</span>
-                    <code id="server-ip">185.16.38.151:25658</code>
-                    <span id="copy-status">📋</span>
+            <!-- КОЛЕСО -->
+            <div class="wheel-zone">
+                <div class="wheel-pointer">▼</div>
+                <div class="wheel-outer">
+                    <div class="wheel-ticks"></div>
+                    <div class="wheel" id="wheel">
+                        <div class="wheel-core">
+                            <div class="chance-val" id="chance-text">0.0%</div>
+                            <div class="chance-sub">ШАНС</div>
+                        </div>
+                    </div>
                 </div>
 
-                <div class="hero-actions">
-                    <button class="btn-primary" onclick="switchTab('shop')">Перейти в магазин</button>
-                    <button class="btn-secondary" onclick="switchTab('rules')">Читать правила</button>
+                <!-- Быстрые кнопки -->
+                <div class="quick-mults">
+                    <button onclick="applyMultiplier(2)">x2</button>
+                    <button onclick="applyMultiplier(5)">x5</button>
+                    <button onclick="applyMultiplier(10)">x10</button>
+                    <button onclick="applyChance(30)">30%</button>
+                    <button onclick="applyChance(50)">50%</button>
+                    <button onclick="applyChance(75)">75%</button>
                 </div>
+
+                <button class="btn-upgrade" id="upgrade-btn" onclick="startUpgrade()" disabled>АПГРЕЙД</button>
+                <div id="status-msg" class="status-msg"></div>
+            </div>
+
+            <!-- Цель -->
+            <div class="arena-slot">
+                <div class="slot-title">ЦЕЛЬ АПГРЕЙДА</div>
+                <div id="target-slot-content" class="slot-body empty">Выбери цель ниже</div>
             </div>
         </section>
 
-        <!-- МАГАЗИН -->
-        <section id="tab-shop" class="tab-section">
-            <div class="section-header">
-                <h2>Магазин привилегий и услуг</h2>
-                <div class="shop-meta">
-                    <span id="shop-my-balance">Баланс: <strong>0 WC</strong></span>
-                    <button class="btn-small" onclick="openTopupModal()">Пополнить WC</button>
+        <!-- СЕТКИ ПРЕДМЕТОВ С ФИЛЬТРАМИ -->
+        <section class="lists-grid">
+            <!-- Инвентарь -->
+            <div class="panel">
+                <div class="panel-head">
+                    <h3>Твой инвентарь</h3>
+                    <div class="filters">
+                        <input type="text" id="inv-search" placeholder="Поиск NFT..." oninput="renderInventory()">
+                        <input type="number" id="inv-min" placeholder="От ⭐" oninput="renderInventory()">
+                        <input type="number" id="inv-max" placeholder="До ⭐" oninput="renderInventory()">
+                    </div>
                 </div>
+                <div class="items-grid" id="my-inventory-grid"></div>
             </div>
-            <p class="hint-text" id="shop-user-hint">Авторизуйтесь, чтобы покупать привилегии с баланса WC.</p>
 
-            <div class="shop-grid">
-                <div class="shop-card vip-card" onclick="openProductModal('vip')">
-                    <img src="fotki/vip.png" alt="VIP" class="shop-img">
-                    <h3>VIP</h3>
-                    <div class="shop-price">299 WC</div>
-                    <p>Приписка [VIP], 1 дом, КД /home 2 мин</p>
+            <!-- Цели -->
+            <div class="panel">
+                <div class="panel-head">
+                    <h3>Выбери цель</h3>
+                    <div class="filters">
+                        <input type="text" id="target-search" placeholder="Поиск NFT..." oninput="renderTargets()">
+                        <input type="number" id="target-min" placeholder="От ⭐" oninput="renderTargets()">
+                        <input type="number" id="target-max" placeholder="До ⭐" oninput="renderTargets()">
+                    </div>
                 </div>
-
-                <div class="shop-card premium-card" onclick="openProductModal('premium')">
-                    <img src="fotki/premium.png" alt="Premium" class="shop-img">
-                    <h3>Premium</h3>
-                    <div class="shop-price">400 WC</div>
-                    <p>Всё из VIP + кик в ГС, 2 дома, КД /home 30 сек</p>
-                </div>
-
-                <div class="shop-card rozban-card" onclick="openProductModal('rozban')">
-                    <img src="fotki/rozban.png" alt="Разбан" class="shop-img">
-                    <h3>Разбан</h3>
-                    <div class="shop-price">120 WC</div>
-                    <p>1 раз на аккаунт • навсегда в инвентаре</p>
-                </div>
-            </div>
-        </section>
-
-        <!-- ПРАВИЛА -->
-        <section id="tab-rules" class="tab-section">
-            <div class="glass-panel">
-                <h2>Правила сервера MyWolfClan</h2>
-                <ol class="rules-list">
-                    <li><strong>1.1.</strong> Запрещено использование читов, X-Ray, макросов и стороннего ПО, дающего преимущество.</li>
-                    <li><strong>2.1.</strong> Запрещён гриферский обман и выдача себя за администрацию.</li>
-                    <li><strong>3.1.</strong> Уважайте других игроков, не спамьте и не разжигайте конфликты в чате.</li>
-                    <li><strong>4.1.</strong> Запрещено распространение вредоносных ссылок и попытки взлома аккаунтов.</li>
-                    <li><strong>5.1.</strong> Багоюз и дюп предметов наказываются блокировкой.</li>
-                    <li><strong>6.1.</strong> Администрация оставляет за собой право выбирать меру наказания по ситуации.</li>
-                    <li>
-                        <strong>7.1.</strong> Запрещено выходить из игры (ливать), телепортироваться
-                        (<code>/tp</code>, <code>/home</code>, <code>/spawn</code> и т.п.) или использовать
-                        другие способы ухода от боя во время активного PvP.<br>
-                        — <em>Условие:</em> наказание выдаётся при наличии видеозаписи (отката), на
-                        которой чётко виден момент нарушения и ник игрока.<br>
-                        — <em>Наказание:</em> бан на 1–3 дня.
-                    </li>
-                </ol>
-            </div>
-        </section>
-
-        <!-- О СЕРВЕРЕ -->
-        <section id="tab-about" class="tab-section">
-            <div class="glass-panel">
-                <h2>О сервере MyWolfClan</h2>
-                <p>
-                    MyWolfClan — проект с упором на командную игру, клановые базы, PvP-стычки и активное комьюнити.
-                </p>
-                <p class="hint-text" id="chat-user-hint">Войдите в аккаунт, чтобы писать сообщения в общий чат MyWolfClan.</p>
-                <div class="social-row">
-                    <a class="social-link" href="https://t.me/+poezvPnZckQ1YmEy" target="_blank" rel="noopener">Telegram</a>
-                    <a class="social-link" href="https://discord.gg/37pkpa6uUK" target="_blank" rel="noopener">Discord</a>
-                    <a class="social-link" href="https://t.me/bosrut" target="_blank" rel="noopener">Поддержка @bosrut</a>
-                </div>
+                <div class="items-grid" id="target-items-grid"></div>
             </div>
         </section>
     </main>
 
-    <!-- Плавающие ссылки в правом нижнем углу -->
-    <div class="floating-socials">
-        <a href="https://t.me/+poezvPnZckQ1YmEy" target="_blank" rel="noopener" title="Telegram">TG</a>
-        <a href="https://discord.gg/37pkpa6uUK" target="_blank" rel="noopener" title="Discord">DS</a>
-    </div>
-
-    <!-- Уведомление -->
-    <div id="toast" class="toast"></div>
-
-    <!-- Модалка товара -->
-    <div id="product-modal" class="modal-backdrop">
-        <div id="product-modal-card" class="modal-card">
-            <button class="modal-close" onclick="closeProductModal()">✕</button>
-            <h3 id="pm-title">Товар</h3>
-            <div class="pm-price" id="pm-price">0 WC</div>
-            <img id="pm-img" src="" alt="" class="pm-img">
-            <div id="pm-img-fallback" class="pm-img-fallback" style="display: none;"></div>
-            <div class="pm-meta">
-                <div>Название: <strong id="pm-name"></strong></div>
-                <div>Цена: <strong id="pm-price-text"></strong></div>
-                <div>Срок: <strong id="pm-duration"></strong></div>
+    <!-- ВКЛАДКА: ПРОФИЛЬ -->
+    <main id="profile" class="tab-content">
+        <div class="profile-box">
+            <div>
+                <h2>Мой профиль</h2>
+                <p class="muted">Telegram ID: <b>5125109958</b></p>
+                <p class="muted">Всего круток: <b id="stat-total">0</b> | Побед: <b id="stat-wins">0</b></p>
             </div>
-            <ul id="pm-features" class="pm-features"></ul>
-            <button id="pm-buy-btn" class="btn-primary full-width" onclick="openConfirmBuyModal()">КУПИТЬ</button>
-        </div>
-    </div>
-
-    <!-- Модалка подтверждения покупки -->
-    <div id="confirm-buy-modal" class="modal-backdrop">
-        <div class="modal-card small">
-            <button class="modal-close" onclick="closeConfirmBuyModal()">✕</button>
-            <h3>ПОДТВЕРЖДЕНИЕ</h3>
-            <p id="confirm-buy-text"></p>
-            <p id="confirm-balance-info"></p>
-            <div id="confirm-buy-error" class="error-text"></div>
-            <div class="modal-actions">
-                <button class="btn-secondary" onclick="closeConfirmBuyModal()">Отмена</button>
-                <button id="confirm-ok-btn" class="btn-primary" onclick="executePurchase(false)">Подтвердить</button>
+            <div class="profile-actions">
+                <button class="btn-action" onclick="openTopupModal()">Пополнить баланс</button>
+                <button class="btn-ghost" onclick="resetDemo()">Сбросить демо</button>
             </div>
         </div>
-    </div>
+        <h3 style="margin: 20px 0 12px;">Твои NFT (нажми на предмет, чтобы продать)</h3>
+        <div class="items-grid" id="profile-inventory-grid"></div>
+    </main>
 
-    <!-- Модалка замены активной привилегии -->
-    <div id="confirm-replace-modal" class="modal-backdrop">
-        <div class="modal-card small">
-            <button class="modal-close" onclick="closeReplaceModal()">✕</button>
-            <h3>ЗАМЕНА ПРИВИЛЕГИИ</h3>
-            <p id="confirm-replace-text"></p>
-            <div id="confirm-replace-error" class="error-text"></div>
-            <div class="modal-actions">
-                <button class="btn-secondary" onclick="goToInventoryToFreeze()">В инвентарь</button>
-                <button id="confirm-replace-btn" class="btn-danger" onclick="executePurchase(true)">Заменить</button>
-            </div>
-        </div>
-    </div>
-
-    <!-- Модалка профиля и инвентаря -->
-    <div id="profile-modal" class="modal-backdrop">
+    <!-- МОДАЛКА ПОПОЛНЕНИЯ -->
+    <div id="topup-modal" class="modal">
         <div class="modal-card">
-            <button class="modal-close" onclick="closeProfileModal()">✕</button>
-            <div class="profile-head">
-                <img id="profile-big-avatar" src="" alt="skin" class="profile-avatar">
-                <div>
-                    <div class="profile-name-row">
-                        <h3 id="profile-username"></h3>
-                        <span id="profile-rank-badge" class="rank-badge" style="display: none;"></span>
-                    </div>
-                    <div class="profile-wc" id="profile-wc">0 WC</div>
-                </div>
-            </div>
-            <h4>Инвентарь</h4>
-            <div id="inventory-list" class="inventory-list"></div>
-            <div class="modal-actions">
-                <button class="btn-secondary" onclick="openTopupModal()">Пополнить WC</button>
-                <button class="btn-danger" onclick="logoutUser()">Выйти</button>
-            </div>
-        </div>
-    </div>
-
-    <!-- Модалка действий с предметом инвентаря -->
-    <div id="inv-action-modal" class="modal-backdrop">
-        <div class="modal-card small">
-            <button class="modal-close" onclick="closeInvActionModal()">✕</button>
-            <h3 id="inv-action-title">ПРЕДМЕТ</h3>
-            <p id="inv-action-desc"></p>
-            <div id="inv-action-error" class="error-text"></div>
-            <div class="modal-actions column">
-                <button id="inv-freeze-btn" class="btn-secondary" onclick="askInvConfirm('freeze')">❄️ Заморозить</button>
-                <button class="btn-danger" onclick="askInvConfirm('remove')">🗑️ Убрать из инвентаря</button>
-            </div>
-        </div>
-    </div>
-
-    <!-- Модалка подтверждения действия в инвентаре -->
-    <div id="inv-confirm-modal" class="modal-backdrop">
-        <div class="modal-card small">
-            <button class="modal-close" onclick="closeInvConfirmModal()">✕</button>
-            <h3>ПОДТВЕРДИТЕ ДЕЙСТВИЕ</h3>
-            <p id="inv-confirm-text"></p>
-            <div id="inv-confirm-error" class="error-text"></div>
-            <div class="modal-actions">
-                <button class="btn-secondary" onclick="closeInvConfirmModal()">Отмена</button>
-                <button id="inv-confirm-ok-btn" class="btn-primary" onclick="executeInvAction()">Подтвердить</button>
-            </div>
-        </div>
-    </div>
-
-    <!-- Модалка пополнения WC -->
-    <div id="topup-modal" class="modal-backdrop">
-        <div class="modal-card">
-            <button class="modal-close" onclick="closeTopupModal()">✕</button>
-            <h3>Пополнение WC</h3>
-            <p id="topup-selected-item"></p>
+            <button class="modal-close" onclick="closeTopupModal()">&times;</button>
+            <h3>Пополнение баланса</h3>
 
             <div class="pay-methods">
-                <button type="button" class="pay-method-card active" data-method="stars" onclick="selectPayMethod('stars')">⭐ Stars</button>
-                <button type="button" class="pay-method-card" data-method="card" onclick="selectPayMethod('card')">💳 Карта (Укр)</button>
-                <button type="button" class="pay-method-card" data-method="funpay" onclick="selectPayMethod('funpay')">🛒 FunPay</button>
+                <button class="method-btn active" id="m-stars" onclick="selectPayMethod('stars')">⭐ Звёзды TG</button>
+                <button class="method-btn" id="m-card" onclick="selectPayMethod('card')">💳 Карта</button>
             </div>
 
-            <div class="quick-amounts">
-                <button type="button" onclick="setTopupAmount(100)">100 WC</button>
-                <button type="button" onclick="setTopupAmount(200)">200 WC</button>
-                <button type="button" onclick="setTopupAmount(500)">500 WC</button>
+            <label class="field-label">Сумма пополнения (⭐)</label>
+            <input type="number" id="topup-amount" value="500" min="10" class="modal-input">
+
+            <!-- Блок для Звёзд -->
+            <div id="pay-stars-block">
+                <p class="muted small">Перейди в Telegram-бота для оплаты звёздами.</p>
+                <a id="tg-bot-link" href="https://t.me/UpgraderGiftBot" target="_blank" class="btn-tg">Открыть бота для оплаты</a>
             </div>
 
-            <label class="field-label" for="topup-wc-input">Сумма WC (минимум 50)</label>
-            <input id="topup-wc-input" type="number" min="50" step="1" value="200" oninput="updateTopupCalc()">
+            <!-- Блок для Карты (QR + Промокод + Бот) -->
+            <div id="pay-card-block" style="display:none;">
+                <button class="btn-action" id="btn-create-qr" onclick="createCardPayment()">Сформировать QR и промокод</button>
 
-            <div class="topup-summary">
-                <span>К оплате:</span>
-                <strong id="topup-total-price">100 ⭐ Telegram Stars</strong>
+                <div id="card-qr-area" style="display:none; text-align:center; margin-top:14px;">
+                    <div class="fake-qr" id="fake-qr">
+                        <div class="qr-inner">QR</div>
+                    </div>
+                    <p class="small muted" style="margin-top:8px;">Промокод заявки:</p>
+                    <div class="promo-code" id="promo-code">PAY-0000</div>
+                    <div id="pay-wait-status" class="wait-status">Нажми «Подтвердить» — заявка улетит тебе в бота</div>
+                    <button class="btn-action" id="btn-send-request" onclick="sendRequestToBot()">Я оплатил (Отправить в бота)</button>
+                </div>
             </div>
-            <div id="topup-error" class="error-text"></div>
-
-            <button id="topup-submit-btn" class="btn-primary full-width" onclick="sendTopupToTelegram()">Оформить через @bosrut</button>
-        </div>
-    </div>
-
-    <!-- Модалка входа / регистрации -->
-    <div id="auth-modal" class="modal-backdrop">
-        <div class="modal-card small">
-            <button class="modal-close" onclick="closeAuthModal()">✕</button>
-            <div class="auth-tabs">
-                <button id="tab-btn-login" class="auth-tab active" onclick="switchAuthMode('login')">Вход</button>
-                <button id="tab-btn-register" class="auth-tab" onclick="switchAuthMode('register')">Регистрация</button>
-            </div>
-
-            <form id="login-form" class="auth-form active" onsubmit="handleLogin(event)">
-                <label class="field-label" for="login-username">Игровой никнейм</label>
-                <input id="login-username" type="text" required placeholder="Timoshcka">
-                <label class="field-label" for="login-password">Пароль</label>
-                <input id="login-password" type="password" required placeholder="••••••••">
-                <div id="login-error" class="error-text"></div>
-                <button type="submit" class="btn-primary full-width">Войти</button>
-            </form>
-
-            <form id="register-form" class="auth-form" onsubmit="handleRegister(event)">
-                <label class="field-label" for="reg-username">Игровой никнейм</label>
-                <input id="reg-username" type="text" required placeholder="Timoshcka">
-                <label class="field-label" for="reg-password">Пароль</label>
-                <input id="reg-password" type="password" required placeholder="••••••••">
-                <label class="field-label" for="reg-password-confirm">Повторите пароль</label>
-                <input id="reg-password-confirm" type="password" required placeholder="••••••••">
-                <div id="reg-error" class="error-text"></div>
-                <button type="submit" class="btn-primary full-width">Создать аккаунт</button>
-            </form>
         </div>
     </div>
 
