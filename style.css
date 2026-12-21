@@ -254,3 +254,13 @@ body {
   .slots { grid-template-columns: 1fr; }
   .mid-arrow { transform: rotate(90deg); }
 }
+
+/* Win and gold segments are drawn around the bottom point of the ring.
+   Keep their ends crisp so the narrow gold segment remains easy to see. */
+.win-zone {
+  stroke-linecap: butt;
+}
+
+.gold-zone {
+  stroke-linecap: round;
+}
