@@ -1,4 +1,4 @@
-const API_BASE = "https://ТВОЙ-БЭКЕНД.onrender.com"; // сервер для auth, Stars invoice и админ-выдач
+const API_BASE = "https://ТВОЙ-БЭКЕНД.onrender.com";
 const ADMIN_TG_ID = "5125109958";
 
 const IMG_DIR = "./fotki";
@@ -11,9 +11,17 @@ const MIN_TOPUP = 10;
 
 const SUPABASE_URL = "https://vmvtbjfzdckeqlxszutq.supabase.co";
 const SUPABASE_KEY = "sb_publishable_fHvtt5FPQjzUyCEQu-0zUw_sw8SXuOz";
-const sb = (window.supabase && SUPABASE_URL.startsWith("https://"))
-  ? window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY)
-  : null;
+
+const sb = (() => {
+  try {
+    if (window.supabase && SUPABASE_URL.startsWith("https://")) {
+      return window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+    }
+  } catch (e) {
+    console.warn("Supabase init skipped:", e);
+  }
+  return null;
+})();
 
 const fileUrl = (name) => `${IMG_DIR}/${encodeURIComponent(name)}.webp`;
 
@@ -44,6 +52,7 @@ const GIFTS = [
 
 const AUTH_KEY = "nft_auth_session_v1";
 const STATE_KEY = "nft_upgrader_state";
+const byId = (id) => document.getElementById(id);
 
 const createEmptyState = () => ({
   balance: 0, total: 0, wins: 0, xp: 0,
@@ -75,6 +84,10 @@ let leftMode = "inv", pendingWithdrawUid = null;
 let myUid = null, targetId = null, activeMult = null, fast = false, spinning = false;
 let goldChainActive = false, goldChainItem = null, goldChainChance = 30;
 let arrowRot = 0, saveTimer = null;
+
+function hasBackend() {
+  return API_BASE.startsWith("https://") && !API_BASE.includes("ТВОЙ-БЭКЕНД");
+}
 
 function isAuthed() {
   return Boolean(authSession?.tg_username && authSession?.token);
@@ -146,20 +159,24 @@ async function loadFromSupabase() {
 }
 
 function renderAuthUI() {
-  const badge = document.getElementById("auth-username");
+  const badge = byId("auth-username");
   if (badge) badge.textContent = authSession?.tg_username ? `@${authSession.tg_username}` : "Не вошёл";
-  const adminBtn = document.getElementById("admin-free-topup");
+  const adminBtn = byId("admin-free-topup");
   if (adminBtn) adminBtn.style.display = isAdmin() ? "inline-flex" : "none";
+  const hint = byId("auth-hint");
+  if (hint && !hasBackend()) {
+    hint.textContent = "Бэкенд API_BASE ещё не подключён: вход под чужим @username в браузере заблокирован.";
+  }
 }
 
 function syncAuthGate() {
   const authed = isAuthed();
-  const gate = document.getElementById("auth-gate");
+  const gate = byId("auth-gate");
   document.body.classList.toggle("auth-locked", !authed);
   if (gate) gate.classList.toggle("open", !authed);
   if (!authed) {
-    document.getElementById("modal")?.classList.remove("open");
-    document.getElementById("withdraw-modal")?.classList.remove("open");
+    byId("modal")?.classList.remove("open");
+    byId("withdraw-modal")?.classList.remove("open");
   }
   renderAuthUI();
 }
@@ -172,8 +189,8 @@ async function apiAuth(mode, username, password) {
   if (!password || password.length < 6) {
     throw new Error("Пароль минимум 6 символов");
   }
-  if (!API_BASE.startsWith("https://") || API_BASE.includes("ТВОЙ-БЭКЕНД")) {
-    throw new Error("Подключи бэкенд API_BASE: вход под чужим @username без сервера запрещён");
+  if (!hasBackend()) {
+    throw new Error("Подключи бэкенд API_BASE для проверки паролей и защиты @username");
   }
   const passwordHash = await sha256Hex(password);
   const res = await fetch(`${API_BASE}/auth/${mode}`, {
@@ -190,7 +207,7 @@ async function apiAuth(mode, username, password) {
 }
 
 async function changeUsernameInProfile(newUsername, currentPassword) {
-  if (!requireAuth()) return;
+  if (!requireAuth() || !hasBackend()) return alert("Нужен подключённый бэкенд API_BASE");
   const cleanUser = normalizeUsername(newUsername);
   if (!/^[a-z0-9_]{5,32}$/.test(cleanUser)) return alert("Некорректный @username");
   if (!currentPassword) return alert("Введи текущий пароль");
@@ -212,7 +229,7 @@ async function changeUsernameInProfile(newUsername, currentPassword) {
 }
 
 async function startStarsPayment(amount) {
-  if (!requireAuth()) return;
+  if (!requireAuth() || !hasBackend()) return alert("Оплата звёздами TG работает через бэкенд API_BASE");
   const res = await fetch(`${API_BASE}/payments/stars-invoice`, {
     method: "POST",
     headers: {
@@ -239,7 +256,7 @@ async function startStarsPayment(amount) {
 }
 
 async function adminFreeTopup(amount) {
-  if (!requireAuth() || !isAdmin()) return alert("Доступно только администратору");
+  if (!requireAuth() || !isAdmin() || !hasBackend()) return alert("Доступно только администратору через бэкенд");
   const res = await fetch(`${API_BASE}/admin/grant-balance`, {
     method: "POST",
     headers: {
@@ -311,7 +328,7 @@ function syncControlsLock() {
 }
 
 function renderDefuseUI() {
-  const el = document.getElementById("defuse-count");
+  const el = byId("defuse-count");
   if (el) el.textContent = state.defuseKits;
   const box = document.querySelector(".ring-box");
   if (box) box.classList.toggle("gold-mode", goldChainActive);
@@ -319,11 +336,9 @@ function renderDefuseUI() {
 
 function renderRing() {
   const ch = calcChance();
-  const winZone = document.getElementById("win-zone");
-  const goldZone = document.getElementById("gold-zone");
-  if (winZone) winZone.setAttribute("d", buildArcAroundBottom(160, 160, 134, ch * 3.6));
-  if (goldZone) goldZone.setAttribute("d", buildArcAroundBottom(160, 160, 134, GOLD_HALF_DEG * 2));
-  const tag = document.getElementById("chance-tag");
+  byId("win-zone")?.setAttribute("d", buildArcAroundBottom(160, 160, 134, ch * 3.6));
+  byId("gold-zone")?.setAttribute("d", buildArcAroundBottom(160, 160, 134, GOLD_HALF_DEG * 2));
+  const tag = byId("chance-tag");
   if (tag) {
     tag.textContent = goldChainActive
       ? `GOLD AUTO X2 (${goldChainChance}%)`
@@ -331,7 +346,7 @@ function renderRing() {
   }
   const my = goldChainActive ? goldChainItem : state.inventory.find(x => x.uid === myUid && !x.withdrawUntil);
   [2, 4, 8, 10].forEach(m => {
-    const el = document.getElementById(`m${m}`);
+    const el = byId(`m${m}`);
     if (!el) return;
     if (!my) { el.textContent = m === 2 ? "~50%" : `~${(92 / m).toFixed(1)}%`; return; }
     const goal = my.price * m;
@@ -347,18 +362,24 @@ function renderRing() {
 function renderSlots() {
   const my = goldChainActive ? goldChainItem : state.inventory.find(x => x.uid === myUid && !x.withdrawUntil);
   const t = GIFTS.find(x => x.id === targetId);
-  document.getElementById("slot-my-body").innerHTML = my
-    ? `${imgTag(my)}<div class="slot-name">${my.name}</div><div class="slot-price">${my.price} ⭐</div>${badgeTag(my)}`
-    : `<div class="plus-ico">+</div><small>Выбери слева</small>`;
-  document.getElementById("slot-target-body").innerHTML = t
-    ? `${imgTag(t)}<div class="slot-name">${t.name}</div><div class="slot-price">${t.price} ⭐</div>${badgeTag(t)}`
-    : `<div class="plus-ico">+</div><small>Выбери справа</small>`;
+  const mySlot = byId("slot-my-body");
+  const tSlot = byId("slot-target-body");
+  if (mySlot) {
+    mySlot.innerHTML = my
+      ? `${imgTag(my)}<div class="slot-name">${my.name}</div><div class="slot-price">${my.price} ⭐</div>${badgeTag(my)}`
+      : `<div class="plus-ico">+</div><small>Выбери слева</small>`;
+  }
+  if (tSlot) {
+    tSlot.innerHTML = t
+      ? `${imgTag(t)}<div class="slot-name">${t.name}</div><div class="slot-price">${t.price} ⭐</div>${badgeTag(t)}`
+      : `<div class="plus-ico">+</div><small>Выбери справа</small>`;
+  }
 }
 
 function filterList(list, qId, minId, maxId) {
-  const q = document.getElementById(qId).value.toLowerCase();
-  const min = parseFloat(document.getElementById(minId).value) || 0;
-  const max = parseFloat(document.getElementById(maxId).value) || Infinity;
+  const q = (byId(qId)?.value || "").toLowerCase();
+  const min = parseFloat(byId(minId)?.value) || 0;
+  const max = parseFloat(byId(maxId)?.value) || Infinity;
   return list.filter(x => x.name.toLowerCase().includes(q) && x.price >= min && x.price <= max);
 }
 
@@ -368,8 +389,10 @@ function fmtLeft(ms) {
 }
 
 function renderProfileCards() {
+  const grid = byId("prof-grid");
+  if (!grid) return;
   const now = Date.now();
-  document.getElementById("prof-grid").innerHTML = state.inventory.map(x => {
+  grid.innerHTML = state.inventory.map(x => {
     const isWd = Boolean(x.withdrawUntil && x.withdrawUntil > now);
     return `
       <div class="prof-card ${isWd ? "withdrawing" : ""}">
@@ -385,33 +408,38 @@ function renderProfileCards() {
 
 function renderGrids() {
   const lvl = getLevelInfo();
-  document.getElementById("balance").textContent = state.balance;
-  document.getElementById("st-total").textContent = state.total;
-  document.getElementById("st-wins").textContent = state.wins;
-  document.getElementById("lvl-num").textContent = lvl.lvl;
-  document.getElementById("st-xp").textContent = lvl.cur;
-  document.getElementById("st-xp-need").textContent = lvl.step;
-  document.getElementById("xp-fill").style.width = `${lvl.pct}%`;
+  if (byId("balance")) byId("balance").textContent = state.balance;
+  if (byId("st-total")) byId("st-total").textContent = state.total;
+  if (byId("st-wins")) byId("st-wins").textContent = state.wins;
+  if (byId("lvl-num")) byId("lvl-num").textContent = lvl.lvl;
+  if (byId("st-xp")) byId("st-xp").textContent = lvl.cur;
+  if (byId("st-xp-need")) byId("st-xp-need").textContent = lvl.step;
+  if (byId("xp-fill")) byId("xp-fill").style.width = `${lvl.pct}%`;
   renderAuthUI();
   renderDefuseUI();
 
   const availInv = state.inventory.filter(x => !x.withdrawUntil);
-  const leftGrid = document.getElementById("my-grid");
-  leftGrid.innerHTML = leftMode === "inv"
-    ? (filterList(availInv, "my-q", "my-min", "my-max").map(x => `
-        <div class="card ${x.uid === myUid ? "picked" : ""}" onclick="pickMy(${x.uid})">
-          ${imgTag(x)}<div class="n">${x.name}</div><div class="p">${x.price} ⭐</div>${badgeTag(x)}
-        </div>`).join("") || `<p class="muted">Инвентарь пуст</p>`)
-    : filterList(GIFTS, "my-q", "my-min", "my-max").map(x => `
-        <div class="card">
-          ${imgTag(x)}<div class="n">${x.name}</div><div class="p">${x.price} ⭐</div>${badgeTag(x)}
-          <button class="buy-btn" onclick="buyGift(${x.id})">Купить</button>
-        </div>`).join("");
+  const leftGrid = byId("my-grid");
+  if (leftGrid) {
+    leftGrid.innerHTML = leftMode === "inv"
+      ? (filterList(availInv, "my-q", "my-min", "my-max").map(x => `
+          <div class="card ${x.uid === myUid ? "picked" : ""}" onclick="pickMy(${x.uid})">
+            ${imgTag(x)}<div class="n">${x.name}</div><div class="p">${x.price} ⭐</div>${badgeTag(x)}
+          </div>`).join("") || `<p class="muted">Инвентарь пуст</p>`)
+      : filterList(GIFTS, "my-q", "my-min", "my-max").map(x => `
+          <div class="card">
+            ${imgTag(x)}<div class="n">${x.name}</div><div class="p">${x.price} ⭐</div>${badgeTag(x)}
+            <button class="buy-btn" onclick="buyGift(${x.id})">Купить</button>
+          </div>`).join("");
+  }
 
-  document.getElementById("t-grid").innerHTML = filterList(GIFTS, "t-q", "t-min", "t-max").map(x => `
-    <div class="card ${x.id === targetId ? "picked" : ""}" onclick="pickTarget(${x.id})">
-      ${imgTag(x)}<div class="n">${x.name}</div><div class="p">${x.price} ⭐</div>${badgeTag(x)}
-    </div>`).join("");
+  const tGrid = byId("t-grid");
+  if (tGrid) {
+    tGrid.innerHTML = filterList(GIFTS, "t-q", "t-min", "t-max").map(x => `
+      <div class="card ${x.id === targetId ? "picked" : ""}" onclick="pickTarget(${x.id})">
+        ${imgTag(x)}<div class="n">${x.name}</div><div class="p">${x.price} ⭐</div>${badgeTag(x)}
+      </div>`).join("");
+  }
 
   renderProfileCards();
   syncControlsLock();
@@ -431,17 +459,8 @@ function buyGift(id) {
   syncToSupabase(); renderSlots(); renderGrids(); renderRing();
 }
 
-function pickMy(uid) {
-  if (!requireAuth() || spinning || goldChainActive) return;
-  myUid = uid; if (activeMult) applyMult(activeMult); renderSlots(); renderGrids(); renderRing();
-}
-
-function pickTarget(id) {
-  if (!requireAuth() || spinning || goldChainActive) return;
-  targetId = id; activeMult = null;
-  document.querySelectorAll(".mult").forEach(b => b.classList.remove("active"));
-  renderSlots(); renderGrids(); renderRing();
-}
+function pickMy(uid) { if (requireAuth() && !spinning && !goldChainActive) { myUid = uid; if (activeMult) applyMult(activeMult); renderSlots(); renderGrids(); renderRing(); } }
+function pickTarget(id) { if (requireAuth() && !spinning && !goldChainActive) { targetId = id; activeMult = null; document.querySelectorAll(".mult").forEach(b => b.classList.remove("active")); renderSlots(); renderGrids(); renderRing(); } }
 
 function applyMult(mult) {
   if (!requireAuth() || spinning || goldChainActive) return;
@@ -474,20 +493,19 @@ function sellItem(uid) {
   syncToSupabase(); renderSlots(); renderGrids(); renderRing();
 }
 
-const wdModal = document.getElementById("withdraw-modal");
 function openWithdraw(uid) {
   if (!requireAuth() || spinning) return;
   const item = state.inventory.find(x => x.uid === uid && !x.withdrawUntil);
   if (!item) return;
   pendingWithdrawUid = uid;
-  document.getElementById("wd-item-info").textContent = `Предмет: ${item.name} (${item.price} ⭐) · Выдача на @${authSession.tg_username}`;
-  wdModal.classList.add("open");
+  if (byId("wd-item-info")) byId("wd-item-info").textContent = `Предмет: ${item.name} (${item.price} ⭐) · Выдача на @${authSession.tg_username}`;
+  byId("withdraw-modal")?.classList.add("open");
 }
 
-document.getElementById("close-withdraw").onclick = () => wdModal.classList.remove("open");
-document.getElementById("cancel-withdraw").onclick = () => wdModal.classList.remove("open");
-document.getElementById("confirm-withdraw").onclick = async () => {
-  if (!requireAuth()) return;
+byId("close-withdraw")?.addEventListener("click", () => byId("withdraw-modal")?.classList.remove("open"));
+byId("cancel-withdraw")?.addEventListener("click", () => byId("withdraw-modal")?.classList.remove("open"));
+byId("confirm-withdraw")?.addEventListener("click", async () => {
+  if (!requireAuth() || !hasBackend()) return alert("Нужен подключённый бэкенд API_BASE");
   const item = state.inventory.find(x => x.uid === pendingWithdrawUid && !x.withdrawUntil);
   if (!item) return;
   if (state.balance < WITHDRAW_FEE) return alert(`Нужно ${WITHDRAW_FEE} ⭐ комиссии`);
@@ -503,8 +521,8 @@ document.getElementById("confirm-withdraw").onclick = async () => {
   item.withdrawUntil = Date.now() + WITHDRAW_MS;
   if (myUid === item.uid) myUid = null;
   syncToSupabase(); renderSlots(); renderGrids(); renderRing();
-  wdModal.classList.remove("open");
-};
+  byId("withdraw-modal")?.classList.remove("open");
+});
 
 setInterval(() => {
   const now = Date.now();
@@ -518,7 +536,8 @@ setInterval(() => {
 }, 1000);
 
 function animateArrowTo(targetModDeg, duration, onDone) {
-  const arrow = document.getElementById("arrow-spinner");
+  const arrow = byId("arrow-spinner");
+  if (!arrow) return onDone(targetModDeg);
   const currentMod = ((arrowRot % 360) + 360) % 360;
   const endRot = arrowRot + 1800 + ((targetModDeg - currentMod + 360) % 360);
   if (fast) { arrowRot = endRot; arrow.setAttribute("transform", `rotate(${arrowRot % 360} 160 160)`); onDone(targetModDeg); return; }
@@ -600,7 +619,7 @@ document.querySelectorAll(".tab").forEach(b => b.onclick = () => {
   if (!requireAuth() || spinning) return;
   document.querySelectorAll(".tab, .view").forEach(x => x.classList.remove("active"));
   b.classList.add("active");
-  document.getElementById(`tab-${b.dataset.tab}`).classList.add("active");
+  byId(`tab-${b.dataset.tab}`)?.classList.add("active");
 });
 document.querySelectorAll(".subtab").forEach(b => b.onclick = () => {
   if (!requireAuth() || spinning) return;
@@ -610,24 +629,23 @@ document.querySelectorAll(".subtab").forEach(b => b.onclick = () => {
   renderGrids();
 });
 document.querySelectorAll(".mult").forEach(b => b.onclick = () => applyMult(+b.dataset.mult));
-document.getElementById("btn-go").onclick = () => spinArrow(false);
-document.getElementById("btn-fast").onclick = (e) => { if (requireAuth() && !spinning) { fast = !fast; e.currentTarget.classList.toggle("on", fast); } };
-["my-q", "my-min", "my-max", "t-q", "t-min", "t-max"].forEach(id => document.getElementById(id).oninput = renderGrids);
+byId("btn-go")?.addEventListener("click", () => spinArrow(false));
+byId("btn-fast")?.addEventListener("click", (e) => { if (requireAuth() && !spinning) { fast = !fast; e.currentTarget.classList.toggle("on", fast); } });
+["my-q", "my-min", "my-max", "t-q", "t-min", "t-max"].forEach(id => byId(id)?.addEventListener("input", renderGrids));
 
-const modal = document.getElementById("modal");
-document.getElementById("open-topup").onclick = () => { if (!requireAuth()) return; renderAuthUI(); modal.classList.add("open"); };
-document.getElementById("prof-topup").onclick = () => { if (!requireAuth()) return; renderAuthUI(); modal.classList.add("open"); };
-document.getElementById("close-modal").onclick = () => modal.classList.remove("open");
+byId("open-topup")?.addEventListener("click", () => { if (!requireAuth()) return; renderAuthUI(); byId("modal")?.classList.add("open"); });
+byId("prof-topup")?.addEventListener("click", () => { if (!requireAuth()) return; renderAuthUI(); byId("modal")?.classList.add("open"); });
+byId("close-modal")?.addEventListener("click", () => byId("modal")?.classList.remove("open"));
 
-document.getElementById("send-bot").onclick = async () => {
+byId("send-bot")?.addEventListener("click", async () => {
   if (!requireAuth()) return;
-  const amount = parseInt(document.getElementById("amount").value, 10) || 0;
+  const amount = parseInt(byId("amount")?.value, 10) || 0;
   if (amount < MIN_TOPUP) return alert(`Минимум ${MIN_TOPUP} ⭐`);
   await startStarsPayment(amount);
-};
+});
 
-document.getElementById("admin-free-topup")?.addEventListener("click", async () => {
-  const amount = parseInt(document.getElementById("amount").value, 10) || 100;
+byId("admin-free-topup")?.addEventListener("click", async () => {
+  const amount = parseInt(byId("amount")?.value, 10) || 100;
   await adminFreeTopup(amount);
 });
 
@@ -636,47 +654,38 @@ document.querySelectorAll(".auth-tab").forEach(btn => {
     document.querySelectorAll(".auth-tab").forEach(x => x.classList.remove("active"));
     btn.classList.add("active");
     const isReg = btn.dataset.authMode === "register";
-    document.getElementById("auth-login-btn").style.display = isReg ? "none" : "inline-flex";
-    document.getElementById("auth-register-btn").style.display = isReg ? "inline-flex" : "none";
+    if (byId("auth-login-btn")) byId("auth-login-btn").style.display = isReg ? "none" : "inline-flex";
+    if (byId("auth-register-btn")) byId("auth-register-btn").style.display = isReg ? "inline-flex" : "none";
   };
 });
 
-document.getElementById("auth-register-btn")?.addEventListener("click", async () => {
-  try {
-    await apiAuth("register", document.getElementById("auth-user").value, document.getElementById("auth-pass").value);
-  } catch (e) { alert(e.message); }
+byId("auth-register-btn")?.addEventListener("click", async () => {
+  try { await apiAuth("register", byId("auth-user")?.value, byId("auth-pass")?.value); }
+  catch (e) { alert(e.message); }
 });
-
-document.getElementById("auth-login-btn")?.addEventListener("click", async () => {
-  try {
-    await apiAuth("login", document.getElementById("auth-user").value, document.getElementById("auth-pass").value);
-  } catch (e) { alert(e.message); }
+byId("auth-login-btn")?.addEventListener("click", async () => {
+  try { await apiAuth("login", byId("auth-user")?.value, byId("auth-pass")?.value); }
+  catch (e) { alert(e.message); }
 });
-
-document.getElementById("profile-change-user-btn")?.addEventListener("click", async () => {
-  await changeUsernameInProfile(
-    document.getElementById("profile-new-user").value,
-    document.getElementById("profile-cur-pass").value
-  );
+byId("profile-change-user-btn")?.addEventListener("click", async () => {
+  await changeUsernameInProfile(byId("profile-new-user")?.value, byId("profile-cur-pass")?.value);
 });
-
-document.getElementById("logout-btn")?.addEventListener("click", () => {
+byId("logout-btn")?.addEventListener("click", () => {
   authSession = null;
   localStorage.removeItem(AUTH_KEY);
   syncAuthGate();
 });
-
-document.getElementById("reset").onclick = () => {
+byId("reset")?.addEventListener("click", () => {
   if (!requireAuth() || spinning) return;
   localStorage.removeItem(STATE_KEY);
   state = createEmptyState();
   goldChainActive = false; goldChainItem = null; goldChainChance = 30;
   myUid = null; targetId = null; activeMult = null;
   syncToSupabase(); renderSlots(); renderGrids(); renderRing();
-};
+});
 
 (() => {
-  const c = document.getElementById("particles"), ctx = c?.getContext("2d");
+  const c = byId("particles"), ctx = c?.getContext("2d");
   if (!c || !ctx) return;
   const pts = Array.from({ length: 34 }, () => ({ x: Math.random(), y: Math.random(), r: 1 + Math.random() * 2, s: 0.0002 + Math.random() * 0.0004 }));
   const fit = () => { c.width = innerWidth; c.height = innerHeight; };
@@ -690,6 +699,6 @@ document.getElementById("reset").onclick = () => {
   draw();
 })();
 
-renderSlots(); renderGrids(); renderRing();
+try { renderSlots(); renderGrids(); renderRing(); } catch (e) { console.warn("Initial render error:", e); }
 syncAuthGate();
 if (isAuthed()) loadFromSupabase();
