@@ -34,7 +34,7 @@ const GIFTS = [
   { id: 22, name: "Durov's Cap",         price: 100000, tier: "top",    label: "Топ NFT",    file: "Durov's Cap" }
 ];
 
-const KEY = "nft_upgrader_v14";
+const KEY = "nft_upgrader_v15";
 [
   "nft_full_state", "nft_neon_state_v1", "nft_upgrader_fotki_v1",
   "nft_upgrader_water_v1", "nft_upgrader_side_shop_v1",
@@ -42,7 +42,7 @@ const KEY = "nft_upgrader_v14";
   "nft_upgrader_zero_v4", "nft_upgrader_prices_v5",
   "nft_upgrader_v6", "nft_upgrader_v7", "nft_upgrader_v8",
   "nft_upgrader_v9", "nft_upgrader_v10", "nft_upgrader_v11",
-  "nft_upgrader_v12", "nft_upgrader_v13"
+  "nft_upgrader_v12", "nft_upgrader_v13", "nft_upgrader_v14"
 ].forEach(k => localStorage.removeItem(k));
 
 const createEmptyState = () => ({
@@ -103,15 +103,36 @@ function signedBottomOffset(deg) {
   return mod > 180 ? mod - 360 : mod;
 }
 
+function calcChanceForPair(myPrice, targetPrice) {
+  if (!myPrice || !targetPrice || targetPrice <= myPrice) return 0;
+  const mult = targetPrice / myPrice;
+  if (mult <= 2.2) {
+    return Math.min(Math.max(92 / mult, 25), 55);
+  }
+  const raw = Math.pow(1 / mult, 1.15) * 78;
+  return Math.min(Math.max(raw, 0.5), 48);
+}
+
 function calcChance() {
   if (goldChainActive) return goldChainChance;
   const my = state.inventory.find(x => x.uid === myUid && !x.withdrawUntil);
   const t = GIFTS.find(x => x.id === targetId);
-  if (!my || !t || t.price <= my.price) return 0;
+  if (!my || !t) return 0;
+  return calcChanceForPair(my.price, t.price);
+}
 
-  const ratio = my.price / t.price;
-  const raw = Math.pow(ratio, 1.28) * 58;
-  return Math.min(Math.max(raw, 0.5), 48);
+function syncControlsLock() {
+  document.querySelectorAll(".mult, .subtab, .btn-fast, #btn-go").forEach(el => {
+    if (el.id === "btn-go") {
+      el.disabled = spinning || calcChance() <= 0;
+    } else {
+      el.disabled = spinning;
+    }
+  });
+  document.querySelectorAll(".card, .buy-btn").forEach(el => {
+    el.style.pointerEvents = spinning ? "none" : "";
+    el.style.opacity = spinning ? "0.6" : "";
+  });
 }
 
 function renderDefuseUI() {
@@ -131,16 +152,30 @@ function renderRing() {
   if (tag) {
     tag.textContent = goldChainActive
       ? `GOLD AUTO X2 (${goldChainChance}%)`
-      : !ch ? "ВЫБЕРИ ЦЕЛЬ" : ch >= 30 ? "ВЫСОКАЯ ЗОНА" : ch >= 12 ? "СРЕДНЯЯ ЗОНА" : "НИЗКАЯ ЗОНА";
+      : !ch ? "ВЫБЕРИ ЦЕЛЬ" : ch >= 40 ? "ВЫСОКАЯ ЗОНА" : ch >= 15 ? "СРЕДНЯЯ ЗОНА" : "НИЗКАЯ ЗОНА";
   }
-  const my = state.inventory.find(x => x.uid === myUid && !x.withdrawUntil);
+
+  const my = goldChainActive ? goldChainItem : state.inventory.find(x => x.uid === myUid && !x.withdrawUntil);
   [2, 4, 8, 10].forEach(m => {
     const el = document.getElementById(`m${m}`);
-    if (el) el.textContent = my ? Math.min(Math.max(Math.pow(1 / m, 1.28) * 58, 0.5), 48).toFixed(1) + "%" : `~${(100 / m).toFixed(1)}%`;
+    if (!el) return;
+    if (!my) {
+      el.textContent = m === 2 ? "~50%" : `~${(92 / m).toFixed(1)}%`;
+      return;
+    }
+    const goal = my.price * m;
+    const pool = GIFTS.filter(x => x.price > my.price);
+    if (!pool.length) {
+      el.textContent = "—";
+      return;
+    }
+    const best = pool.reduce((a, b) => Math.abs(b.price - goal) < Math.abs(a.price - goal) ? b : a);
+    const pct = calcChanceForPair(my.price, best.price);
+    el.textContent = `${pct.toFixed(1)}%`;
   });
-  const btn = document.getElementById("btn-go");
-  if (btn) btn.disabled = !(ch > 0 && !spinning);
+
   renderDefuseUI();
+  syncControlsLock();
 }
 
 function renderSlots() {
@@ -223,9 +258,11 @@ function renderGrids() {
   `).join("");
 
   renderProfileCards();
+  syncControlsLock();
 }
 
 function buyGift(id) {
+  if (spinning) return;
   const g = GIFTS.find(x => x.id === id);
   if (!g) return;
   if (state.balance < g.price) return alert("Недостаточно звёзд! Пополни счёт через «+».");
@@ -234,6 +271,7 @@ function buyGift(id) {
   const item = { uid: Date.now() + Math.random(), ...g };
   state.inventory.push(item);
   myUid = item.uid;
+  if (activeMult) applyMult(activeMult);
   save(); renderSlots(); renderGrids(); renderRing();
   document.getElementById("status").innerHTML = `<span style="color:var(--emerald)">Куплено: ${g.name}</span>`;
 }
@@ -253,6 +291,7 @@ function pickTarget(id) {
 }
 
 function applyMult(mult) {
+  if (spinning || goldChainActive) return;
   const my = state.inventory.find(x => x.uid === myUid && !x.withdrawUntil);
   if (!my) return alert("Сначала выбери предмет слева!");
   activeMult = mult;
@@ -272,6 +311,7 @@ function pickNextX2Target(basePrice) {
 }
 
 function sellItem(uid) {
+  if (spinning) return;
   const item = state.inventory.find(x => x.uid === uid && !x.withdrawUntil);
   if (!item || !confirm(`Продать ${item.name} за ${item.price} ⭐?`)) return;
   state.balance += item.price;
@@ -283,6 +323,7 @@ function sellItem(uid) {
 
 const wdModal = document.getElementById("withdraw-modal");
 function openWithdraw(uid) {
+  if (spinning) return;
   const item = state.inventory.find(x => x.uid === uid && !x.withdrawUntil);
   if (!item) return;
   pendingWithdrawUid = uid;
@@ -355,7 +396,7 @@ function spinArrow(isAutoGold = false) {
   if (ch <= 0 || !target || !my || spinning) return;
 
   spinning = true;
-  document.getElementById("btn-go").disabled = true;
+  syncControlsLock();
 
   state.spinStreak = (state.spinStreak || 0) + 1;
   const forceGold = !isAutoGold && (state.spinStreak % GOLD_EVERY === 0);
@@ -456,6 +497,7 @@ function spinArrow(isAutoGold = false) {
 }
 
 document.querySelectorAll(".tab").forEach(b => b.onclick = () => {
+  if (spinning) return;
   document.querySelectorAll(".tab").forEach(x => x.classList.remove("active"));
   document.querySelectorAll(".view").forEach(x => x.classList.remove("active"));
   b.classList.add("active");
@@ -464,6 +506,7 @@ document.querySelectorAll(".tab").forEach(b => b.onclick = () => {
 });
 
 document.querySelectorAll(".subtab").forEach(b => b.onclick = () => {
+  if (spinning) return;
   document.querySelectorAll(".subtab").forEach(x => x.classList.remove("active"));
   b.classList.add("active");
   leftMode = b.dataset.side;
@@ -472,7 +515,11 @@ document.querySelectorAll(".subtab").forEach(b => b.onclick = () => {
 
 document.querySelectorAll(".mult").forEach(b => b.onclick = () => applyMult(+b.dataset.mult));
 document.getElementById("btn-go").onclick = () => spinArrow(false);
-document.getElementById("btn-fast").onclick = (e) => { fast = !fast; e.currentTarget.classList.toggle("on", fast); };
+document.getElementById("btn-fast").onclick = (e) => {
+  if (spinning) return;
+  fast = !fast;
+  e.currentTarget.classList.toggle("on", fast);
+};
 ["my-q", "my-min", "my-max", "t-q", "t-min", "t-max"].forEach(id => document.getElementById(id).oninput = renderGrids);
 
 const modal = document.getElementById("modal");
