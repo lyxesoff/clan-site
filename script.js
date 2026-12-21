@@ -31,12 +31,12 @@ const GIFTS = [
   { id: 22, name: "Durov's Cap",         price: 100000, tier: "top",    label: "Топ NFT",    file: "Durov's Cap" }
 ];
 
-const KEY = "nft_upgrader_v6";
+const KEY = "nft_upgrader_v7";
 [
   "nft_full_state", "nft_neon_state_v1", "nft_upgrader_fotki_v1",
   "nft_upgrader_water_v1", "nft_upgrader_side_shop_v1",
   "nft_upgrader_verified_v2", "nft_upgrader_verified_v3",
-  "nft_upgrader_zero_v4", "nft_upgrader_prices_v5"
+  "nft_upgrader_zero_v4", "nft_upgrader_prices_v5", "nft_upgrader_v6"
 ].forEach(k => localStorage.removeItem(k));
 
 const createEmptyState = () => ({ balance: 0, total: 0, wins: 0, xp: 0, inventory: [], history: [] });
@@ -77,23 +77,20 @@ const addHistory = (title, meta) => {
 const imgTag = (g) => `<img src="${fileUrl(g.file)}" alt="${g.name}" loading="lazy" onerror="this.style.opacity=0.2">`;
 const badgeTag = (g) => `<div class="badge ${g.tier}">${g.label}</div>`;
 
-// Синяя дуга идёт снизу (180°) вверх в обе стороны синхронно с уровнем воды
-function buildBottomUpArcs(cx, cy, r, pct) {
-  if (pct <= 0) return { left: "", right: "" };
-  const halfSweep = (Math.min(pct, 100) / 100) * 180;
+// Симметричная синяя дуга строго внизу (вокруг 90° в SVG-координатах: y = cy + r)
+function buildBottomZoneArc(cx, cy, r, pct) {
+  if (pct <= 0) return "";
+  const sweep = Math.min(pct, 100) * 3.6;
+  const half = sweep / 2;
+  const startDeg = 90 + half;
+  const endDeg = 90 - half;
   const rad = (d) => (d * Math.PI) / 180;
-  const x0 = cx + r * Math.cos(rad(180));
-  const y0 = cy + r * Math.sin(rad(180));
-  const rEnd = 180 + halfSweep;
-  const lEnd = 180 - halfSweep;
-  const xr = cx + r * Math.cos(rad(rEnd));
-  const yr = cy + r * Math.sin(rad(rEnd));
-  const xl = cx + r * Math.cos(rad(lEnd));
-  const yl = cy + r * Math.sin(rad(lEnd));
-  return {
-    right: `M ${x0} ${y0} A ${r} ${r} 0 ${halfSweep > 180 ? 1 : 0} 1 ${xr} ${yr}`,
-    left:  `M ${x0} ${y0} A ${r} ${r} 0 ${halfSweep > 180 ? 1 : 0} 0 ${xl} ${yl}`
-  };
+  const x1 = cx + r * Math.cos(rad(startDeg));
+  const y1 = cy + r * Math.sin(rad(startDeg));
+  const x2 = cx + r * Math.cos(rad(endDeg));
+  const y2 = cy + r * Math.sin(rad(endDeg));
+  const largeArc = sweep > 180 ? 1 : 0;
+  return `M ${x1} ${y1} A ${r} ${r} 0 ${largeArc} 0 ${x2} ${y2}`;
 }
 
 function calcChance() {
@@ -105,12 +102,9 @@ function calcChance() {
 
 function renderRing() {
   const ch = calcChance();
-  document.getElementById("water-fill").style.height = `${ch}%`;
-  const arcs = buildBottomUpArcs(160, 160, 134, ch);
-  document.getElementById("win-zone-left").setAttribute("d", arcs.left);
-  document.getElementById("win-zone-right").setAttribute("d", arcs.right);
+  document.getElementById("win-zone").setAttribute("d", buildBottomZoneArc(160, 160, 134, ch));
   const tag = document.getElementById("chance-tag");
-  tag.textContent = !ch ? "ВЫБЕРИ ЦЕЛЬ" : ch >= 50 ? "ВЫСОКИЙ ПОТОК" : ch >= 20 ? "СРЕДНИЙ ПОТОК" : "НИЗКИЙ ПОТОК";
+  tag.textContent = !ch ? "ВЫБЕРИ ЦЕЛЬ" : ch >= 50 ? "ВЫСОКАЯ ЗОНА" : ch >= 20 ? "СРЕДНЯЯ ЗОНА" : "НИЗКАЯ ЗОНА";
   const my = state.inventory.find(x => x.uid === myUid && !x.withdrawUntil);
   [2, 4, 8, 10].forEach(m => {
     document.getElementById(`m${m}`).textContent = my ? Math.min(Math.max(92 / m, 1), 85).toFixed(1) + "%" : `~${(100 / m).toFixed(1)}%`;
@@ -309,9 +303,12 @@ function spinArrow() {
   document.getElementById("btn-go").disabled = true;
   document.getElementById("status").textContent = "Стрелка крутится...";
 
-  const roll = Math.random() * 100;
-  const win = roll <= ch;
-  const stopDeg = 180 + (roll / 100) * 360;
+  const zoneHalfDeg = (ch * 3.6) / 2;
+  const win = Math.random() * 100 <= ch;
+  const hitOffset = win
+    ? (Math.random() * 2 - 1) * Math.max(zoneHalfDeg - 2, 1)
+    : (Math.random() < 0.5 ? -1 : 1) * (zoneHalfDeg + 8 + Math.random() * (180 - zoneHalfDeg - 12));
+  const stopDeg = (180 + hitOffset + 360) % 360;
   const arrow = document.getElementById("arrow-spinner");
 
   const done = () => {
