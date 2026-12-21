@@ -11,12 +11,11 @@
 <body class="auth-locked">
   <canvas id="particles"></canvas>
 
-  <!-- СНАЧАЛА РЕГИСТРАЦИЯ / ВХОД -->
   <div class="auth-gate open" id="auth-gate" aria-modal="true" role="dialog">
     <div class="modal-card auth-card">
       <div class="verified auth-badge">AUTH GATE</div>
       <h3>Регистрация и вход</h3>
-      <p class="modal-sub">Если @username ещё не зарегистрирован — войти нельзя. Сначала создай аккаунт и привяжи TG ID.</p>
+      <p class="modal-sub">Если @username ещё не зарегистрирован — войти нельзя. Сначала создай аккаунт.</p>
 
       <div class="methods">
         <button type="button" class="method auth-tab active" data-auth-mode="register">Регистрация</button>
@@ -26,8 +25,8 @@
       <label class="lbl">Telegram @username</label>
       <input class="inp" type="text" id="auth-user" placeholder="@username" autocomplete="username" />
 
-      <label class="lbl">Привязать Telegram ID</label>
-      <input class="inp" type="text" id="auth-tg-id" value="5125109958" placeholder="5125109958" />
+      <label class="lbl">Telegram ID (необязательно)</label>
+      <input class="inp" type="text" id="auth-tg-id" value="" placeholder="Например, 123456789" />
 
       <label class="lbl">Пароль (мин. 6 символов)</label>
       <input class="inp" type="password" id="auth-pass" placeholder="••••••••" autocomplete="current-password" />
@@ -180,7 +179,6 @@
     </main>
   </div>
 
-  <!-- МОДАЛКА СМЕНЫ @USERNAME ИЛИ TG ID ПО ПАРОЛЮ -->
   <div class="modal" id="edit-account-modal">
     <div class="modal-card">
       <button class="x" id="close-edit-account">×</button>
@@ -199,7 +197,7 @@
     <div class="modal-card">
       <button class="x" id="close-modal">×</button>
       <h3>Пополнение счёта</h3>
-      <p class="modal-sub">Минимум: <b>10 ⭐</b>.</p>
+      <p class="modal-sub">Минимум: <b>10 ⭐</b>. Заявка уходит в Telegram — подтверди в боте.</p>
       <div class="methods">
         <button class="method active" data-m="stars">⭐ Звёзды TG</button>
         <button class="method" data-m="card">💳 Карта (QR)</button>
@@ -212,7 +210,6 @@
       </div>
       <div class="wait" id="wait"></div>
       <button class="btn-main" id="send-bot">Пополнить</button>
-      <button class="btn-gold" id="admin-free-topup" style="display:none;">Админ: выдать бесплатно</button>
     </div>
   </div>
 
