@@ -4,7 +4,6 @@ const IMG_DIR = "./fotki"; // если закинул в fotki/tggift — сме
 
 const fileUrl = (name) => `${IMG_DIR}/${encodeURIComponent(name)}.webp`;
 
-// Все подарки из твоих скринов (без casenft)
 const GIFTS = [
   { id: 1,  name: "Heart",               price: 15,   file: "Heart" },
   { id: 2,  name: "Heart Locket",        price: 25,   file: "Heart Locket" },
@@ -30,7 +29,7 @@ const GIFTS = [
   { id: 22, name: "Durov's Cap",         price: 5500, file: "Durov's Cap" }
 ];
 
-const KEY = "nft_upgrader_fotki_v1";
+const KEY = "nft_upgrader_water_v1";
 let state = JSON.parse(localStorage.getItem(KEY)) || {
   balance: 500, total: 0, wins: 0,
   inventory: [
@@ -42,12 +41,28 @@ let state = JSON.parse(localStorage.getItem(KEY)) || {
 };
 
 let myUid = null, targetId = null, activeMult = null, fast = false, spinning = false;
-let arrowDeg = 0, promo = "", pollId = null, lastUpdate = 0;
-
-const ARC_LEN = 2 * Math.PI * 122; // ~766.5
+let arrowDeg = 180, promo = "", pollId = null, lastUpdate = 0;
 
 const save = () => localStorage.setItem(KEY, JSON.stringify(state));
-const imgTag = (g) => `<img src="${fileUrl(g.file)}" alt="${g.name}" loading="lazy" onerror="this.style.opacity=0.18">`;
+const imgTag = (g) => `<img src="${fileUrl(g.file)}" alt="${g.name}" loading="lazy" onerror="this.style.opacity=0.2">`;
+
+// Ровная дуга зелёной зоны снизу (180°) вверх по часовой стрелке
+function describeBottomUpArc(cx, cy, r, pct) {
+  if (pct <= 0) return "";
+  if (pct >= 99.9) {
+    return `M ${cx} ${cy - r} A ${r} ${r} 0 1 0 ${cx - 0.01} ${cy - r}`;
+  }
+  const startDeg = 180;
+  const sweepDeg = (pct / 100) * 360;
+  const endDeg = startDeg + sweepDeg;
+  const rad = (d) => (d * Math.PI) / 180;
+  const x1 = cx + r * Math.cos(rad(startDeg));
+  const y1 = cy + r * Math.sin(rad(startDeg));
+  const x2 = cx + r * Math.cos(rad(endDeg));
+  const y2 = cy + r * Math.sin(rad(endDeg));
+  const largeArc = sweepDeg > 180 ? 1 : 0;
+  return `M ${x1} ${y1} A ${r} ${r} 0 ${largeArc} 1 ${x2} ${y2}`;
+}
 
 function calcChance() {
   const my = state.inventory.find(x => x.uid === myUid);
@@ -58,11 +73,10 @@ function calcChance() {
 
 function renderRing() {
   const ch = calcChance();
-  const arc = document.getElementById("win-arc");
-  arc.style.strokeDasharray = ARC_LEN;
-  arc.style.strokeDashoffset = ARC_LEN - (ch / 100) * ARC_LEN;
-
+  document.getElementById("water-fill").style.height = `${ch}%`;
+  document.getElementById("win-zone").setAttribute("d", describeBottomUpArc(160, 160, 134, ch));
   document.getElementById("chance").textContent = ch.toFixed(2) + "%";
+
   const tag = document.getElementById("chance-tag");
   tag.textContent = !ch ? "ВЫБЕРИ ЦЕЛЬ" : ch >= 50 ? "ВЫСОКИЙ ШАНС" : ch >= 20 ? "СРЕДНИЙ ШАНС" : "НИЗКИЙ ШАНС";
 
@@ -100,11 +114,18 @@ function renderGrids() {
     <div class="card ${x.uid === myUid ? "picked" : ""}" onclick="pickMy(${x.uid})">
       ${imgTag(x)}<div class="n">${x.name}</div><div class="p">${x.price} ⭐</div>
     </div>
-  `).join("") || `<p class="muted">Пусто</p>`;
+  `).join("") || `<p class="muted">Пусто — купи подарок в Магазине</p>`;
 
   document.getElementById("t-grid").innerHTML = filterList(GIFTS, "t-q", "t-min", "t-max").map(x => `
     <div class="card ${x.id === targetId ? "picked" : ""}" onclick="pickTarget(${x.id})">
       ${imgTag(x)}<div class="n">${x.name}</div><div class="p">${x.price} ⭐</div>
+    </div>
+  `).join("");
+
+  document.getElementById("shop-grid").innerHTML = filterList(GIFTS, "s-q", "s-min", "s-max").map(x => `
+    <div class="card">
+      ${imgTag(x)}<div class="n">${x.name}</div><div class="p">${x.price} ⭐</div>
+      <button class="buy-btn" onclick="buyGift(${x.id})">Купить</button>
     </div>
   `).join("");
 
@@ -113,6 +134,16 @@ function renderGrids() {
       ${imgTag(x)}<div class="n">${x.name}</div><div class="p">${x.price} ⭐ · Продать</div>
     </div>
   `).join("") || `<p class="muted">Пусто</p>`;
+}
+
+function buyGift(id) {
+  const g = GIFTS.find(x => x.id === id);
+  if (!g) return;
+  if (state.balance < g.price) return alert("Недостаточно звёзд! Пополни баланс.");
+  state.balance -= g.price;
+  state.inventory.push({ uid: Date.now() + Math.random(), ...g });
+  save(); renderGrids();
+  document.getElementById("status").innerHTML = `<span style="color:var(--emerald)">Куплено: ${g.name}</span>`;
 }
 
 function pickMy(uid) {
@@ -161,7 +192,7 @@ function spinArrow() {
 
   const roll = Math.random() * 100;
   const win = roll <= ch;
-  const stopDeg = (roll / 100) * 360;
+  const stopDeg = 180 + (roll / 100) * 360;
   const arrow = document.getElementById("arrow-spinner");
 
   const done = () => {
@@ -169,37 +200,37 @@ function spinArrow() {
     state.inventory = state.inventory.filter(x => x.uid !== myUid);
     if (win) {
       state.wins++;
-      state.inventory.push({ uid: Date.now(), ...target });
-      document.getElementById("status").innerHTML = `<span style="color:var(--ok)">УСПЕХ! Выпал ${target.name}</span>`;
+      state.inventory.push({ uid: Date.now() + Math.random(), ...target });
+      document.getElementById("status").innerHTML = `<span style="color:var(--emerald)">УСПЕХ! Выпал ${target.name}</span>`;
     } else {
-      document.getElementById("status").innerHTML = `<span style="color:var(--bad)">НЕУДАЧА! Предмет сгорел</span>`;
+      document.getElementById("status").innerHTML = `<span style="color:var(--rose)">НЕУДАЧА! Предмет сгорел</span>`;
     }
     myUid = null; spinning = false;
     save(); renderSlots(); renderGrids(); renderRing();
   };
 
   if (fast) {
-    arrowDeg = stopDeg;
-    arrow.setAttribute("transform", `rotate(${arrowDeg} 150 150)`);
+    arrowDeg = stopDeg % 360;
+    arrow.setAttribute("transform", `rotate(${arrowDeg} 160 160)`);
     done(); return;
   }
 
   const start = arrowDeg % 360;
   const end = arrowDeg + 1800 + ((stopDeg - start + 360) % 360);
-  const t0 = performance.now(), dur = 3000;
+  const t0 = performance.now(), dur = 3100;
 
   const tick = (now) => {
     const p = Math.min((now - t0) / dur, 1);
     const ease = 1 - Math.pow(1 - p, 3.2);
     const cur = start + (end - start) * ease;
-    arrow.setAttribute("transform", `rotate(${cur % 360} 150 150)`);
+    arrow.setAttribute("transform", `rotate(${cur % 360} 160 160)`);
     if (p < 1) requestAnimationFrame(tick);
     else { arrowDeg = end % 360; done(); }
   };
   requestAnimationFrame(tick);
 }
 
-// UI bindings
+// UI
 document.querySelectorAll(".tab").forEach(b => b.onclick = () => {
   document.querySelectorAll(".tab").forEach(x => x.classList.remove("active"));
   document.querySelectorAll(".view").forEach(x => x.classList.remove("active"));
@@ -209,9 +240,11 @@ document.querySelectorAll(".tab").forEach(b => b.onclick = () => {
 document.querySelectorAll(".mult").forEach(b => b.onclick = () => applyMult(+b.dataset.mult));
 document.getElementById("btn-go").onclick = spinArrow;
 document.getElementById("btn-fast").onclick = (e) => { fast = !fast; e.currentTarget.classList.toggle("on", fast); };
-["my-q", "my-min", "my-max", "t-q", "t-min", "t-max"].forEach(id => document.getElementById(id).oninput = renderGrids);
+["my-q", "my-min", "my-max", "t-q", "t-min", "t-max", "s-q", "s-min", "s-max"].forEach(id => {
+  document.getElementById(id).oninput = renderGrids;
+});
 
-// Topup + Telegram Bot
+// Topup + Bot
 const modal = document.getElementById("modal");
 document.getElementById("open-topup").onclick = () => modal.classList.add("open");
 document.getElementById("prof-topup").onclick = () => modal.classList.add("open");
@@ -267,7 +300,7 @@ document.getElementById("send-bot").onclick = async () => {
           alert(`Начислено ${amount} ⭐`);
         } else if (cb === `no_${promo}`) {
           clearInterval(pollId);
-          document.getElementById("wait").innerHTML = `<span style="color:var(--bad)">Недостаточно средств</span>`;
+          document.getElementById("wait").innerHTML = `<span style="color:var(--rose)">Недостаточно средств</span>`;
           document.getElementById("send-bot").disabled = false;
         }
       }
@@ -277,15 +310,14 @@ document.getElementById("send-bot").onclick = async () => {
 
 document.getElementById("reset").onclick = () => { localStorage.removeItem(KEY); location.reload(); };
 
-// Particles
 (() => {
   const c = document.getElementById("particles"), ctx = c.getContext("2d");
-  const pts = Array.from({ length: 36 }, () => ({ x: Math.random(), y: Math.random(), r: 1 + Math.random() * 2, s: 0.0002 + Math.random() * 0.0004 }));
+  const pts = Array.from({ length: 34 }, () => ({ x: Math.random(), y: Math.random(), r: 1 + Math.random() * 2, s: 0.0002 + Math.random() * 0.0004 }));
   const fit = () => { c.width = innerWidth; c.height = innerHeight; };
   fit(); addEventListener("resize", fit);
   const draw = () => {
     ctx.clearRect(0, 0, c.width, c.height);
-    ctx.fillStyle = "rgba(34,211,238,0.35)";
+    ctx.fillStyle = "rgba(34,211,238,0.28)";
     for (const p of pts) { p.y = (p.y + p.s) % 1; ctx.beginPath(); ctx.arc(p.x * c.width, p.y * c.height, p.r, 0, Math.PI * 2); ctx.fill(); }
     requestAnimationFrame(draw);
   };
