@@ -2,14 +2,19 @@
 const SUPABASE_URL = 'https://ntagllppgbsceqhqmhzz.supabase.co';
 const SUPABASE_ANON_KEY = 'sb_publishable_eUF2aV7WWmK_oaWxrgbeSw_7AIiJxuA';
 
-const isSupabaseReady =
-    window.supabase &&
-    SUPABASE_URL.startsWith('http') &&
-    SUPABASE_ANON_KEY.length > 20;
+function getSupabaseClient() {
+    if (window.__mwcSupabaseClient) return window.__mwcSupabaseClient;
+    if (!window.supabase || typeof window.supabase.createClient !== 'function') {
+        return null;
+    }
+    if (!SUPABASE_URL.startsWith('http') || SUPABASE_ANON_KEY.length < 10) {
+        return null;
+    }
+    window.__mwcSupabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+    return window.__mwcSupabaseClient;
+}
 
-const sb = isSupabaseReady
-    ? window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY)
-    : null;
+const sb = getSupabaseClient();
 
 // === КУРСЫ ПОПОЛНЕНИЯ (за 200 WC) ===
 const PAY_METHODS = {
@@ -79,6 +84,23 @@ function hasRozban() {
     return Array.isArray(currentProfile.inventory) && currentProfile.inventory.some(item => item.id === 'rozban');
 }
 
+async function callRpc(fnName, params) {
+    const client = getSupabaseClient() || sb;
+    if (!client) {
+        return { data: null, error: { message: 'SDK Supabase не загружен. Проверьте подключение скрипта в index.html.' } };
+    }
+    try {
+        const res = await client.rpc(fnName, params);
+        if (res.error) {
+            console.error(`RPC ${fnName} error:`, res.error);
+        }
+        return res;
+    } catch (err) {
+        console.error(`RPC ${fnName} exception:`, err);
+        return { data: null, error: { message: err?.message || 'Сетевая ошибка' } };
+    }
+}
+
 // === ПЕРЕКЛЮЧЕНИЕ ВКЛАДОК ===
 const navButtons = document.querySelectorAll('.nav-btn');
 const sections = document.querySelectorAll('.tab-section');
@@ -88,14 +110,15 @@ const burger = document.getElementById('burger');
 function switchTab(tabName) {
     navButtons.forEach(btn => btn.classList.toggle('active', btn.dataset.tab === tabName));
     sections.forEach(sec => sec.classList.toggle('active', sec.id === `tab-${tabName}`));
-    navLinks.classList.remove('open');
+    if (navLinks) navLinks.classList.remove('open');
 }
 
 navButtons.forEach(btn => btn.addEventListener('click', () => switchTab(btn.dataset.tab)));
-burger.addEventListener('click', () => navLinks.classList.toggle('open'));
+if (burger && navLinks) burger.addEventListener('click', () => navLinks.classList.toggle('open'));
 
 function showToast(message) {
     const toast = document.getElementById('toast');
+    if (!toast) return;
     toast.innerText = message;
     toast.classList.add('show');
     setTimeout(() => toast.classList.remove('show'), 3000);
@@ -105,9 +128,9 @@ function copyIP() {
     const ipText = document.getElementById('server-ip').innerText;
     const statusIcon = document.getElementById('copy-status');
     navigator.clipboard.writeText(ipText).then(() => {
-        statusIcon.innerText = '✅';
+        if (statusIcon) statusIcon.innerText = '✅';
         showToast('IP скопирован в буфер обмена!');
-        setTimeout(() => { statusIcon.innerText = '📋'; }, 2500);
+        setTimeout(() => { if (statusIcon) statusIcon.innerText = '📋'; }, 2500);
     });
 }
 
@@ -116,16 +139,20 @@ const productModal = document.getElementById('product-modal');
 
 function openProductModal(productKey) {
     const item = SHOP_PRODUCTS[productKey];
-    if (!item) return;
+    if (!item || !productModal) return;
     currentSelectedProduct = item;
 
     const card = document.getElementById('product-modal-card');
-    card.style.borderColor = item.color;
-    card.style.boxShadow = `0 25px 70px rgba(0, 0, 0, 0.85), 0 0 35px ${item.glow}`;
+    if (card) {
+        card.style.borderColor = item.color;
+        card.style.boxShadow = `0 25px 70px rgba(0, 0, 0, 0.85), 0 0 35px ${item.glow}`;
+    }
 
     const titleEl = document.getElementById('pm-title');
-    titleEl.innerText = item.name;
-    titleEl.style.color = item.color;
+    if (titleEl) {
+        titleEl.innerText = item.name;
+        titleEl.style.color = item.color;
+    }
 
     document.getElementById('pm-price').innerText = `${item.price} WC`;
     document.getElementById('pm-name').innerText = item.name;
@@ -133,35 +160,41 @@ function openProductModal(productKey) {
     document.getElementById('pm-duration').innerText = item.duration;
 
     const buyBtn = document.getElementById('pm-buy-btn');
-    if (productKey === 'rozban' && hasRozban()) {
-        buyBtn.disabled = true;
-        buyBtn.innerText = 'УЖЕ КУПЛЕНО';
-        buyBtn.style.background = '#3a4152';
-        buyBtn.style.color = '#9aa5b8';
-        buyBtn.style.boxShadow = 'none';
-    } else {
-        buyBtn.disabled = false;
-        buyBtn.innerText = 'КУПИТЬ';
-        buyBtn.style.background = item.color;
-        buyBtn.style.color = productKey === 'vip' ? '#090b10' : '#ffffff';
-        buyBtn.style.boxShadow = `0 0 22px ${item.glow}`;
+    if (buyBtn) {
+        if (productKey === 'rozban' && hasRozban()) {
+            buyBtn.disabled = true;
+            buyBtn.innerText = 'УЖЕ КУПЛЕНО';
+            buyBtn.style.background = '#3a4152';
+            buyBtn.style.color = '#9aa5b8';
+            buyBtn.style.boxShadow = 'none';
+        } else {
+            buyBtn.disabled = false;
+            buyBtn.innerText = 'КУПИТЬ';
+            buyBtn.style.background = item.color;
+            buyBtn.style.color = productKey === 'vip' ? '#090b10' : '#ffffff';
+            buyBtn.style.boxShadow = `0 0 22px ${item.glow}`;
+        }
     }
 
     document.getElementById('pm-features').innerHTML = item.features.map(f => `<li>${f}</li>`).join('');
 
     const imgEl = document.getElementById('pm-img');
     const fallbackEl = document.getElementById('pm-img-fallback');
-    imgEl.style.display = 'block';
-    fallbackEl.style.display = 'none';
-    fallbackEl.innerText = item.name.toUpperCase();
-    fallbackEl.style.color = item.color;
-    imgEl.src = item.img;
+    if (imgEl) {
+        imgEl.style.display = 'block';
+        imgEl.src = item.img;
+    }
+    if (fallbackEl) {
+        fallbackEl.style.display = 'none';
+        fallbackEl.innerText = item.name.toUpperCase();
+        fallbackEl.style.color = item.color;
+    }
 
     productModal.classList.add('open');
 }
 
-function closeProductModal() { productModal.classList.remove('open'); }
-productModal.addEventListener('click', (e) => { if (e.target === productModal) closeProductModal(); });
+function closeProductModal() { if (productModal) productModal.classList.remove('open'); }
+if (productModal) productModal.addEventListener('click', (e) => { if (e.target === productModal) closeProductModal(); });
 
 // === ПОКУПКА С БАЛАНСА И ВТОРОЕ ПОДТВЕРЖДЕНИЕ ПРИ ЗАМЕНЕ ===
 const confirmBuyModal = document.getElementById('confirm-buy-modal');
@@ -189,14 +222,14 @@ function openConfirmBuyModal() {
         `Ваш текущий баланс: <strong>${currentProfile.wc} WC</strong>`;
 
     closeProductModal();
-    confirmBuyModal.classList.add('open');
+    if (confirmBuyModal) confirmBuyModal.classList.add('open');
 }
 
-function closeConfirmBuyModal() { confirmBuyModal.classList.remove('open'); }
-confirmBuyModal.addEventListener('click', (e) => { if (e.target === confirmBuyModal) closeConfirmBuyModal(); });
+function closeConfirmBuyModal() { if (confirmBuyModal) confirmBuyModal.classList.remove('open'); }
+if (confirmBuyModal) confirmBuyModal.addEventListener('click', (e) => { if (e.target === confirmBuyModal) closeConfirmBuyModal(); });
 
-function closeReplaceModal() { confirmReplaceModal.classList.remove('open'); }
-confirmReplaceModal.addEventListener('click', (e) => { if (e.target === confirmReplaceModal) closeReplaceModal(); });
+function closeReplaceModal() { if (confirmReplaceModal) confirmReplaceModal.classList.remove('open'); }
+if (confirmReplaceModal) confirmReplaceModal.addEventListener('click', (e) => { if (e.target === confirmReplaceModal) closeReplaceModal(); });
 
 function goToInventoryToFreeze() {
     closeReplaceModal();
@@ -208,39 +241,41 @@ async function executePurchase(replace = false) {
     const errBox = replace ? document.getElementById('confirm-replace-error') : document.getElementById('confirm-buy-error');
     const btn = replace ? document.getElementById('confirm-replace-btn') : document.getElementById('confirm-ok-btn');
 
-    if (!currentUser || !currentSelectedProduct || !sb) return;
+    if (!currentUser || !currentSelectedProduct) return;
 
-    btn.disabled = true;
-    const oldText = btn.innerText;
-    btn.innerText = 'Покупка...';
-    errBox.innerText = '';
+    if (btn) btn.disabled = true;
+    const oldText = btn ? btn.innerText : '';
+    if (btn) btn.innerText = 'Покупка...';
+    if (errBox) errBox.innerText = '';
 
-    const { data, error } = await sb.rpc('mwc_buy_item', {
+    const { data, error } = await callRpc('mwc_buy_item', {
         p_username: currentUser,
         p_item_id: currentSelectedProduct.id,
         p_replace: replace
     });
 
-    btn.disabled = false;
-    btn.innerText = oldText;
+    if (btn) {
+        btn.disabled = false;
+        btn.innerText = oldText;
+    }
 
     if (error) {
-        console.error('mwc_buy_item RPC error:', error);
-        errBox.innerText = `Ошибка соединения с сервером: ${error.message || error.code || ''}`;
+        if (errBox) errBox.innerText = `Ошибка сервера: ${error.message || error.code || 'проверьте RPC mwc_buy_item'}`;
         return;
     }
 
     if (data && data.need_confirm_replace) {
         closeConfirmBuyModal();
-        document.getElementById('confirm-replace-error').innerText = '';
+        const repErr = document.getElementById('confirm-replace-error');
+        if (repErr) repErr.innerText = '';
         document.getElementById('confirm-replace-text').innerHTML =
             `У вас уже есть привилегия <strong>${data.current_priv}</strong>! При покупке <strong>${data.new_priv}</strong> текущая пропадёт и заменится на новую — или сначала заморозьте её в инвентаре.`;
-        confirmReplaceModal.classList.add('open');
+        if (confirmReplaceModal) confirmReplaceModal.classList.add('open');
         return;
     }
 
     if (!data || !data.ok) {
-        errBox.innerText = (data && data.error) ? data.error : 'Ошибка при покупке!';
+        if (errBox) errBox.innerText = (data && data.error) ? data.error : 'Ошибка при покупке!';
         return;
     }
 
@@ -267,11 +302,11 @@ function openProfileModal() {
         return;
     }
     renderProfileModal(currentUser);
-    profileModal.classList.add('open');
+    if (profileModal) profileModal.classList.add('open');
 }
 
-function closeProfileModal() { profileModal.classList.remove('open'); }
-profileModal.addEventListener('click', (e) => { if (e.target === profileModal) closeProfileModal(); });
+function closeProfileModal() { if (profileModal) profileModal.classList.remove('open'); }
+if (profileModal) profileModal.addEventListener('click', (e) => { if (e.target === profileModal) closeProfileModal(); });
 
 function renderProfileModal(username) {
     document.getElementById('profile-big-avatar').src = `https://minotar.net/avatar/${username}/64.png`;
@@ -340,11 +375,11 @@ function openInvActionModal(idx) {
         ? '🔓 Разморозить (вернуть приписку)'
         : '❄️ Заморозить (скрыть приписку)';
 
-    invActionModal.classList.add('open');
+    if (invActionModal) invActionModal.classList.add('open');
 }
 
-function closeInvActionModal() { invActionModal.classList.remove('open'); }
-invActionModal.addEventListener('click', (e) => { if (e.target === invActionModal) closeInvActionModal(); });
+function closeInvActionModal() { if (invActionModal) invActionModal.classList.remove('open'); }
+if (invActionModal) invActionModal.addEventListener('click', (e) => { if (e.target === invActionModal) closeInvActionModal(); });
 
 function askInvConfirm(action) {
     const item = currentProfile.inventory[selectedInvIndex];
@@ -364,32 +399,32 @@ function askInvConfirm(action) {
     }
 
     closeInvActionModal();
-    invConfirmModal.classList.add('open');
+    if (invConfirmModal) invConfirmModal.classList.add('open');
 }
 
-function closeInvConfirmModal() { invConfirmModal.classList.remove('open'); }
-invConfirmModal.addEventListener('click', (e) => { if (e.target === invConfirmModal) closeInvConfirmModal(); });
+function closeInvConfirmModal() { if (invConfirmModal) invConfirmModal.classList.remove('open'); }
+if (invConfirmModal) invConfirmModal.addEventListener('click', (e) => { if (e.target === invConfirmModal) closeInvConfirmModal(); });
 
 async function executeInvAction() {
     const currentUser = localStorage.getItem('mwc_current_user');
     const errBox = document.getElementById('inv-confirm-error');
     const okBtn = document.getElementById('inv-confirm-ok-btn');
 
-    if (!currentUser || selectedInvIndex === null || !pendingInvAction || !sb) return;
+    if (!currentUser || selectedInvIndex === null || !pendingInvAction) return;
 
-    okBtn.disabled = true;
-    errBox.innerText = '';
+    if (okBtn) okBtn.disabled = true;
+    if (errBox) errBox.innerText = '';
 
     const rpcName = pendingInvAction === 'freeze' ? 'mwc_toggle_freeze' : 'mwc_remove_item';
-    const { data, error } = await sb.rpc(rpcName, {
+    const { data, error } = await callRpc(rpcName, {
         p_username: currentUser,
         p_index: selectedInvIndex
     });
 
-    okBtn.disabled = false;
+    if (okBtn) okBtn.disabled = false;
 
     if (error || !data || !data.ok) {
-        errBox.innerText = (data && data.error) ? data.error : 'Ошибка выполнения действия!';
+        if (errBox) errBox.innerText = (data && data.error) ? data.error : (error?.message || 'Ошибка выполнения действия!');
         return;
     }
 
@@ -407,16 +442,18 @@ const topupModal = document.getElementById('topup-modal');
 const topupSelectedItem = document.getElementById('topup-selected-item');
 
 function openTopupModal(itemName = null) {
-    topupSelectedItem.innerHTML = itemName
-        ? `Покупка: <strong>${itemName}</strong> • Выберите способ оплаты`
-        : `Выберите способ оплаты и введите сумму <strong>WC</strong>`;
+    if (topupSelectedItem) {
+        topupSelectedItem.innerHTML = itemName
+            ? `Покупка: <strong>${itemName}</strong> • Выберите способ оплаты`
+            : `Выберите способ оплаты и введите сумму <strong>WC</strong>`;
+    }
     selectPayMethod(selectedPayMethod);
     updateTopupCalc();
-    topupModal.classList.add('open');
+    if (topupModal) topupModal.classList.add('open');
 }
 
-function closeTopupModal() { topupModal.classList.remove('open'); }
-topupModal.addEventListener('click', (e) => { if (e.target === topupModal) closeTopupModal(); });
+function closeTopupModal() { if (topupModal) topupModal.classList.remove('open'); }
+if (topupModal) topupModal.addEventListener('click', (e) => { if (e.target === topupModal) closeTopupModal(); });
 
 function selectPayMethod(method) {
     if (!PAY_METHODS[method]) return;
@@ -428,7 +465,8 @@ function selectPayMethod(method) {
 }
 
 function setTopupAmount(amount) {
-    document.getElementById('topup-wc-input').value = amount;
+    const input = document.getElementById('topup-wc-input');
+    if (input) input.value = amount;
     updateTopupCalc();
 }
 
@@ -455,6 +493,8 @@ function updateTopupCalc() {
     const errEl = document.getElementById('topup-error');
     const submitBtn = document.getElementById('topup-submit-btn');
 
+    if (!input || !out || !errEl) return;
+
     const method = PAY_METHODS[selectedPayMethod];
     const check = validateTopupAmount(input.value);
 
@@ -474,10 +514,10 @@ function updateTopupCalc() {
 function sendTopupToTelegram() {
     const input = document.getElementById('topup-wc-input');
     const errEl = document.getElementById('topup-error');
-    const check = validateTopupAmount(input.value);
+    const check = validateTopupAmount(input ? input.value : '');
 
     if (!check.ok) {
-        errEl.innerText = check.error;
+        if (errEl) errEl.innerText = check.error;
         showToast(check.error);
         return;
     }
@@ -503,30 +543,36 @@ const tabBtnLogin = document.getElementById('tab-btn-login');
 const tabBtnRegister = document.getElementById('tab-btn-register');
 
 function openAuthModal(mode = 'login') {
+    if (!authModal) return;
     authModal.classList.add('open');
     switchAuthMode(mode);
 }
 
 function closeAuthModal() {
+    if (!authModal) return;
     authModal.classList.remove('open');
-    document.getElementById('login-error').innerText = '';
-    document.getElementById('reg-error').innerText = '';
+    const lErr = document.getElementById('login-error');
+    const rErr = document.getElementById('reg-error');
+    if (lErr) lErr.innerText = '';
+    if (rErr) rErr.innerText = '';
 }
-authModal.addEventListener('click', (e) => { if (e.target === authModal) closeAuthModal(); });
+if (authModal) authModal.addEventListener('click', (e) => { if (e.target === authModal) closeAuthModal(); });
 
 function switchAuthMode(mode) {
-    document.getElementById('login-error').innerText = '';
-    document.getElementById('reg-error').innerText = '';
+    const lErr = document.getElementById('login-error');
+    const rErr = document.getElementById('reg-error');
+    if (lErr) lErr.innerText = '';
+    if (rErr) rErr.innerText = '';
     if (mode === 'login') {
-        loginForm.classList.add('active');
-        registerForm.classList.remove('active');
-        tabBtnLogin.classList.add('active');
-        tabBtnRegister.classList.remove('active');
+        loginForm?.classList.add('active');
+        registerForm?.classList.remove('active');
+        tabBtnLogin?.classList.add('active');
+        tabBtnRegister?.classList.remove('active');
     } else {
-        registerForm.classList.add('active');
-        loginForm.classList.remove('active');
-        tabBtnRegister.classList.add('active');
-        tabBtnLogin.classList.remove('active');
+        registerForm?.classList.add('active');
+        loginForm?.classList.remove('active');
+        tabBtnRegister?.classList.add('active');
+        tabBtnLogin?.classList.remove('active');
     }
 }
 
@@ -537,11 +583,15 @@ async function handleRegister(e) {
     const passConfirm = document.getElementById('reg-password-confirm').value;
     const errBox = document.getElementById('reg-error');
 
+    if (!username) { errBox.innerText = 'Введите никнейм!'; return; }
     if (pass !== passConfirm) { errBox.innerText = 'Пароли не совпадают!'; return; }
-    if (!sb) { errBox.innerText = 'Ошибка подключения к базе данных!'; return; }
 
-    const { data, error } = await sb.rpc('mwc_register', { p_username: username, p_password: pass });
-    if (error || !data || !data.ok) {
+    const { data, error } = await callRpc('mwc_register', { p_username: username, p_password: pass });
+    if (error) {
+        errBox.innerText = `Ошибка регистрации: ${error.message}`;
+        return;
+    }
+    if (!data || !data.ok) {
         errBox.innerText = (data && data.error) ? data.error : 'Ошибка регистрации!';
         return;
     }
@@ -559,10 +609,14 @@ async function handleLogin(e) {
     const pass = document.getElementById('login-password').value;
     const errBox = document.getElementById('login-error');
 
-    if (!sb) { errBox.innerText = 'Ошибка подключения к базе данных!'; return; }
+    if (!username || !pass) { errBox.innerText = 'Введите никнейм и пароль!'; return; }
 
-    const { data, error } = await sb.rpc('mwc_login', { p_username: username, p_password: pass });
-    if (error || !data || !data.ok) {
+    const { data, error } = await callRpc('mwc_login', { p_username: username, p_password: pass });
+    if (error) {
+        errBox.innerText = `Ошибка входа: ${error.message}`;
+        return;
+    }
+    if (!data || !data.ok) {
         errBox.innerText = (data && data.error) ? data.error : 'Неверный никнейм или пароль!';
         return;
     }
@@ -588,8 +642,8 @@ function logoutUser() {
 
 async function updateAuthUI() {
     const currentUser = localStorage.getItem('mwc_current_user');
-    if (currentUser && sb) {
-        const { data, error } = await sb.rpc('mwc_get_profile', { p_username: currentUser });
+    if (currentUser) {
+        const { data, error } = await callRpc('mwc_get_profile', { p_username: currentUser });
         if (!error && data && data.ok) {
             currentProfile = {
                 wc: typeof data.wc === 'number' ? data.wc : 0,
@@ -610,27 +664,29 @@ function renderAuthAndProfileUI(currentUser) {
     const chatHint = document.getElementById('chat-user-hint');
 
     if (currentUser) {
-        wcPill.style.display = 'flex';
-        wcBalance.innerText = currentProfile.wc;
+        if (wcPill) wcPill.style.display = 'flex';
+        if (wcBalance) wcBalance.innerText = currentProfile.wc;
         if (shopMyBalance) shopMyBalance.innerHTML = `Баланс: <strong>${currentProfile.wc} WC</strong>`;
 
         const rankHtml = currentProfile.rank
             ? `<span class="rank-badge ${currentProfile.rank.toLowerCase()}">[${currentProfile.rank}]</span>`
             : '';
 
-        headerBox.innerHTML = `
-            <div class="user-profile-pill" onclick="openProfileModal()" title="Открыть профиль и инвентарь">
-                <img class="user-avatar" src="https://minotar.net/avatar/${currentUser}/32.png" alt="skin">
-                ${rankHtml}
-                <span class="user-name">${currentUser}</span>
-            </div>
-        `;
+        if (headerBox) {
+            headerBox.innerHTML = `
+                <div class="user-profile-pill" onclick="openProfileModal()" title="Открыть профиль и инвентарь">
+                    <img class="user-avatar" src="https://minotar.net/avatar/${currentUser}/32.png" alt="skin">
+                    ${rankHtml}
+                    <span class="user-name">${currentUser}</span>
+                </div>
+            `;
+        }
         if (shopHint) shopHint.innerText = `Покупки с баланса будут выданы на ник: ${currentUser}`;
         if (chatHint) chatHint.innerHTML = `Вы вошли в чат как ${rankHtml} <strong>${currentUser}</strong>`;
     } else {
-        wcPill.style.display = 'none';
+        if (wcPill) wcPill.style.display = 'none';
         if (shopMyBalance) shopMyBalance.innerHTML = `Баланс: <strong>0 WC</strong>`;
-        headerBox.innerHTML = `<button class="auth-open-btn" onclick="openAuthModal('login')">Войти</button>`;
+        if (headerBox) headerBox.innerHTML = `<button class="auth-open-btn" onclick="openAuthModal('login')">Войти</button>`;
         if (shopHint) shopHint.innerText = 'Авторизуйтесь, чтобы покупать привилегии с баланса WC.';
         if (chatHint) chatHint.innerText = 'Войдите в аккаунт, чтобы писать сообщения в общий чат MyWolfClan.';
     }
@@ -640,60 +696,64 @@ updateAuthUI();
 
 // === ПАРАЛЛАКС ФОНА ===
 const bgLayer = document.getElementById('parallax-bg');
-document.addEventListener('mousemove', (e) => {
-    const x = (window.innerWidth / 2 - e.pageX) / 45;
-    const y = (window.innerHeight / 2 - e.pageY) / 45;
-    bgLayer.style.transform = `scale(1.06) translate(${x}px, ${y}px)`;
-});
+if (bgLayer) {
+    document.addEventListener('mousemove', (e) => {
+        const x = (window.innerWidth / 2 - e.pageX) / 45;
+        const y = (window.innerHeight / 2 - e.pageY) / 45;
+        bgLayer.style.transform = `scale(1.06) translate(${x}px, ${y}px)`;
+    });
+}
 
 // === ЧАСТИЦЫ ===
 const canvas = document.getElementById('mc-particles');
-const ctx = canvas.getContext('2d');
-let width, height;
-let particles = [];
+if (canvas) {
+    const ctx = canvas.getContext('2d');
+    let width, height;
+    let particles = [];
 
-function resizeCanvas() {
-    width = canvas.width = window.innerWidth;
-    height = canvas.height = window.innerHeight;
-}
-window.addEventListener('resize', resizeCanvas);
-resizeCanvas();
-
-class Particle {
-    constructor() { this.reset(); }
-    reset() {
-        this.x = Math.random() * width;
-        this.y = Math.random() * height;
-        this.size = Math.floor(Math.random() * 5) + 3;
-        this.speedY = -(Math.random() * 0.6 + 0.2);
-        this.speedX = (Math.random() - 0.5) * 0.4;
-        this.alpha = Math.random() * 0.6 + 0.2;
-        this.color = Math.random() > 0.3 ? '0, 255, 136' : '138, 43, 226';
+    function resizeCanvas() {
+        width = canvas.width = window.innerWidth;
+        height = canvas.height = window.innerHeight;
     }
-    update() {
-        this.y += this.speedY;
-        this.x += this.speedX;
-        if (this.y < -10) {
-            this.y = height + 10;
+    window.addEventListener('resize', resizeCanvas);
+    resizeCanvas();
+
+    class Particle {
+        constructor() { this.reset(); }
+        reset() {
             this.x = Math.random() * width;
+            this.y = Math.random() * height;
+            this.size = Math.floor(Math.random() * 5) + 3;
+            this.speedY = -(Math.random() * 0.6 + 0.2);
+            this.speedX = (Math.random() - 0.5) * 0.4;
+            this.alpha = Math.random() * 0.6 + 0.2;
+            this.color = Math.random() > 0.3 ? '0, 255, 136' : '138, 43, 226';
+        }
+        update() {
+            this.y += this.speedY;
+            this.x += this.speedX;
+            if (this.y < -10) {
+                this.y = height + 10;
+                this.x = Math.random() * width;
+            }
+        }
+        draw() {
+            ctx.fillStyle = `rgba(${this.color}, ${this.alpha})`;
+            ctx.shadowBlur = 10;
+            ctx.shadowColor = `rgba(${this.color}, 0.8)`;
+            ctx.fillRect(this.x, this.y, this.size, this.size);
         }
     }
-    draw() {
-        ctx.fillStyle = `rgba(${this.color}, ${this.alpha})`;
-        ctx.shadowBlur = 10;
-        ctx.shadowColor = `rgba(${this.color}, 0.8)`;
-        ctx.fillRect(this.x, this.y, this.size, this.size);
+
+    for (let i = 0; i < 65; i++) particles.push(new Particle());
+
+    function animateParticles() {
+        ctx.clearRect(0, 0, width, height);
+        particles.forEach(p => { p.update(); p.draw(); });
+        requestAnimationFrame(animateParticles);
     }
+    animateParticles();
 }
-
-for (let i = 0; i < 65; i++) particles.push(new Particle());
-
-function animateParticles() {
-    ctx.clearRect(0, 0, width, height);
-    particles.forEach(p => { p.update(); p.draw(); });
-    requestAnimationFrame(animateParticles);
-}
-animateParticles();
 
 // === БАЗОВАЯ ЗАЩИТА ОТ СЛУЧАЙНОГО КОПИРОВАНИЯ ===
 document.addEventListener('contextmenu', (e) => e.preventDefault());
