@@ -449,7 +449,7 @@ body.auth-locked .app-shell {
   background: #070c17;
   color: #fff;
 }
-.btn-main, .btn-sec, .btn-gold {
+.btn-main, .btn-sec {
   display: block;
   width: 100%;
   padding: 12px;
@@ -463,7 +463,6 @@ body.auth-locked .app-shell {
 .btn-main { background: linear-gradient(90deg, var(--emerald), var(--blue)); color: #041018; }
 .btn-main:disabled { opacity: 0.5; cursor: not-allowed; }
 .btn-sec { background: var(--card); color: var(--muted); }
-.btn-gold { background: rgba(245, 158, 11, 0.18); color: #fde047; border: 1px solid rgba(250, 204, 21, 0.45); }
 
 .wd-notice {
   margin: 14px 0 8px;
