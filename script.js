@@ -31,15 +31,15 @@ const GIFTS = [
   { id: 22, name: "Durov's Cap",         price: 100000, tier: "top",    label: "Топ NFT",    file: "Durov's Cap" }
 ];
 
-const KEY = "nft_upgrader_v7";
+const KEY = "nft_upgrader_v8";
 [
   "nft_full_state", "nft_neon_state_v1", "nft_upgrader_fotki_v1",
   "nft_upgrader_water_v1", "nft_upgrader_side_shop_v1",
   "nft_upgrader_verified_v2", "nft_upgrader_verified_v3",
-  "nft_upgrader_zero_v4", "nft_upgrader_prices_v5", "nft_upgrader_v6"
+  "nft_upgrader_zero_v4", "nft_upgrader_prices_v5", "nft_upgrader_v6", "nft_upgrader_v7"
 ].forEach(k => localStorage.removeItem(k));
 
-const createEmptyState = () => ({ balance: 0, total: 0, wins: 0, xp: 0, inventory: [], history: [] });
+const createEmptyState = () => ({ balance: 0, total: 0, wins: 0, xp: 0, inventory: [] });
 
 let state = (() => {
   try {
@@ -50,8 +50,7 @@ let state = (() => {
       total: +raw.total || 0,
       wins: +raw.wins || 0,
       xp: Math.max(0, +raw.xp || 0),
-      inventory: Array.isArray(raw.inventory) ? raw.inventory : [],
-      history: Array.isArray(raw.history) ? raw.history : []
+      inventory: Array.isArray(raw.inventory) ? raw.inventory : []
     };
   } catch {
     return createEmptyState();
@@ -70,14 +69,9 @@ const getLevelInfo = () => {
   const cur = state.xp % step;
   return { lvl, cur, step, pct: (cur / step) * 100 };
 };
-const addHistory = (title, meta) => {
-  state.history.unshift({ title, meta, time: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) });
-  state.history = state.history.slice(0, 25);
-};
 const imgTag = (g) => `<img src="${fileUrl(g.file)}" alt="${g.name}" loading="lazy" onerror="this.style.opacity=0.2">`;
 const badgeTag = (g) => `<div class="badge ${g.tier}">${g.label}</div>`;
 
-// Симметричная синяя дуга строго внизу (вокруг 90° в SVG-координатах: y = cy + r)
 function buildBottomZoneArc(cx, cy, r, pct) {
   if (pct <= 0) return "";
   const sweep = Math.min(pct, 100) * 3.6;
@@ -157,13 +151,6 @@ function renderProfileCards() {
   }).join("") || `<p class="muted">Инвентарь пуст</p>`;
 }
 
-function renderHistory() {
-  const el = document.getElementById("history-list");
-  el.innerHTML = state.history.length
-    ? state.history.map(h => `<div class="hist-row"><div><b>${h.title}</b> · <span>${h.meta}</span></div><span>${h.time}</span></div>`).join("")
-    : `<p class="muted">Операций пока нет</p>`;
-}
-
 function renderGrids() {
   const lvl = getLevelInfo();
   document.getElementById("balance").textContent = state.balance;
@@ -198,7 +185,6 @@ function renderGrids() {
   `).join("");
 
   renderProfileCards();
-  renderHistory();
 }
 
 function buyGift(id) {
@@ -210,7 +196,6 @@ function buyGift(id) {
   const item = { uid: Date.now() + Math.random(), ...g };
   state.inventory.push(item);
   myUid = item.uid;
-  addHistory(`Покупка: ${g.name}`, `-${g.price} ⭐`);
   save(); renderSlots(); renderGrids(); renderRing();
   document.getElementById("status").innerHTML = `<span style="color:var(--emerald)">Куплено: ${g.name}</span>`;
 }
@@ -248,11 +233,9 @@ function sellItem(uid) {
   addXP(10);
   state.inventory = state.inventory.filter(x => x.uid !== uid);
   if (myUid === uid) myUid = null;
-  addHistory(`Продажа: ${item.name}`, `+${item.price} ⭐`);
   save(); renderSlots(); renderGrids(); renderRing();
 }
 
-// Вывод NFT с комиссией 25 ⭐ и КД 24 часа
 const wdModal = document.getElementById("withdraw-modal");
 function openWithdraw(uid) {
   const item = state.inventory.find(x => x.uid === uid && !x.withdrawUntil);
@@ -275,12 +258,10 @@ document.getElementById("confirm-withdraw").onclick = () => {
   state.balance -= WITHDRAW_FEE;
   item.withdrawUntil = Date.now() + WITHDRAW_MS;
   if (myUid === item.uid) myUid = null;
-  addHistory(`Вывод: ${item.name} (24ч)`, `-${WITHDRAW_FEE} ⭐`);
   save(); renderSlots(); renderGrids(); renderRing();
   wdModal.classList.remove("open");
 };
 
-// Таймер КД 24 часа
 setInterval(() => {
   const now = Date.now();
   let changed = false;
@@ -318,11 +299,9 @@ function spinArrow() {
       state.wins++;
       addXP(80);
       state.inventory.push({ uid: Date.now() + Math.random(), ...target });
-      addHistory(`Апгрейд WIN: ${my.name} → ${target.name}`, `${ch.toFixed(1)}%`);
       document.getElementById("status").innerHTML = `<span style="color:var(--emerald)">УСПЕХ! Выпал ${target.name}</span>`;
     } else {
       addXP(20);
-      addHistory(`Апгрейд FAIL: ${my.name} → ${target.name}`, `${ch.toFixed(1)}%`);
       document.getElementById("status").innerHTML = `<span style="color:var(--rose)">НЕУДАЧА! Предмет сгорел</span>`;
     }
     myUid = null; spinning = false;
@@ -350,7 +329,6 @@ function spinArrow() {
   requestAnimationFrame(tick);
 }
 
-// UI
 document.querySelectorAll(".tab").forEach(b => b.onclick = () => {
   document.querySelectorAll(".tab").forEach(x => x.classList.remove("active"));
   document.querySelectorAll(".view").forEach(x => x.classList.remove("active"));
@@ -371,7 +349,6 @@ document.getElementById("btn-go").onclick = spinArrow;
 document.getElementById("btn-fast").onclick = (e) => { fast = !fast; e.currentTarget.classList.toggle("on", fast); };
 ["my-q", "my-min", "my-max", "t-q", "t-min", "t-max"].forEach(id => document.getElementById(id).oninput = renderGrids);
 
-// Topup -> заявка в бота (Звёзды TG / Карта QR)
 const modal = document.getElementById("modal");
 const syncPayUI = () => {
   const isCard = payMethod === "card";
@@ -452,7 +429,6 @@ document.getElementById("send-bot").onclick = async () => {
           clearInterval(pollId);
           promo = "";
           state.balance += amount;
-          addHistory(`Пополнение (${label})`, `+${amount} ⭐`);
           save(); renderGrids();
           modal.classList.remove("open");
           alert(`Баланс пополнен на ${amount} ⭐`);
