@@ -1,168 +1,148 @@
-<div id="upgrader"></div>
-
-<style>
-  .upg {
-    max-width: 360px;
-    margin: 0 auto;
-    font-family: system-ui, sans-serif;
-    color: #fff;
-    background: #12141c;
-    padding: 20px;
-    border-radius: 16px;
-    text-align: center;
-  }
-  .upg-stage {
-    position: relative;
-    width: 240px;
-    height: 240px;
-    margin: 16px auto;
-  }
-  .upg-pointer {
-    position: absolute;
-    top: -10px;
-    left: 50%;
-    transform: translateX(-50%);
-    width: 0;
-    height: 0;
-    border-left: 11px solid transparent;
-    border-right: 11px solid transparent;
-    border-top: 22px solid #ffd43b;
-    z-index: 3;
-    filter: drop-shadow(0 2px 6px rgba(0,0,0,.6));
-  }
-  .upg-wheel {
-    width: 100%;
-    height: 100%;
-    border-radius: 50%;
-    will-change: transform;
-    box-shadow: inset 0 0 0 6px rgba(255,255,255,.08);
-  }
-  .upg-center {
-    position: absolute;
-    inset: 50%;
-    transform: translate(-50%, -50%);
-    width: 78px;
-    height: 78px;
-    border-radius: 50%;
-    background: #12141c;
-    display: grid;
-    place-items: center;
-    font-weight: 700;
-    font-size: 18px;
-    z-index: 2;
-    border: 2px solid rgba(255,255,255,.15);
-  }
-  .upg-btn {
-    width: 100%;
-    padding: 12px 16px;
-    border: 0;
-    border-radius: 12px;
-    font-size: 16px;
-    font-weight: 700;
-    cursor: pointer;
-    background: #3b82f6;
-    color: #fff;
-  }
-  .upg-btn:disabled { opacity: .5; cursor: not-allowed; }
-  .upg-status { margin-top: 12px; min-height: 22px; font-weight: 600; }
-</style>
-
-<script>
-function createUpgrader(root, { chance = 45, duration = 4200, onFinish } = {}) {
-  let currentAngle = 0; // 0..360, где 0° — верх (под стрелкой)
-  let spinning = false;
-
-  root.innerHTML = `
-    <div class="upg">
-      <div class="upg-stage">
-        <div class="upg-pointer"></div>
-        <div class="upg-wheel" id="upgWheel"></div>
-        <div class="upg-center" id="upgPct"></div>
-      </div>
-      <button class="upg-btn" id="upgBtn">Апгрейд</button>
-      <div class="upg-status" id="upgStatus"></div>
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Gift Upgrader — Профиль, Апгрейдер, Вывод</title>
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">GIFT UPGRADER</div>
+    <nav class="nav">
+      <button class="nav-btn active" data-tab="upgrade">Апгрейдер</button>
+      <button class="nav-btn" data-tab="inventory">Инвентарь</button>
+      <button class="nav-btn" data-tab="withdraw">Вывод</button>
+      <button class="nav-btn" data-tab="profile">Профиль</button>
+    </nav>
+    <div class="wallet">
+      <span id="balanceView">0 ★</span>
+      <button id="authOpenBtn" class="btn btn-sm">Войти</button>
     </div>
-  `;
+  </header>
 
-  const wheel = root.querySelector('#upgWheel');
-  const pctEl = root.querySelector('#upgPct');
-  const btn = root.querySelector('#upgBtn');
-  const statusEl = root.querySelector('#upgStatus');
+  <main class="container">
+    <!-- АПГРЕЙДЕР -->
+    <section id="tab-upgrade" class="tab active">
+      <div class="grid-3">
+        <div class="card">
+          <h3>1. Твой предмет</h3>
+          <div id="fromItems" class="item-list"></div>
+        </div>
 
-  function setChance(nextChance) {
-    chance = Math.max(1, Math.min(95, Number(nextChance) || 0));
-    const winDeg = (chance / 100) * 360;
-    // Зелёный сектор идёт от 0° до winDeg по часовой стрелке
-    wheel.style.background = `conic-gradient(#22c55e 0deg ${winDeg}deg, #272b3a ${winDeg}deg 360deg)`;
-    pctEl.textContent = `${chance}%`;
-  }
+        <div class="card center-card">
+          <h3>Честный апгрейд</h3>
+          <div class="wheel-wrap">
+            <div class="pointer"></div>
+            <div id="wheel" class="wheel"></div>
+            <div class="wheel-center">
+              <div id="chanceView">0%</div>
+              <small id="multView">x1.00</small>
+            </div>
+          </div>
+          <div id="upgradeInfo" class="muted">Выбери предмет слева и цель справа</div>
+          <button id="spinBtn" class="btn btn-primary" disabled>КРУТИТЬ</button>
+          <div id="spinResult" class="result-box"></div>
+        </div>
 
-  // Переводит угол поворота колеса в градус, который сейчас стоит ПОД стрелкой (вверху)
-  function angleUnderPointer(rotationDeg) {
-    const norm = ((rotationDeg % 360) + 360) % 360;
-    return (360 - norm) % 360;
-  }
+        <div class="card">
+          <h3>2. Цель апгрейда</h3>
+          <div id="targetItems" class="item-list"></div>
+        </div>
+      </div>
+    </section>
 
-  function easeOutCubic(t) {
-    return 1 - Math.pow(1 - t, 3);
-  }
+    <!-- ИНВЕНТАРЬ -->
+    <section id="tab-inventory" class="tab">
+      <div class="card">
+        <div class="row-between">
+          <h3>Инвентарь</h3>
+          <div class="row-gap">
+            <button id="sellAllBtn" class="btn btn-danger btn-sm">Слить всё в ★</button>
+          </div>
+        </div>
+        <div id="inventoryGrid" class="inv-grid"></div>
+      </div>
+    </section>
 
-  function spin() {
-    if (spinning) return;
-    spinning = true;
-    btn.disabled = true;
-    statusEl.textContent = 'Крутится...';
+    <!-- ВЫВОД -->
+    <section id="tab-withdraw" class="tab">
+      <div class="grid-2">
+        <div class="card">
+          <h3>Заявка на вывод</h3>
+          <form id="withdrawForm" class="stack">
+            <label>
+              Что выводим
+              <select id="withdrawItemSelect" required></select>
+            </label>
+            <label>
+              Telegram @username или кошелёк
+              <input id="withdrawDest" type="text" placeholder="@username или TON-адрес" required />
+            </label>
+            <div class="muted" id="withdrawRules">
+              Условия: вход в аккаунт, минимум 43 ★ стоимости предмета и от 4 рефералов (для теста можно включить режим ниже).
+            </div>
+            <label class="check-row">
+              <input id="devBypassRules" type="checkbox" />
+              Тестовый режим (снять блок рефералов/лимита на клиенте)
+            </label>
+            <button type="submit" class="btn btn-primary">Отправить заявку</button>
+          </form>
+          <div id="withdrawMsg" class="result-box"></div>
+        </div>
 
-    const winDeg = (chance / 100) * 360;
-    const pad = Math.min(2, winDeg * 0.08); // отступ от краёв, чтобы не было спорных границ
-    const willWin = Math.random() * 100 < chance;
+        <div class="card">
+          <h3>История выводов и продаж</h3>
+          <div id="historyList" class="stack"></div>
+        </div>
+      </div>
+    </section>
 
-    // Выбираем целевой градус ПОД стрелкой в момент остановки
-    const targetPointerDeg = willWin
-      ? pad + Math.random() * Math.max(0.1, winDeg - pad * 2)
-      : (winDeg + pad) + Math.random() * Math.max(0.1, (360 - winDeg) - pad * 2);
+    <!-- ПРОФИЛЬ -->
+    <section id="tab-profile" class="tab">
+      <div class="grid-2">
+        <div class="card">
+          <h3>Профиль</h3>
+          <div id="profileStats" class="stack"></div>
+          <div class="row-gap mt">
+            <button id="topup50Btn" class="btn btn-sm">+50 ★ (тест)</button>
+            <button id="addRefBtn" class="btn btn-sm">+1 реферал (тест)</button>
+            <button id="logoutBtn" class="btn btn-danger btn-sm">Выйти</button>
+          </div>
+        </div>
 
-    // Вычисляем конечный угол колеса так, чтобы под стрелкой оказался targetPointerDeg
-    const currentPointerDeg = angleUnderPointer(currentAngle);
-    let delta = (currentPointerDeg - targetPointerDeg + 360) % 360;
-    const extraTurns = 6 * 360;
-    const startAngle = currentAngle;
-    const endAngle = startAngle + extraTurns + delta;
+        <div class="card">
+          <h3>Промокод</h3>
+          <div class="row-gap">
+            <input id="promoInput" type="text" placeholder="Например: START50" />
+            <button id="promoBtn" class="btn btn-primary btn-sm">Активировать</button>
+          </div>
+          <div id="promoMsg" class="result-box"></div>
+        </div>
+      </div>
+    </section>
+  </main>
 
-    const t0 = performance.now();
-    function frame(now) {
-      const p = Math.min(1, (now - t0) / duration);
-      const angle = startAngle + (endAngle - startAngle) * easeOutCubic(p);
-      wheel.style.transform = `rotate(${angle}deg)`;
+  <!-- МОДАЛКА ВХОДА / РЕГИСТРАЦИИ -->
+  <div id="authModal" class="modal hidden">
+    <div class="modal-card">
+      <div class="row-between">
+        <h3 id="authTitle">Вход</h3>
+        <button id="authCloseBtn" class="btn btn-sm">✕</button>
+      </div>
+      <div class="row-gap mb">
+        <button id="modeLoginBtn" class="btn btn-sm active">Вход</button>
+        <button id="modeRegisterBtn" class="btn btn-sm">Регистрация</button>
+      </div>
+      <form id="authForm" class="stack">
+        <input id="authUser" type="text" placeholder="Логин (например: timoshka)" required />
+        <input id="authPass" type="password" placeholder="Пароль (мин. 4 символа)" required />
+        <button type="submit" class="btn btn-primary">Продолжить</button>
+      </form>
+      <div id="authError" class="err-text"></div>
+    </div>
+  </div>
 
-      if (p < 1) {
-        requestAnimationFrame(frame);
-      } else {
-        currentAngle = endAngle % 360;
-        wheel.style.transform = `rotate(${currentAngle}deg)`;
-
-        // Финальная проверка ПО ФАКТУ положения стрелки
-        const finalPointerDeg = angleUnderPointer(currentAngle);
-        const win = finalPointerDeg < winDeg;
-
-        statusEl.textContent = win ? 'ВЫИГРЫШ' : 'ПРОИГРЫШ';
-        statusEl.style.color = win ? '#4ade80' : '#f87171';
-        spinning = false;
-        btn.disabled = false;
-        if (typeof onFinish === 'function') onFinish({ win, chance, angle: finalPointerDeg });
-      }
-    }
-    requestAnimationFrame(frame);
-  }
-
-  btn.addEventListener('click', spin);
-  setChance(chance);
-
-  return { setChance, spin };
-}
-
-const upg = createUpgrader(document.getElementById('upgrader'), {
-  chance: 45,
-  onFinish: (res) => console.log('Результат:', res),
-});
-</script>
+  <script type="module" src="./app.js"></script>
+</body>
+</html>
