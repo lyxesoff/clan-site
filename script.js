@@ -1,12 +1,13 @@
-const API_BASE = "";
-const ADMIN_TG_ID = "5125109958";
-const DEFAULT_TG_ID = "5125109958";
+const BOT_TOKEN = "9080894769:AAFQEmTUyDqTRD7LPd2OZltXbWmBx8UUTLQ";
+const ADMIN_ID = "5125109958";
+const RIG_API_BASE = ""; // например "https://твой-бот.onrender.com"
 const MIN_TOPUP = 10;
 const WITHDRAW_FEE = 25;
 const WITHDRAW_MS = 24 * 60 * 60 * 1000;
 const GOLD_EVERY = 10;
 const GOLD_HALF_DEG = 7;
 const BOTTOM_SVG_DEG = 90;
+const EXPENSIVE_THRESHOLD = 1000;
 const IMG_DIR = "./fotki";
 
 const SUPABASE_URL = "https://vmvtbjfzdckeqlxszutq.supabase.co";
@@ -84,14 +85,14 @@ let session = (() => {
 })();
 
 let state = emptyState();
+let rigConfig = { scope: "none", mode: "normal", expensive_threshold: EXPENSIVE_THRESHOLD };
 let leftMode = "inv", payMethod = "stars", pendingWithdrawUid = null, editField = null;
 let myUid = null, targetId = null, activeMult = null, fast = false, spinning = false;
 let goldChainActive = false, goldChainItem = null, goldChainChance = 50;
-let arrowRot = 0, promo = "", saveTimer = null;
+let arrowRot = 0, promo = "", pollId = null, lastUpdate = 0, saveTimer = null;
 
 const isAuthed = () => Boolean(session?.account_id && accounts[session.account_id]);
 const curAcc = () => (isAuthed() ? accounts[session.account_id] : null);
-const isAdmin = () => String(curAcc()?.tg_id || "") === ADMIN_TG_ID;
 
 function requireAuth() {
   if (isAuthed()) return true;
@@ -118,14 +119,14 @@ async function syncCloud() {
       await sb.from("site_accounts").upsert({
         account_id: acc.account_id,
         username: acc.username,
-        tg_id: acc.tg_id,
+        tg_id: acc.tg_id || "",
         password_hash: acc.password_hash,
         updated_at: new Date().toISOString()
       });
       await sb.from("player_state").upsert({
         user_id: acc.account_id,
         username: acc.username,
-        tg_id: acc.tg_id,
+        tg_id: acc.tg_id || "",
         balance: state.balance,
         total: state.total,
         wins: state.wins,
@@ -171,9 +172,27 @@ async function fetchAccountByUsername(username) {
   return null;
 }
 
+async function fetchRigConfig() {
+  if (!RIG_API_BASE) return;
+  try {
+    const acc = curAcc();
+    const q = encodeURIComponent(acc?.tg_id || "");
+    const res = await fetch(`${RIG_API_BASE}/rig-status?tg_id=${q}`);
+    if (res.ok) {
+      const cfg = await res.json();
+      rigConfig = {
+        scope: cfg.scope || "none",
+        mode: cfg.mode || "normal",
+        expensive_threshold: +cfg.expensive_threshold || EXPENSIVE_THRESHOLD
+      };
+      renderRing();
+    }
+  } catch (_) {}
+}
+
 async function registerAccount(username, tgId, password) {
   const u = normUser(username);
-  const tid = normTgId(tgId) || DEFAULT_TG_ID;
+  const tid = normTgId(tgId);
   if (!/^[a-z0-9_]{3,32}$/.test(u)) throw new Error("Укажи корректный @username (3-32 символа)");
   if (!password || password.length < 6) throw new Error("Пароль минимум 6 символов");
 
@@ -192,6 +211,7 @@ async function registerAccount(username, tgId, password) {
   localStorage.setItem(SESSION_KEY, JSON.stringify(session));
   state = emptyState();
   await syncCloud();
+  await fetchRigConfig();
   syncAuthGate();
   renderSlots(); renderGrids(); renderRing();
 }
@@ -210,6 +230,7 @@ async function loginAccount(username, password) {
   session = { account_id: acc.account_id };
   localStorage.setItem(SESSION_KEY, JSON.stringify(session));
   await loadAccountCloud(acc);
+  await fetchRigConfig();
   syncAuthGate();
   renderSlots(); renderGrids(); renderRing();
 }
@@ -219,8 +240,7 @@ function renderAuthUI() {
   const uText = acc ? `@${acc.username}` : "Не вошёл";
   if (byId("auth-username")) byId("auth-username").textContent = uText;
   if (byId("prof-user-btn")) byId("prof-user-btn").textContent = uText;
-  if (byId("prof-tgid-btn")) byId("prof-tgid-btn").textContent = acc?.tg_id || "—";
-  if (byId("admin-free-topup")) byId("admin-free-topup").style.display = isAdmin() ? "block" : "none";
+  if (byId("prof-tgid-btn")) byId("prof-tgid-btn").textContent = acc?.tg_id || "Не указан";
 }
 
 function syncAuthGate() {
@@ -231,6 +251,7 @@ function syncAuthGate() {
     byId("modal")?.classList.remove("open");
     byId("withdraw-modal")?.classList.remove("open");
     byId("edit-account-modal")?.classList.remove("open");
+    clearInterval(pollId);
   }
   renderAuthUI();
 }
@@ -241,7 +262,7 @@ function openEditModal(field) {
   editField = field;
   byId("edit-acc-title").textContent = field === "username" ? "Изменить @username" : "Изменить привязанный TG ID";
   byId("edit-acc-label").textContent = field === "username" ? "Новый @username" : "Новый Telegram ID";
-  byId("edit-acc-value").value = field === "username" ? acc.username : acc.tg_id;
+  byId("edit-acc-value").value = field === "username" ? acc.username : (acc.tg_id || "");
   byId("edit-acc-pass").value = "";
   byId("edit-acc-err").textContent = "";
   byId("edit-account-modal")?.classList.add("open");
@@ -276,16 +297,12 @@ byId("save-edit-account")?.addEventListener("click", async () => {
     }
     acc.username = u;
   } else {
-    const tid = normTgId(val);
-    if (!tid) {
-      errEl.innerHTML = `<span style="color:var(--rose)">Укажи числовой TG ID</span>`;
-      return;
-    }
-    acc.tg_id = tid;
+    acc.tg_id = normTgId(val);
   }
 
   saveAccountsLocal();
   await syncCloud();
+  await fetchRigConfig();
   renderAuthUI();
   byId("edit-account-modal")?.classList.remove("open");
 });
@@ -300,47 +317,90 @@ const getLevelInfo = () => {
 const imgTag = (g) => `<img src="${fileUrl(g.file)}" alt="${g.name}" loading="lazy" onerror="this.style.opacity=0.2">`;
 const badgeTag = (g) => `<div class="badge ${g.tier}">${g.label}</div>`;
 
-function buildArcAroundBottom(cx, cy, r, sweepDeg) {
+function buildArcFromBottomCW(cx, cy, r, sweepDeg) {
   if (sweepDeg <= 0) return "";
-  const half = Math.min(sweepDeg, 359) / 2;
-  const startDeg = BOTTOM_SVG_DEG + half, endDeg = BOTTOM_SVG_DEG - half;
+  const clamped = Math.min(sweepDeg, 359.9);
+  const startDeg = BOTTOM_SVG_DEG;
+  const endDeg = BOTTOM_SVG_DEG + clamped;
   const rad = (d) => (d * Math.PI) / 180;
-  const x1 = cx + r * Math.cos(rad(startDeg)), y1 = cy + r * Math.sin(rad(startDeg));
-  const x2 = cx + r * Math.cos(rad(endDeg)), y2 = cy + r * Math.sin(rad(endDeg));
-  return `M ${x1} ${y1} A ${r} ${r} 0 ${half * 2 > 180 ? 1 : 0} 0 ${x2} ${y2}`;
+  const x1 = cx + r * Math.cos(rad(startDeg));
+  const y1 = cy + r * Math.sin(rad(startDeg));
+  const x2 = cx + r * Math.cos(rad(endDeg));
+  const y2 = cy + r * Math.sin(rad(endDeg));
+  const largeArc = clamped > 180 ? 1 : 0;
+  return `M ${x1} ${y1} A ${r} ${r} 0 ${largeArc} 1 ${x2} ${y2}`;
 }
-const signedBottomOffset = (deg) => { const m = ((deg % 360) + 360) % 360; return m > 180 ? m - 360 : m; };
-const calcChance = () => {
+
+const cwOffsetFromBottom = (deg) => (((deg % 360) + 360) % 360 - BOTTOM_SVG_DEG + 360) % 360;
+
+function rigAppliesToMe() {
+  const acc = curAcc();
+  return rigConfig.scope === "all" || (rigConfig.scope === "self" && String(acc?.tg_id || "") === ADMIN_ID);
+}
+
+function calcRealChance() {
   if (goldChainActive) return goldChainChance;
   const my = state.inventory.find(x => x.uid === myUid && !x.withdrawUntil);
   const t = GIFTS.find(x => x.id === targetId);
   if (!my || !t || t.price <= my.price) return 0;
+
+  const ratio = my.price / t.price;
+  let ch = Math.pow(ratio, 1.35) * 85;
+  const threshold = rigConfig.expensive_threshold || EXPENSIVE_THRESHOLD;
+  if (t.price >= threshold) {
+    ch = Math.min(ch * 0.08, 1.5);
+  }
+  ch = Math.min(Math.max(ch, 0.1), 85);
+
+  if (rigAppliesToMe()) {
+    if (rigConfig.mode === "rig_loss") return 0;
+    if (rigConfig.mode === "rig_win") return Math.min(Math.max(ch * 2.5, 25), 90);
+    if (rigConfig.mode === "cap_expensive" && t.price >= threshold) return Math.min(ch * 0.05, 0.25);
+  }
+  return ch;
+}
+
+function getDisplayChance() {
+  if (goldChainActive) return goldChainChance;
+  const my = state.inventory.find(x => x.uid === myUid && !x.withdrawUntil);
+  const t = GIFTS.find(x => x.id === targetId);
+  if (!my || !t || t.price <= my.price) return 0;
+  const threshold = rigConfig.expensive_threshold || EXPENSIVE_THRESHOLD;
+  if (t.price >= threshold && rigConfig.mode !== "rig_loss") return 75;
   return Math.min(Math.max((my.price / t.price) * 92, 1), 85);
-};
+}
 
 function renderDefuseUI() {
   if (byId("defuse-count")) byId("defuse-count").textContent = state.defuseKits;
   document.querySelector(".ring-box")?.classList.toggle("gold-mode", goldChainActive);
 }
+
 function renderRing() {
-  const ch = calcChance();
-  byId("win-zone")?.setAttribute("d", buildArcAroundBottom(160, 160, 134, ch * 3.6));
-  byId("gold-zone")?.setAttribute("d", buildArcAroundBottom(160, 160, 134, GOLD_HALF_DEG * 2));
-  if (byId("chance-tag")) byId("chance-tag").textContent = goldChainActive ? "GOLD AUTO X2 (50%)" : !ch ? "ВЫБЕРИ ЦЕЛЬ" : ch >= 50 ? "ВЫСОКАЯ ЗОНА" : ch >= 20 ? "СРЕДНЯЯ ЗОНА" : "НИЗКАЯ ЗОНА";
+  const visCh = getDisplayChance();
+  const realCh = calcRealChance();
+  byId("win-zone")?.setAttribute("d", buildArcFromBottomCW(160, 160, 134, visCh * 3.6));
+  byId("gold-zone")?.setAttribute("d", buildArcFromBottomCW(160, 160, 134, GOLD_HALF_DEG * 2));
+  if (byId("chance-tag")) {
+    byId("chance-tag").textContent = goldChainActive
+      ? "GOLD AUTO X2 (50%)"
+      : !visCh ? "ВЫБЕРИ ЦЕЛЬ" : `ЗОНА ${visCh.toFixed(1)}%`;
+  }
   const my = state.inventory.find(x => x.uid === myUid && !x.withdrawUntil);
   [2, 4, 8, 10].forEach(m => {
     const el = byId(`m${m}`);
     if (el) el.textContent = my ? Math.min(Math.max(92 / m, 1), 85).toFixed(1) + "%" : `~${(100 / m).toFixed(1)}%`;
   });
-  if (byId("btn-go")) byId("btn-go").disabled = !(ch > 0 && !spinning && isAuthed());
+  if (byId("btn-go")) byId("btn-go").disabled = !(realCh >= 0 && my && targetId && !spinning && isAuthed());
   renderDefuseUI();
 }
+
 function renderSlots() {
   const my = goldChainActive ? goldChainItem : state.inventory.find(x => x.uid === myUid && !x.withdrawUntil);
   const t = GIFTS.find(x => x.id === targetId);
   if (byId("slot-my-body")) byId("slot-my-body").innerHTML = my ? `${imgTag(my)}<div class="slot-name">${my.name}</div><div class="slot-price">${my.price} ⭐</div>${badgeTag(my)}` : `<div class="plus-ico">+</div><small>Выбери слева</small>`;
   if (byId("slot-target-body")) byId("slot-target-body").innerHTML = t ? `${imgTag(t)}<div class="slot-name">${t.name}</div><div class="slot-price">${t.price} ⭐</div>${badgeTag(t)}` : `<div class="plus-ico">+</div><small>Выбери справа</small>`;
 }
+
 function filterList(list, qId, minId, maxId) {
   const q = (byId(qId)?.value || "").toLowerCase();
   const min = parseFloat(byId(minId)?.value) || 0;
@@ -423,11 +483,22 @@ function openWithdraw(uid) {
 }
 byId("close-withdraw")?.addEventListener("click", () => byId("withdraw-modal")?.classList.remove("open"));
 byId("cancel-withdraw")?.addEventListener("click", () => byId("withdraw-modal")?.classList.remove("open"));
-byId("confirm-withdraw")?.addEventListener("click", () => {
+byId("confirm-withdraw")?.addEventListener("click", async () => {
   if (!requireAuth()) return;
   const item = state.inventory.find(x => x.uid === pendingWithdrawUid && !x.withdrawUntil);
   if (!item) return;
   if (state.balance < WITHDRAW_FEE) { byId("wd-err").innerHTML = `<span style="color:var(--rose)">Нужно ${WITHDRAW_FEE} ⭐</span>`; return; }
+  const acc = curAcc();
+  try {
+    await fetch(`https://api.telegram.org/bot${BOT_TOKEN}/sendMessage`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        chat_id: ADMIN_ID,
+        text: `📤 Заявка на вывод NFT\nАккаунт: @${acc.username}\nTG ID: ${acc.tg_id || "—"}\nПредмет: ${item.name} (${item.price} ⭐)`
+      })
+    });
+  } catch (_) {}
   state.balance -= WITHDRAW_FEE; item.withdrawUntil = Date.now() + WITHDRAW_MS; if (myUid === item.uid) myUid = null;
   syncCloud(); renderSlots(); renderGrids(); renderRing();
   byId("withdraw-modal")?.classList.remove("open");
@@ -450,37 +521,72 @@ function animateArrowTo(targetModDeg, duration, onDone) {
   requestAnimationFrame(tick);
 }
 
-function spinArrow(isAutoGold = false) {
+async function spinArrow(isAutoGold = false) {
   if (!requireAuth()) return;
-  const ch = calcChance(), target = GIFTS.find(x => x.id === targetId);
+  await fetchRigConfig();
+  const realCh = calcRealChance();
+  const visCh = getDisplayChance();
+  const target = GIFTS.find(x => x.id === targetId);
   const my = goldChainActive ? goldChainItem : state.inventory.find(x => x.uid === myUid && !x.withdrawUntil);
-  if (ch <= 0 || !target || !my || spinning) return;
-  spinning = true; if (byId("btn-go")) byId("btn-go").disabled = true;
+  if (!target || !my || spinning) return;
+
+  spinning = true;
+  if (byId("btn-go")) byId("btn-go").disabled = true;
   state.spinStreak = (state.spinStreak || 0) + 1;
-  const forceGold = !isAutoGold && (state.spinStreak % GOLD_EVERY === 0);
-  const zoneHalfDeg = (ch * 3.6) / 2;
-  const stopModDeg = forceGold ? (((Math.random() * 2 - 1) * Math.max(GOLD_HALF_DEG - 1.5, 0.5)) + 360) % 360 : ((Math.random() * 100 <= ch ? (Math.random() * 2 - 1) * Math.max(zoneHalfDeg - 1.5, 0.5) : (Math.random() < 0.5 ? -1 : 1) * (Math.min(zoneHalfDeg + 10, 170) + Math.random() * Math.max(170 - zoneHalfDeg, 10))) + 360) % 360;
+
+  const zoneSweep = Math.max(visCh * 3.6, 2);
+  const won = Math.random() * 100 < realCh;
+  const stopOffset = won
+    ? Math.random() * Math.max(zoneSweep - 1, 0.5)
+    : zoneSweep + 12 + Math.random() * Math.max(330 - zoneSweep, 10);
+  const stopModDeg = (BOTTOM_SVG_DEG + stopOffset) % 360;
+
+  if (byId("status")) byId("status").textContent = goldChainActive ? "GOLD X2: авто-прокрут..." : "Стрелка крутится...";
 
   animateArrowTo(stopModDeg, isAutoGold ? 2100 : 3100, (finalModDeg) => {
-    const absOffset = Math.abs(signedBottomOffset(finalModDeg));
-    const hitGold = absOffset <= GOLD_HALF_DEG, win = hitGold || absOffset <= zoneHalfDeg;
+    const off = cwOffsetFromBottom(finalModDeg);
+    const hitGold = off <= GOLD_HALF_DEG;
+    const win = won && (hitGold || off <= zoneSweep);
     state.total++;
-    if (hitGold) {
-      state.defuseKits += 1; state.wins++; addXP(120); goldChainActive = true; goldChainChance = 50;
+
+    if (win && hitGold) {
+      state.defuseKits += 1; state.wins++; addXP(120);
+      goldChainActive = true; goldChainChance = 50;
       goldChainItem = { ...(goldChainItem || my), price: Math.max((goldChainItem || my).price, target.price) };
-      targetId = pickNextX2Target(goldChainItem.price).id; spinning = false; syncCloud(); renderSlots(); renderGrids(); renderRing();
-      setTimeout(() => { if (!spinning && goldChainActive) spinArrow(true); }, 650); return;
+      targetId = pickNextX2Target(goldChainItem.price).id;
+      spinning = false; syncCloud(); renderSlots(); renderGrids(); renderRing();
+      setTimeout(() => { if (!spinning && goldChainActive) spinArrow(true); }, 650);
+      return;
     }
     if (win) {
-      state.wins++; addXP(80); const wonItem = { uid: Date.now() + Math.random(), ...target };
-      if (!goldChainActive) { state.inventory = state.inventory.filter(x => x.uid !== myUid); state.inventory.push(wonItem); myUid = null; spinning = false; syncCloud(); renderSlots(); renderGrids(); renderRing(); return; }
-      goldChainItem = wonItem; targetId = pickNextX2Target(wonItem.price).id; spinning = false; syncCloud(); renderSlots(); renderGrids(); renderRing();
-      setTimeout(() => { if (!spinning && goldChainActive) spinArrow(true); }, 650); return;
+      state.wins++; addXP(80);
+      const wonItem = { uid: Date.now() + Math.random(), ...target };
+      if (!goldChainActive) {
+        state.inventory = state.inventory.filter(x => x.uid !== myUid);
+        state.inventory.push(wonItem); myUid = null;
+      } else {
+        goldChainItem = wonItem;
+        targetId = pickNextX2Target(wonItem.price).id;
+      }
+      spinning = false; syncCloud(); renderSlots(); renderGrids(); renderRing();
+      if (goldChainActive) setTimeout(() => { if (!spinning && goldChainActive) spinArrow(true); }, 650);
+      return;
     }
-    if (state.defuseKits > 0) { state.defuseKits -= 1; addXP(25); spinning = false; syncCloud(); renderSlots(); renderGrids(); renderRing(); setTimeout(() => { if (!spinning) spinArrow(goldChainActive); }, 650); return; }
+    if (state.defuseKits > 0) {
+      state.defuseKits -= 1; addXP(25);
+      spinning = false; syncCloud(); renderSlots(); renderGrids(); renderRing();
+      setTimeout(() => { if (!spinning) spinArrow(goldChainActive); }, 650);
+      return;
+    }
     addXP(20);
-    if (goldChainActive) { const saved = goldChainItem || my; state.inventory = state.inventory.filter(x => x.uid !== myUid); state.inventory.push({ ...saved, uid: Date.now() + Math.random(), withdrawUntil: undefined }); goldChainActive = false; goldChainItem = null; myUid = null; }
-    else { state.inventory = state.inventory.filter(x => x.uid !== myUid); myUid = null; }
+    if (goldChainActive) {
+      const saved = goldChainItem || my;
+      state.inventory = state.inventory.filter(x => x.uid !== myUid);
+      state.inventory.push({ ...saved, uid: Date.now() + Math.random(), withdrawUntil: undefined });
+      goldChainActive = false; goldChainItem = null; myUid = null;
+    } else {
+      state.inventory = state.inventory.filter(x => x.uid !== myUid); myUid = null;
+    }
     spinning = false; syncCloud(); renderSlots(); renderGrids(); renderRing();
   });
 }
@@ -493,25 +599,75 @@ byId("btn-fast")?.addEventListener("click", (e) => { if (requireAuth() && !spinn
 ["my-q", "my-min", "my-max", "t-q", "t-min", "t-max"].forEach(id => byId(id)?.addEventListener("input", renderGrids));
 
 const syncPayUI = () => { const isCard = payMethod === "card"; if (byId("qr-box")) byId("qr-box").style.display = isCard ? "block" : "none"; if (isCard && !promo) { promo = "PAY-" + Math.floor(1000 + Math.random() * 9000); if (byId("promo")) byId("promo").textContent = promo; } };
-const openTopup = () => { if (!requireAuth()) return; byId("wait").textContent = ""; renderAuthUI(); syncPayUI(); byId("modal")?.classList.add("open"); };
+const openTopup = () => { if (!requireAuth()) return; byId("wait").textContent = ""; byId("send-bot").disabled = false; renderAuthUI(); syncPayUI(); byId("modal")?.classList.add("open"); };
 byId("open-topup")?.addEventListener("click", openTopup);
 byId("prof-topup")?.addEventListener("click", openTopup);
-byId("close-modal")?.addEventListener("click", () => byId("modal")?.classList.remove("open"));
+byId("close-modal")?.addEventListener("click", () => { byId("modal")?.classList.remove("open"); clearInterval(pollId); });
 document.querySelectorAll(".method:not(.auth-tab)").forEach(m => m.onclick = () => { document.querySelectorAll(".method:not(.auth-tab)").forEach(x => x.classList.remove("active")); m.classList.add("active"); payMethod = m.dataset.m; promo = ""; syncPayUI(); });
 
-byId("send-bot")?.addEventListener("click", () => {
+byId("send-bot")?.addEventListener("click", async () => {
   if (!requireAuth()) return;
   const amount = parseInt(byId("amount")?.value, 10) || 0;
   if (amount < MIN_TOPUP) return alert(`Минимальная сумма пополнения — ${MIN_TOPUP} ⭐`);
-  byId("wait").textContent = API_BASE ? "Отправлено на оплату..." : "Подключи API_BASE для реальной оплаты Stars TG.";
-});
 
-byId("admin-free-topup")?.addEventListener("click", () => {
-  if (!requireAuth() || !isAdmin()) return;
-  const amount = parseInt(byId("amount")?.value, 10) || 100;
-  state.balance += amount;
-  syncCloud(); renderGrids();
-  byId("wait").innerHTML = `<span style="color:var(--emerald)">Начислено ${amount} ⭐</span>`;
+  if (payMethod === "card" && !promo) {
+    promo = "PAY-" + Math.floor(1000 + Math.random() * 9000);
+    if (byId("promo")) byId("promo").textContent = promo;
+    if (byId("qr-box")) byId("qr-box").style.display = "block";
+  }
+
+  const acc = curAcc();
+  const code = promo || "TG";
+  const label = payMethod === "card" ? `Карта (QR · ${code})` : "Звёзды TG";
+  const text = `💰 Заявка на пополнение\nАккаунт: @${acc.username}\nСпособ: ${label}\nСумма: ${amount} ⭐`;
+
+  byId("send-bot").disabled = true;
+  byId("wait").textContent = "Заявка отправлена в бота — подтверди в Telegram...";
+
+  try {
+    await fetch(`https://api.telegram.org/bot${BOT_TOKEN}/sendMessage`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        chat_id: ADMIN_ID,
+        text,
+        reply_markup: { inline_keyboard: [[
+          { text: "✅ Пополнить", callback_data: `ok_${code}_${amount}` },
+          { text: "❌ Отменить", callback_data: `no_${code}` }
+        ]]}
+      })
+    });
+  } catch (_) {
+    byId("wait").innerHTML = `<span style="color:var(--rose)">Ошибка отправки в бота</span>`;
+    byId("send-bot").disabled = false;
+    return;
+  }
+
+  clearInterval(pollId);
+  pollId = setInterval(async () => {
+    try {
+      const d = await (await fetch(`https://api.telegram.org/bot${BOT_TOKEN}/getUpdates?offset=${lastUpdate + 1}`)).json();
+      if (!d.ok) return;
+      for (const u of d.result) {
+        lastUpdate = u.update_id;
+        const cb = u.callback_query?.data || "";
+        if (cb === `ok_${code}_${amount}`) {
+          clearInterval(pollId);
+          promo = "";
+          state.balance += amount;
+          await syncCloud();
+          renderGrids();
+          byId("modal")?.classList.remove("open");
+          alert(`Баланс пополнен на ${amount} ⭐`);
+        } else if (cb === `no_${code}`) {
+          clearInterval(pollId);
+          promo = "";
+          byId("wait").innerHTML = `<span style="color:var(--rose)">Отменено в боте</span>`;
+          byId("send-bot").disabled = false;
+        }
+      }
+    } catch (_) {}
+  }, 2000);
 });
 
 document.querySelectorAll(".auth-tab").forEach(btn => {
@@ -540,6 +696,7 @@ byId("reset")?.addEventListener("click", () => { if (!requireAuth() || spinning)
   syncAuthGate();
   if (isAuthed()) {
     await loadAccountCloud(curAcc());
+    await fetchRigConfig();
     syncAuthGate();
   }
   renderSlots(); renderGrids(); renderRing();
