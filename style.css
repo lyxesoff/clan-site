@@ -1,8 +1,8 @@
 :root {
   --bg: #070b14;
-  --panel: rgba(15, 23, 42, 0.86);
-  --panel-2: rgba(30, 41, 59, 0.65);
-  --border: rgba(148, 163, 184, 0.16);
+  --panel: rgba(15, 23, 42, 0.9);
+  --panel-2: rgba(30, 41, 59, 0.72);
+  --border: rgba(148, 163, 184, 0.18);
   --text: #f8fafc;
   --muted: #94a3b8;
   --cyan: #38bdf8;
@@ -12,12 +12,17 @@
 }
 
 * { box-sizing: border-box; }
-body {
+html, body {
   margin: 0;
-  font-family: Inter, system-ui, -apple-system, sans-serif;
-  background: radial-gradient(circle at top, #101d36 0%, var(--bg) 60%);
-  color: var(--text);
+  padding: 0;
   min-height: 100vh;
+  background-color: #070b14;
+  color: var(--text);
+  font-family: Inter, system-ui, -apple-system, sans-serif;
+}
+
+body {
+  background: radial-gradient(circle at top, #101d36 0%, var(--bg) 62%);
 }
 
 #particles {
@@ -40,13 +45,12 @@ body.auth-locked .app-shell {
   user-select: none;
 }
 
-/* AUTH GATE */
 .auth-gate {
   display: none;
   position: fixed;
   inset: 0;
   z-index: 999;
-  background: rgba(3, 7, 18, 0.84);
+  background: rgba(3, 7, 18, 0.86);
   backdrop-filter: blur(12px);
   align-items: center;
   justify-content: center;
@@ -58,7 +62,7 @@ body.auth-locked .app-shell {
   width: 100%;
   max-width: 430px;
   background: var(--panel);
-  border: 1px solid rgba(56, 189, 248, 0.3);
+  border: 1px solid rgba(56, 189, 248, 0.35);
   border-radius: 22px;
   padding: 26px;
   box-shadow: 0 24px 70px rgba(0, 0, 0, 0.65);
@@ -93,7 +97,6 @@ body.auth-locked .app-shell {
 .auth-actions { display: grid; grid-template-columns: 1fr; gap: 10px; }
 .auth-hint { margin-top: 12px; font-size: 12px; color: var(--muted); line-height: 1.45; }
 
-/* TOPBAR */
 .topbar {
   position: sticky;
   top: 0;
@@ -104,7 +107,7 @@ body.auth-locked .app-shell {
   align-items: center;
   justify-content: space-between;
   padding: 14px 22px;
-  background: rgba(7, 11, 20, 0.85);
+  background: rgba(7, 11, 20, 0.88);
   backdrop-filter: blur(12px);
   border-bottom: 1px solid var(--border);
 }
@@ -168,7 +171,6 @@ body.auth-locked .app-shell {
 }
 .panel-head { display: flex; justify-content: space-between; gap: 12px; align-items: center; flex-wrap: wrap; margin-bottom: 14px; }
 
-/* RING */
 .ring-panel {
   background: var(--panel);
   border: 1px solid var(--border);
@@ -197,7 +199,6 @@ body.auth-locked .app-shell {
 .chance-tag { font-weight: 800; letter-spacing: 0.06em; font-size: 13px; color: var(--cyan); }
 .ring-sub { margin-top: 6px; color: var(--muted); font-size: 13px; }
 
-/* SLOTS */
 .slots-row { display: grid; grid-template-columns: 1fr auto 1fr; gap: 14px; width: 100%; max-width: 680px; margin-top: 14px; align-items: center; }
 .slot-card { background: var(--panel-2); border: 1px solid var(--border); border-radius: 16px; padding: 14px; min-height: 156px; text-align: center; }
 .slot-head { font-size: 11px; color: var(--muted); letter-spacing: 0.08em; margin-bottom: 8px; }
@@ -211,7 +212,6 @@ body.auth-locked .app-shell {
 .badge.rare { color: #f0abfc; background: rgba(217, 70, 239, 0.16); }
 .badge.top { color: #fde047; background: rgba(250, 204, 21, 0.2); }
 
-/* CONTROLS */
 .mult-row { display: grid; grid-template-columns: repeat(4, minmax(90px, 1fr)); gap: 10px; width: 100%; max-width: 680px; margin-top: 14px; }
 .mult {
   padding: 10px;
@@ -255,7 +255,6 @@ body.auth-locked .app-shell {
 .btn-fast.on { border-color: var(--gold); background: rgba(250, 204, 21, 0.18); }
 .status-text { margin-top: 12px; min-height: 22px; font-weight: 700; text-align: center; }
 
-/* GRIDS */
 .grids-split, .profile-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 18px; }
 .cards-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 12px; }
 .card, .prof-card {
@@ -298,7 +297,6 @@ body.auth-locked .app-shell {
 .wd-label { font-size: 11px; font-weight: 800; color: var(--gold); }
 .wd-timer { font-size: 13px; font-weight: 700; }
 
-/* PROFILE */
 .stats-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin: 14px 0; }
 .stat { background: var(--panel-2); border: 1px solid var(--border); border-radius: 14px; padding: 12px; text-align: center; }
 .stat span { display: block; font-size: 12px; color: var(--muted); }
@@ -307,7 +305,6 @@ body.auth-locked .app-shell {
 .xp-bar { height: 10px; border-radius: 999px; background: var(--panel-2); overflow: hidden; margin-bottom: 14px; }
 .xp-fill { height: 100%; background: linear-gradient(90deg, var(--cyan), var(--emerald)); }
 
-/* INPUTS & BUTTONS */
 .inp {
   width: 100%;
   padding: 11px 13px;
@@ -350,7 +347,6 @@ body.auth-locked .app-shell {
 .full { width: 100%; }
 .muted { color: var(--muted); font-size: 14px; }
 
-/* MODALS */
 .modal {
   display: none;
   position: fixed;
