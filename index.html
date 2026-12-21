@@ -3,194 +3,214 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>NFT Upgrader — Verified</title>
-  <link rel="icon" type="image/png" href="./favicon.png" />
-  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0%25' stop-color='%2310b981'/%3E%3Cstop offset='100%25' stop-color='%2322d3ee'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='64' height='64' rx='16' fill='%23070d1c'/%3E%3Ccircle cx='32' cy='32' r='20' fill='none' stroke='url(%23g)' stroke-width='6'/%3E%3Cpolygon points='32,6 25,20 39,20' fill='%23ffffff'/%3E%3C/svg%3E" />
-  <link rel="stylesheet" href="style.css" />
+  <title>NFT Upgrader</title>
+  <link rel="stylesheet" href="styles.css" />
 </head>
-<body>
+<body class="auth-locked">
   <canvas id="particles"></canvas>
 
-  <header class="topbar">
-    <div class="brand">
-      <i class="dot"></i>
-      <span>NFT UPGRADER</span>
-      <span class="verified">VERIFIED</span>
+  <!-- ОБОВ'ЯЗКОВЕ ВІКНО ВХОДУ / РЕЄСТРАЦІЇ -->
+  <div id="auth-gate" class="auth-gate open" aria-modal="true" role="dialog">
+    <div class="auth-card">
+      <div class="auth-badge">TELEGRAM AUTH GATE</div>
+      <h2>Вход или регистрация</h2>
+      <p class="muted">
+        Укажи свой Telegram <b>@username</b> и пароль. Без входа депозиты, покупки, апгрейды и выводы закрыты.
+      </p>
+
+      <div class="auth-tabs">
+        <button type="button" class="auth-tab active" data-auth-mode="login">Вход</button>
+        <button type="button" class="auth-tab" data-auth-mode="register">Регистрация</button>
+      </div>
+
+      <div class="auth-fields">
+        <input id="auth-user" class="inp" type="text" placeholder="@username (например, my_tag)" autocomplete="username" />
+        <input id="auth-pass" class="inp" type="password" placeholder="Пароль (мин. 6 символов)" autocomplete="current-password" />
+      </div>
+
+      <div class="auth-actions">
+        <button id="auth-login-btn" type="button" class="btn-primary">Войти</button>
+        <button id="auth-register-btn" type="button" class="btn-secondary">Создать аккаунт</button>
+      </div>
+      <div id="auth-hint" class="auth-hint">Никто кроме тебя и администрации не видит и не меняет твой @username.</div>
     </div>
-    <nav class="tabs">
-      <button class="tab active" data-tab="upgrader">Апгрейдер</button>
-      <button class="tab" data-tab="profile">Профиль</button>
-    </nav>
-    <div class="wallet">
-      <div class="balance"><span id="balance">0</span> ⭐</div>
-      <button class="plus" id="open-topup" title="Пополнить баланс">+</button>
-    </div>
-  </header>
+  </div>
 
-  <main id="tab-upgrader" class="view active">
-    <section class="arena">
-      <div class="ring-box">
-        <div class="water-disc">
-          <div class="flake-bg">❄</div>
-          <div class="water-hud">
-            <div class="tag" id="chance-tag">ВЫБЕРИ ЦЕЛЬ</div>
-          </div>
+  <!-- ОСНОВНИЙ ІНТЕРФЕЙС (ЗАБЛОКОВАНИЙ ДО ВХОДУ) -->
+  <div id="app-shell" class="app-shell">
+    <header class="topbar">
+      <div class="brand">
+        <span class="dot"></span>
+        <span>NFT UPGRADER</span>
+      </div>
+
+      <nav class="tabs">
+        <button class="tab active" data-tab="upgrade">Апгрейдер</button>
+        <button class="tab" data-tab="profile">Профиль</button>
+      </nav>
+
+      <div class="top-right">
+        <div class="user-pill">
+          <span class="muted">Аккаунт:</span>
+          <b id="auth-username">Не вошёл</b>
         </div>
-
-        <svg class="ring" viewBox="0 0 320 320">
-          <defs>
-            <linearGradient id="zoneGrad" x1="0%" y1="100%" x2="100%" y2="100%">
-              <stop offset="0%" stop-color="#0284c7" />
-              <stop offset="50%" stop-color="#38bdf8" />
-              <stop offset="100%" stop-color="#0284c7" />
-            </linearGradient>
-            <linearGradient id="goldGrad" x1="0%" y1="0%" x2="100%" y2="0%">
-              <stop offset="0%" stop-color="#f59e0b" />
-              <stop offset="50%" stop-color="#fde047" />
-              <stop offset="100%" stop-color="#f59e0b" />
-            </linearGradient>
-          </defs>
-          <circle class="track" cx="160" cy="160" r="134" />
-          <circle class="ticks" cx="160" cy="160" r="147" />
-          <path class="win-zone" id="win-zone" d="" />
-          <path class="gold-zone" id="gold-zone" d="" />
-          <!-- Остриё смотрит строго вниз (на 6 часов) при rotate(0 160 160) -->
-          <g id="arrow-spinner" transform="rotate(0 160 160)">
-            <polygon class="arrow-head" points="160,312 148,282 160,289 172,282" />
-          </g>
-        </svg>
-      </div>
-
-      <div class="defuse-pill" id="defuse-pill">🛡 Дефуз-киты: <b id="defuse-count">0</b></div>
-
-      <div class="slots">
-        <div class="slot" id="slot-my">
-          <span class="corner tl"></span><span class="corner tr"></span>
-          <span class="corner bl"></span><span class="corner br"></span>
-          <div class="slot-title">ВАШ ИНВЕНТАРЬ</div>
-          <div class="slot-content" id="slot-my-body">
-            <div class="plus-ico">+</div>
-            <small>Выбери слева</small>
-          </div>
-          <div class="pedestal"></div>
+        <div class="balance-box">
+          <span id="balance">0</span> ⭐
+          <button id="open-topup" class="plus-btn" title="Пополнить">+</button>
         </div>
-
-        <div class="mid-arrow">›</div>
-
-        <div class="slot target" id="slot-target">
-          <span class="corner tl"></span><span class="corner tr"></span>
-          <span class="corner bl"></span><span class="corner br"></span>
-          <div class="slot-title">ЦЕЛЬ</div>
-          <div class="slot-content" id="slot-target-body">
-            <div class="plus-ico">+</div>
-            <small>Выбери справа</small>
-          </div>
-          <div class="pedestal purple"></div>
-        </div>
+        <button id="reset" class="ghost-btn" title="Сбросить локальный кэш">Сброс</button>
       </div>
+    </header>
 
-      <div class="mults">
-        <button class="mult" data-mult="2"><b>X2</b><span id="m2">~50%</span></button>
-        <button class="mult" data-mult="4"><b>X4</b><span id="m4">~25%</span></button>
-        <button class="mult" data-mult="8"><b>X8</b><span id="m8">~12.5%</span></button>
-        <button class="mult" data-mult="10"><b>X10</b><span id="m10">~9%</span></button>
-      </div>
-
-      <div class="cta">
-        <button class="btn-go" id="btn-go" disabled>УЛУЧШИТЬ</button>
-        <button class="btn-fast" id="btn-fast" title="Быстро">⚡</button>
-      </div>
-      <div class="status" id="status"></div>
-    </section>
-
-    <section class="lists">
-      <div class="panel">
-        <div class="panel-head">
-          <div class="panel-top">
-            <div class="subtabs">
-              <button class="subtab active" data-side="inv">Инвентарь</button>
-              <button class="subtab" data-side="shop">Магазин</button>
+    <main class="container">
+      <!-- ВКЛАДКА АПГРЕЙДЕРА -->
+      <section id="tab-upgrade" class="view active">
+        <div class="ring-panel">
+          <div class="ring-box">
+            <svg class="ring-svg" viewBox="0 0 320 320">
+              <circle cx="160" cy="160" r="134" class="ring-track" />
+              <path id="win-zone" class="ring-win" d="" />
+              <path id="gold-zone" class="ring-gold" d="" />
+              <g id="arrow-spinner" transform="rotate(0 160 160)">
+                <polygon points="160,278 148,304 172,304" class="arrow-pointer" />
+              </g>
+            </svg>
+            <div class="ring-center">
+              <div id="chance-tag" class="chance-tag">ВЫБЕРИ ЦЕЛЬ</div>
+              <div class="ring-sub">Дефуз-киты: <b id="defuse-count">0</b></div>
             </div>
-            <span class="hint-mini">Покупка сразу в слот</span>
           </div>
-          <div class="filters">
-            <input id="my-q" placeholder="Поиск..." />
-            <input id="my-min" type="number" placeholder="От ⭐" />
-            <input id="my-max" type="number" placeholder="До ⭐" />
+
+          <div class="slots-row">
+            <div class="slot-card">
+              <div class="slot-head">ВАШ ИНВЕНТАРЬ</div>
+              <div id="slot-my-body" class="slot-body"></div>
+            </div>
+            <div class="slot-arrow">→</div>
+            <div class="slot-card">
+              <div class="slot-head">ЦЕЛЬ</div>
+              <div id="slot-target-body" class="slot-body"></div>
+            </div>
+          </div>
+
+          <div class="mult-row">
+            <button class="mult" data-mult="2">X2 <span id="m2">~50%</span></button>
+            <button class="mult" data-mult="4">X4 <span id="m4">~23%</span></button>
+            <button class="mult" data-mult="8">X8 <span id="m8">~11%</span></button>
+            <button class="mult" data-mult="10">X10 <span id="m10">~9%</span></button>
+          </div>
+
+          <div class="action-row">
+            <button id="btn-go" class="btn-go" disabled>УЛУЧШИТЬ</button>
+            <button id="btn-fast" class="btn-fast" title="Быстрый режим">⚡</button>
+          </div>
+          <div id="status" class="status-text">Войди в аккаунт, чтобы начать</div>
+        </div>
+
+        <div class="grids-split">
+          <div class="panel">
+            <div class="panel-head">
+              <div class="subtabs">
+                <button class="subtab active" data-side="inv">Инвентарь</button>
+                <button class="subtab" data-side="shop">Магазин</button>
+              </div>
+              <div class="filters">
+                <input id="my-q" class="inp sm" placeholder="Поиск..." />
+                <input id="my-min" class="inp xs" type="number" placeholder="От" />
+                <input id="my-max" class="inp xs" type="number" placeholder="До" />
+              </div>
+            </div>
+            <div id="my-grid" class="cards-grid"></div>
+          </div>
+
+          <div class="panel">
+            <div class="panel-head">
+              <h3>Цели апгрейда</h3>
+              <div class="filters">
+                <input id="t-q" class="inp sm" placeholder="Поиск..." />
+                <input id="t-min" class="inp xs" type="number" placeholder="От" />
+                <input id="t-max" class="inp xs" type="number" placeholder="До" />
+              </div>
+            </div>
+            <div id="t-grid" class="cards-grid"></div>
           </div>
         </div>
-        <div class="grid" id="my-grid"></div>
-      </div>
+      </section>
 
-      <div class="panel">
-        <div class="panel-head">
-          <h3>Цели апгрейда</h3>
-          <div class="filters">
-            <input id="t-q" placeholder="Поиск..." />
-            <input id="t-min" type="number" placeholder="От ⭐" />
-            <input id="t-max" type="number" placeholder="До ⭐" />
+      <!-- ВКЛАДКА ПРОФІЛЮ -->
+      <section id="tab-profile" class="view">
+        <div class="profile-grid">
+          <div class="panel profile-card">
+            <h3>Профиль игрока</h3>
+            <div class="stats-row">
+              <div class="stat"><span>Спинов</span><b id="st-total">0</b></div>
+              <div class="stat"><span>Побед</span><b id="st-wins">0</b></div>
+              <div class="stat"><span>Уровень</span><b id="lvl-num">1</b></div>
+            </div>
+            <div class="xp-wrap">
+              <div class="xp-meta"><span>XP</span><span><b id="st-xp">0</b> / <span id="st-xp-need">500</span></span></div>
+              <div class="xp-bar"><div id="xp-fill" class="xp-fill"></div></div>
+            </div>
+            <div class="profile-actions">
+              <button id="prof-topup" class="btn-primary">Пополнить баланс</button>
+              <button id="logout-btn" class="btn-secondary">Выйти</button>
+            </div>
+          </div>
+
+          <div class="panel profile-card">
+            <h3>Безопасность и @username</h3>
+            <p class="muted">Сменить Telegram @username можно только здесь. Чужие аккаунты защищены паролем.</p>
+            <div class="auth-fields">
+              <input id="profile-new-user" class="inp" type="text" placeholder="Новый @username" />
+              <input id="profile-cur-pass" class="inp" type="password" placeholder="Текущий пароль для подтверждения" />
+            </div>
+            <button id="profile-change-user-btn" class="btn-primary full">Сохранить новый @username</button>
           </div>
         </div>
-        <div class="grid" id="t-grid"></div>
-      </div>
-    </section>
-  </main>
 
-  <main id="tab-profile" class="view">
-    <div class="profile-box">
-      <div class="profile-main">
-        <div class="lvl-badge">LVL <span id="lvl-num">1</span></div>
-        <div>
-          <h2>Профиль · ID 5125109958</h2>
-          <p class="muted">Спиннов: <b id="st-total">0</b> · Побед: <b id="st-wins">0</b> · XP: <b id="st-xp">0</b>/<b id="st-xp-need">500</b></p>
-          <div class="xp-bar"><div class="xp-fill" id="xp-fill"></div></div>
+        <div class="panel">
+          <h3>Ваш инвентарь и выводы</h3>
+          <div id="prof-grid" class="cards-grid"></div>
         </div>
-      </div>
-      <div class="btns">
-        <button class="btn-main" id="prof-topup">Пополнить</button>
-        <button class="btn-sec" id="reset">Сброс</button>
-      </div>
-    </div>
+      </section>
+    </main>
+  </div>
 
-    <h3 class="sec">Инвентарь (Вывод или Продать)</h3>
-    <div class="prof-grid" id="prof-grid"></div>
-  </main>
-
-  <div class="modal" id="modal">
+  <!-- МОДАЛКА ПОПОВНЕННЯ -->
+  <div id="modal" class="modal">
     <div class="modal-card">
-      <button class="x" id="close-modal">×</button>
-      <h3>Пополнение счёта</h3>
-      <p class="modal-sub">Заявка уходит в Telegram — подтверди или отмени.</p>
-      <div class="methods">
-        <button class="method active" data-m="stars">⭐ Звёзды TG</button>
-        <button class="method" data-m="card">💳 Карта (QR)</button>
+      <div class="modal-head">
+        <h3>Пополнение баланса</h3>
+        <button id="close-modal" class="ghost-btn">✕</button>
       </div>
-      <label class="lbl">Сумма (⭐)</label>
-      <input class="inp" type="number" id="amount" value="100" min="1" />
-      <div id="qr-box" class="qr-box" style="display:none;">
-        <div class="qr"><span>QR</span></div>
-        <div class="promo" id="promo">PAY-0000</div>
+      <p class="muted">Минимум: <b>10 ⭐</b>. Оплата подтверждается через Telegram Stars.</p>
+      <input id="amount" class="inp" type="number" min="10" value="100" />
+      <div class="modal-actions">
+        <button id="send-bot" class="btn-primary full">Оплатить звёздами TG</button>
+        <button id="admin-free-topup" class="btn-gold full" style="display:none;">Админ: выдать бесплатно</button>
       </div>
-      <div class="wait" id="wait"></div>
-      <button class="btn-main" id="send-bot">Пополнить</button>
+      <div id="wait" class="muted"></div>
     </div>
   </div>
 
-  <div class="modal" id="withdraw-modal">
+  <!-- МОДАЛКА ВИВОДУ -->
+  <div id="withdraw-modal" class="modal">
     <div class="modal-card">
-      <button class="x" id="close-withdraw">×</button>
-      <h3>Вывод NFT</h3>
-      <p class="modal-sub" id="wd-item-info">Предмет: —</p>
-      <div class="wd-notice">
-        <div>Выведено будет через <b>24 часа</b></div>
-        <div>Комиссия: <b>25 ⭐</b></div>
+      <div class="modal-head">
+        <h3>Вывод NFT-подарка</h3>
+        <button id="close-withdraw" class="ghost-btn">✕</button>
       </div>
-      <div class="wait" id="wd-err"></div>
-      <button class="btn-main" id="confirm-withdraw">Подтвердить вывод (-25 ⭐)</button>
-      <button class="btn-sec" id="cancel-withdraw">Отмена</button>
+      <p id="wd-item-info" class="muted"></p>
+      <p class="muted">Комиссия вывода: <b>25 ⭐</b>, таймер обработки: <b>24 часа</b>.</p>
+      <div id="wd-err"></div>
+      <div class="modal-actions">
+        <button id="confirm-withdraw" class="btn-primary">Подтвердить вывод</button>
+        <button id="cancel-withdraw" class="btn-secondary">Отмена</button>
+      </div>
     </div>
   </div>
 
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="script.js"></script>
 </body>
 </html>
