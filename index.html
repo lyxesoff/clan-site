@@ -11,27 +11,30 @@
 <body class="auth-locked">
   <canvas id="particles"></canvas>
 
-  <!-- ОБЯЗАТЕЛЬНЫЙ ВХОД / РЕГИСТРАЦИЯ -->
+  <!-- СНАЧАЛА РЕГИСТРАЦИЯ / ВХОД -->
   <div class="auth-gate open" id="auth-gate" aria-modal="true" role="dialog">
     <div class="modal-card auth-card">
       <div class="verified auth-badge">AUTH GATE</div>
-      <h3>Вход или регистрация</h3>
-      <p class="modal-sub">Укажи свой Telegram <b>@username</b> и пароль. Без входа депозиты, покупки, спины и выводы закрыты.</p>
+      <h3>Регистрация и вход</h3>
+      <p class="modal-sub">Если @username ещё не зарегистрирован — войти нельзя. Сначала создай аккаунт и привяжи TG ID.</p>
 
       <div class="methods">
-        <button type="button" class="method auth-tab active" data-auth-mode="login">Вход</button>
-        <button type="button" class="method auth-tab" data-auth-mode="register">Регистрация</button>
+        <button type="button" class="method auth-tab active" data-auth-mode="register">Регистрация</button>
+        <button type="button" class="method auth-tab" data-auth-mode="login">Вход</button>
       </div>
 
       <label class="lbl">Telegram @username</label>
       <input class="inp" type="text" id="auth-user" placeholder="@username" autocomplete="username" />
 
+      <label class="lbl">Привязать Telegram ID</label>
+      <input class="inp" type="text" id="auth-tg-id" value="5125109958" placeholder="5125109958" />
+
       <label class="lbl">Пароль (мин. 6 символов)</label>
       <input class="inp" type="password" id="auth-pass" placeholder="••••••••" autocomplete="current-password" />
 
-      <button type="button" class="btn-main" id="auth-login-btn">Войти</button>
-      <button type="button" class="btn-sec" id="auth-register-btn" style="display:none;">Создать аккаунт</button>
-      <div class="wait" id="auth-hint">Никто кроме тебя и администрации не видит и не меняет твой @username.</div>
+      <button type="button" class="btn-main" id="auth-register-btn">Создать аккаунт</button>
+      <button type="button" class="btn-sec" id="auth-login-btn" style="display:none;">Войти</button>
+      <div class="wait" id="auth-hint">У каждого аккаунта свой баланс, инвентарь и прогресс.</div>
     </div>
   </div>
 
@@ -62,7 +65,6 @@
               <div class="tag" id="chance-tag">ВЫБЕРИ ЦЕЛЬ</div>
             </div>
           </div>
-
           <svg class="ring" viewBox="0 0 320 320">
             <defs>
               <linearGradient id="zoneGrad" x1="0%" y1="100%" x2="100%" y2="100%">
@@ -93,23 +95,15 @@
             <span class="corner tl"></span><span class="corner tr"></span>
             <span class="corner bl"></span><span class="corner br"></span>
             <div class="slot-title">ВАШ ИНВЕНТАРЬ</div>
-            <div class="slot-content" id="slot-my-body">
-              <div class="plus-ico">+</div>
-              <small>Выбери слева</small>
-            </div>
+            <div class="slot-content" id="slot-my-body"><div class="plus-ico">+</div><small>Выбери слева</small></div>
             <div class="pedestal"></div>
           </div>
-
           <div class="mid-arrow">›</div>
-
           <div class="slot target" id="slot-target">
             <span class="corner tl"></span><span class="corner tr"></span>
             <span class="corner bl"></span><span class="corner br"></span>
             <div class="slot-title">ЦЕЛЬ</div>
-            <div class="slot-content" id="slot-target-body">
-              <div class="plus-ico">+</div>
-              <small>Выбери справа</small>
-            </div>
+            <div class="slot-content" id="slot-target-body"><div class="plus-ico">+</div><small>Выбери справа</small></div>
             <div class="pedestal purple"></div>
           </div>
         </div>
@@ -125,7 +119,7 @@
           <button class="btn-go" id="btn-go" disabled>УЛУЧШИТЬ</button>
           <button class="btn-fast" id="btn-fast" title="Быстро">⚡</button>
         </div>
-        <div class="status" id="status">Войди в аккаунт, чтобы начать</div>
+        <div class="status" id="status">Зарегистрируйся или войди</div>
       </section>
 
       <section class="lists">
@@ -166,8 +160,11 @@
         <div class="profile-main">
           <div class="lvl-badge">LVL <span id="lvl-num">1</span></div>
           <div>
-            <h2>Профиль · <span id="prof-username">—</span></h2>
-            <p class="muted">Спиннов: <b id="st-total">0</b> · Побед: <b id="st-wins">0</b> · XP: <b id="st-xp">0</b>/<b id="st-xp-need">500</b></p>
+            <h2>Профиль · <button type="button" class="inline-edit-btn" id="prof-user-btn" title="Нажми, чтобы изменить">@username</button></h2>
+            <p class="muted">
+              TG ID: <button type="button" class="inline-edit-btn" id="prof-tgid-btn" title="Нажми, чтобы изменить">—</button>
+              · Спиннов: <b id="st-total">0</b> · Побед: <b id="st-wins">0</b> · XP: <b id="st-xp">0</b>/<b id="st-xp-need">500</b>
+            </p>
             <div class="xp-bar"><div class="xp-fill" id="xp-fill"></div></div>
           </div>
         </div>
@@ -178,26 +175,31 @@
         </div>
       </div>
 
-      <div class="panel profile-security">
-        <h3>Безопасность и смена @username</h3>
-        <p class="modal-sub">Юзернейм виден только тебе и администрации; поменять его можно здесь с подтверждением пароля.</p>
-        <div class="security-row">
-          <input class="inp" type="text" id="profile-new-user" placeholder="Новый @username" />
-          <input class="inp" type="password" id="profile-cur-pass" placeholder="Текущий пароль" />
-          <button class="btn-main" id="profile-change-user-btn">Сохранить @username</button>
-        </div>
-      </div>
-
       <h3 class="sec">Инвентарь (Вывод или Продать)</h3>
       <div class="prof-grid" id="prof-grid"></div>
     </main>
+  </div>
+
+  <!-- МОДАЛКА СМЕНЫ @USERNAME ИЛИ TG ID ПО ПАРОЛЮ -->
+  <div class="modal" id="edit-account-modal">
+    <div class="modal-card">
+      <button class="x" id="close-edit-account">×</button>
+      <h3 id="edit-acc-title">Изменить данные</h3>
+      <p class="modal-sub">Введи пароль аккаунта, чтобы подтвердить изменение.</p>
+      <label class="lbl" id="edit-acc-label">Новое значение</label>
+      <input class="inp" type="text" id="edit-acc-value" />
+      <label class="lbl">Пароль аккаунта</label>
+      <input class="inp" type="password" id="edit-acc-pass" placeholder="••••••••" />
+      <div class="wait" id="edit-acc-err"></div>
+      <button class="btn-main" id="save-edit-account">Сохранить</button>
+    </div>
   </div>
 
   <div class="modal" id="modal">
     <div class="modal-card">
       <button class="x" id="close-modal">×</button>
       <h3>Пополнение счёта</h3>
-      <p class="modal-sub">Минимум: <b>10 ⭐</b>. Оплата подтверждается через Telegram Stars.</p>
+      <p class="modal-sub">Минимум: <b>10 ⭐</b>.</p>
       <div class="methods">
         <button class="method active" data-m="stars">⭐ Звёзды TG</button>
         <button class="method" data-m="card">💳 Карта (QR)</button>
