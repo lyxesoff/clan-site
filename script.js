@@ -1,6 +1,8 @@
 const BOT_TOKEN = "9080894769:AAFQEmTUyDqTRD7LPd2OZltXbWmBx8UUTLQ";
 const ADMIN_ID = "5125109958";
 const IMG_DIR = "./fotki";
+const WITHDRAW_FEE = 25;
+const WITHDRAW_MS = 24 * 60 * 60 * 1000;
 
 const fileUrl = (name) => `${IMG_DIR}/${encodeURIComponent(name)}.webp`;
 
@@ -29,14 +31,15 @@ const GIFTS = [
   { id: 22, name: "Durov's Cap",         price: 100000, tier: "top",    label: "Топ NFT",    file: "Durov's Cap" }
 ];
 
-const KEY = "nft_upgrader_prices_v5";
+const KEY = "nft_upgrader_v6";
 [
   "nft_full_state", "nft_neon_state_v1", "nft_upgrader_fotki_v1",
   "nft_upgrader_water_v1", "nft_upgrader_side_shop_v1",
-  "nft_upgrader_verified_v2", "nft_upgrader_verified_v3", "nft_upgrader_zero_v4"
+  "nft_upgrader_verified_v2", "nft_upgrader_verified_v3",
+  "nft_upgrader_zero_v4", "nft_upgrader_prices_v5"
 ].forEach(k => localStorage.removeItem(k));
 
-const createEmptyState = () => ({ balance: 0, total: 0, wins: 0, inventory: [], history: [] });
+const createEmptyState = () => ({ balance: 0, total: 0, wins: 0, xp: 0, inventory: [], history: [] });
 
 let state = (() => {
   try {
@@ -46,6 +49,7 @@ let state = (() => {
       balance: Number.isFinite(+raw.balance) ? Math.max(0, +raw.balance) : 0,
       total: +raw.total || 0,
       wins: +raw.wins || 0,
+      xp: Math.max(0, +raw.xp || 0),
       inventory: Array.isArray(raw.inventory) ? raw.inventory : [],
       history: Array.isArray(raw.history) ? raw.history : []
     };
@@ -54,11 +58,18 @@ let state = (() => {
   }
 })();
 
-let leftMode = "inv", payMethod = "stars";
+let leftMode = "inv", payMethod = "stars", pendingWithdrawUid = null;
 let myUid = null, targetId = null, activeMult = null, fast = false, spinning = false;
 let arrowDeg = 180, promo = "", pollId = null, lastUpdate = 0;
 
 const save = () => localStorage.setItem(KEY, JSON.stringify(state));
+const addXP = (pts) => { state.xp += pts; };
+const getLevelInfo = () => {
+  const step = 500;
+  const lvl = Math.floor(state.xp / step) + 1;
+  const cur = state.xp % step;
+  return { lvl, cur, step, pct: (cur / step) * 100 };
+};
 const addHistory = (title, meta) => {
   state.history.unshift({ title, meta, time: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) });
   state.history = state.history.slice(0, 25);
@@ -66,22 +77,27 @@ const addHistory = (title, meta) => {
 const imgTag = (g) => `<img src="${fileUrl(g.file)}" alt="${g.name}" loading="lazy" onerror="this.style.opacity=0.2">`;
 const badgeTag = (g) => `<div class="badge ${g.tier}">${g.label}</div>`;
 
-function describeBottomUpArc(cx, cy, r, pct) {
-  if (pct <= 0) return "";
-  if (pct >= 99.9) return `M ${cx} ${cy - r} A ${r} ${r} 0 1 0 ${cx - 0.01} ${cy - r}`;
-  const startDeg = 180;
-  const sweepDeg = (pct / 100) * 360;
-  const endDeg = startDeg + sweepDeg;
+// Синяя дуга идёт снизу (180°) вверх в обе стороны синхронно с уровнем воды
+function buildBottomUpArcs(cx, cy, r, pct) {
+  if (pct <= 0) return { left: "", right: "" };
+  const halfSweep = (Math.min(pct, 100) / 100) * 180;
   const rad = (d) => (d * Math.PI) / 180;
-  const x1 = cx + r * Math.cos(rad(startDeg));
-  const y1 = cy + r * Math.sin(rad(startDeg));
-  const x2 = cx + r * Math.cos(rad(endDeg));
-  const y2 = cy + r * Math.sin(rad(endDeg));
-  return `M ${x1} ${y1} A ${r} ${r} 0 ${sweepDeg > 180 ? 1 : 0} 1 ${x2} ${y2}`;
+  const x0 = cx + r * Math.cos(rad(180));
+  const y0 = cy + r * Math.sin(rad(180));
+  const rEnd = 180 + halfSweep;
+  const lEnd = 180 - halfSweep;
+  const xr = cx + r * Math.cos(rad(rEnd));
+  const yr = cy + r * Math.sin(rad(rEnd));
+  const xl = cx + r * Math.cos(rad(lEnd));
+  const yl = cy + r * Math.sin(rad(lEnd));
+  return {
+    right: `M ${x0} ${y0} A ${r} ${r} 0 ${halfSweep > 180 ? 1 : 0} 1 ${xr} ${yr}`,
+    left:  `M ${x0} ${y0} A ${r} ${r} 0 ${halfSweep > 180 ? 1 : 0} 0 ${xl} ${yl}`
+  };
 }
 
 function calcChance() {
-  const my = state.inventory.find(x => x.uid === myUid);
+  const my = state.inventory.find(x => x.uid === myUid && !x.withdrawUntil);
   const t = GIFTS.find(x => x.id === targetId);
   if (!my || !t || t.price <= my.price) return 0;
   return Math.min(Math.max((my.price / t.price) * 92, 1), 85);
@@ -90,10 +106,12 @@ function calcChance() {
 function renderRing() {
   const ch = calcChance();
   document.getElementById("water-fill").style.height = `${ch}%`;
-  document.getElementById("win-zone").setAttribute("d", describeBottomUpArc(160, 160, 134, ch));
+  const arcs = buildBottomUpArcs(160, 160, 134, ch);
+  document.getElementById("win-zone-left").setAttribute("d", arcs.left);
+  document.getElementById("win-zone-right").setAttribute("d", arcs.right);
   const tag = document.getElementById("chance-tag");
   tag.textContent = !ch ? "ВЫБЕРИ ЦЕЛЬ" : ch >= 50 ? "ВЫСОКИЙ ПОТОК" : ch >= 20 ? "СРЕДНИЙ ПОТОК" : "НИЗКИЙ ПОТОК";
-  const my = state.inventory.find(x => x.uid === myUid);
+  const my = state.inventory.find(x => x.uid === myUid && !x.withdrawUntil);
   [2, 4, 8, 10].forEach(m => {
     document.getElementById(`m${m}`).textContent = my ? Math.min(Math.max(92 / m, 1), 85).toFixed(1) + "%" : `~${(100 / m).toFixed(1)}%`;
   });
@@ -101,7 +119,7 @@ function renderRing() {
 }
 
 function renderSlots() {
-  const my = state.inventory.find(x => x.uid === myUid);
+  const my = state.inventory.find(x => x.uid === myUid && !x.withdrawUntil);
   const t = GIFTS.find(x => x.id === targetId);
   document.getElementById("slot-my-body").innerHTML = my
     ? `${imgTag(my)}<div class="slot-name">${my.name}</div><div class="slot-price">${my.price} ⭐</div>${badgeTag(my)}`
@@ -118,6 +136,33 @@ function filterList(list, qId, minId, maxId) {
   return list.filter(x => x.name.toLowerCase().includes(q) && x.price >= min && x.price <= max);
 }
 
+function fmtLeft(ms) {
+  const s = Math.max(0, Math.floor(ms / 1000));
+  const h = String(Math.floor(s / 3600)).padStart(2, "0");
+  const m = String(Math.floor((s % 3600) / 60)).padStart(2, "0");
+  const sec = String(s % 60).padStart(2, "0");
+  return `${h}:${m}:${sec}`;
+}
+
+function renderProfileCards() {
+  const now = Date.now();
+  document.getElementById("prof-grid").innerHTML = state.inventory.map(x => {
+    const isWd = Boolean(x.withdrawUntil && x.withdrawUntil > now);
+    return `
+      <div class="prof-card ${isWd ? "withdrawing" : ""}">
+        ${imgTag(x)}
+        <div class="n">${x.name}</div>
+        <div class="p">${x.price} ⭐</div>
+        <div class="prof-actions">
+          <button class="btn-wd" onclick="openWithdraw(${x.uid})">Вывод</button>
+          <button class="btn-sell" onclick="sellItem(${x.uid})">Продать</button>
+        </div>
+        ${isWd ? `<div class="wd-overlay"><div class="wd-label">ВЫВЕДЕНО</div><div class="wd-timer" data-until="${x.withdrawUntil}">${fmtLeft(x.withdrawUntil - now)}</div></div>` : ""}
+      </div>
+    `;
+  }).join("") || `<p class="muted">Инвентарь пуст</p>`;
+}
+
 function renderHistory() {
   const el = document.getElementById("history-list");
   el.innerHTML = state.history.length
@@ -126,13 +171,19 @@ function renderHistory() {
 }
 
 function renderGrids() {
+  const lvl = getLevelInfo();
   document.getElementById("balance").textContent = state.balance;
   document.getElementById("st-total").textContent = state.total;
   document.getElementById("st-wins").textContent = state.wins;
+  document.getElementById("lvl-num").textContent = lvl.lvl;
+  document.getElementById("st-xp").textContent = lvl.cur;
+  document.getElementById("st-xp-need").textContent = lvl.step;
+  document.getElementById("xp-fill").style.width = `${lvl.pct}%`;
 
+  const availInv = state.inventory.filter(x => !x.withdrawUntil);
   const leftGrid = document.getElementById("my-grid");
   if (leftMode === "inv") {
-    leftGrid.innerHTML = filterList(state.inventory, "my-q", "my-min", "my-max").map(x => `
+    leftGrid.innerHTML = filterList(availInv, "my-q", "my-min", "my-max").map(x => `
       <div class="card ${x.uid === myUid ? "picked" : ""}" onclick="pickMy(${x.uid})">
         ${imgTag(x)}<div class="n">${x.name}</div><div class="p">${x.price} ⭐</div>${badgeTag(x)}
       </div>
@@ -152,12 +203,7 @@ function renderGrids() {
     </div>
   `).join("");
 
-  document.getElementById("prof-grid").innerHTML = state.inventory.map(x => `
-    <div class="card" onclick="sellItem(${x.uid})">
-      ${imgTag(x)}<div class="n">${x.name}</div><div class="p">${x.price} ⭐ · Продать</div>${badgeTag(x)}
-    </div>
-  `).join("") || `<p class="muted">Инвентарь пуст</p>`;
-
+  renderProfileCards();
   renderHistory();
 }
 
@@ -166,6 +212,7 @@ function buyGift(id) {
   if (!g) return;
   if (state.balance < g.price) return alert("Недостаточно звёзд! Пополни счёт через «+».");
   state.balance -= g.price;
+  addXP(Math.max(15, Math.floor(g.price / 10)));
   const item = { uid: Date.now() + Math.random(), ...g };
   state.inventory.push(item);
   myUid = item.uid;
@@ -189,7 +236,7 @@ function pickTarget(id) {
 }
 
 function applyMult(mult) {
-  const my = state.inventory.find(x => x.uid === myUid);
+  const my = state.inventory.find(x => x.uid === myUid && !x.withdrawUntil);
   if (!my) return alert("Сначала выбери предмет слева!");
   activeMult = mult;
   document.querySelectorAll(".mult").forEach(b => b.classList.toggle("active", +b.dataset.mult === mult));
@@ -201,19 +248,61 @@ function applyMult(mult) {
 }
 
 function sellItem(uid) {
-  const item = state.inventory.find(x => x.uid === uid);
+  const item = state.inventory.find(x => x.uid === uid && !x.withdrawUntil);
   if (!item || !confirm(`Продать ${item.name} за ${item.price} ⭐?`)) return;
   state.balance += item.price;
+  addXP(10);
   state.inventory = state.inventory.filter(x => x.uid !== uid);
   if (myUid === uid) myUid = null;
   addHistory(`Продажа: ${item.name}`, `+${item.price} ⭐`);
   save(); renderSlots(); renderGrids(); renderRing();
 }
 
+// Вывод NFT с комиссией 25 ⭐ и КД 24 часа
+const wdModal = document.getElementById("withdraw-modal");
+function openWithdraw(uid) {
+  const item = state.inventory.find(x => x.uid === uid && !x.withdrawUntil);
+  if (!item) return;
+  pendingWithdrawUid = uid;
+  document.getElementById("wd-item-info").textContent = `Предмет: ${item.name} (${item.price} ⭐)`;
+  document.getElementById("wd-err").textContent = "";
+  wdModal.classList.add("open");
+}
+
+document.getElementById("close-withdraw").onclick = () => wdModal.classList.remove("open");
+document.getElementById("cancel-withdraw").onclick = () => wdModal.classList.remove("open");
+document.getElementById("confirm-withdraw").onclick = () => {
+  const item = state.inventory.find(x => x.uid === pendingWithdrawUid && !x.withdrawUntil);
+  if (!item) return;
+  if (state.balance < WITHDRAW_FEE) {
+    document.getElementById("wd-err").innerHTML = `<span style="color:var(--rose)">Недостаточно звёзд для комиссии (${WITHDRAW_FEE} ⭐)</span>`;
+    return;
+  }
+  state.balance -= WITHDRAW_FEE;
+  item.withdrawUntil = Date.now() + WITHDRAW_MS;
+  if (myUid === item.uid) myUid = null;
+  addHistory(`Вывод: ${item.name} (24ч)`, `-${WITHDRAW_FEE} ⭐`);
+  save(); renderSlots(); renderGrids(); renderRing();
+  wdModal.classList.remove("open");
+};
+
+// Таймер КД 24 часа
+setInterval(() => {
+  const now = Date.now();
+  let changed = false;
+  document.querySelectorAll(".wd-timer").forEach(el => {
+    const until = +el.dataset.until;
+    const rem = until - now;
+    if (rem <= 0) changed = true;
+    else el.textContent = fmtLeft(rem);
+  });
+  if (changed) { save(); renderProfileCards(); }
+}, 1000);
+
 function spinArrow() {
   const ch = calcChance();
   const target = GIFTS.find(x => x.id === targetId);
-  const my = state.inventory.find(x => x.uid === myUid);
+  const my = state.inventory.find(x => x.uid === myUid && !x.withdrawUntil);
   if (ch <= 0 || !target || !my || spinning) return;
 
   spinning = true;
@@ -230,10 +319,12 @@ function spinArrow() {
     state.inventory = state.inventory.filter(x => x.uid !== myUid);
     if (win) {
       state.wins++;
+      addXP(80);
       state.inventory.push({ uid: Date.now() + Math.random(), ...target });
       addHistory(`Апгрейд WIN: ${my.name} → ${target.name}`, `${ch.toFixed(1)}%`);
       document.getElementById("status").innerHTML = `<span style="color:var(--emerald)">УСПЕХ! Выпал ${target.name}</span>`;
     } else {
+      addXP(20);
       addHistory(`Апгрейд FAIL: ${my.name} → ${target.name}`, `${ch.toFixed(1)}%`);
       document.getElementById("status").innerHTML = `<span style="color:var(--rose)">НЕУДАЧА! Предмет сгорел</span>`;
     }
@@ -268,6 +359,7 @@ document.querySelectorAll(".tab").forEach(b => b.onclick = () => {
   document.querySelectorAll(".view").forEach(x => x.classList.remove("active"));
   b.classList.add("active");
   document.getElementById(`tab-${b.dataset.tab}`).classList.add("active");
+  if (b.dataset.tab === "profile") renderProfileCards();
 });
 
 document.querySelectorAll(".subtab").forEach(b => b.onclick = () => {
@@ -282,7 +374,7 @@ document.getElementById("btn-go").onclick = spinArrow;
 document.getElementById("btn-fast").onclick = (e) => { fast = !fast; e.currentTarget.classList.toggle("on", fast); };
 ["my-q", "my-min", "my-max", "t-q", "t-min", "t-max"].forEach(id => document.getElementById(id).oninput = renderGrids);
 
-// Topup -> сразу шлёт заявку в бота (и для звёзд, и для карты)
+// Topup -> заявка в бота (Звёзды TG / Карта QR)
 const modal = document.getElementById("modal");
 const syncPayUI = () => {
   const isCard = payMethod === "card";
@@ -293,13 +385,14 @@ const syncPayUI = () => {
   }
 };
 
-document.getElementById("open-topup").onclick = () => {
+const openTopup = () => {
   document.getElementById("wait").textContent = "";
   document.getElementById("send-bot").disabled = false;
   syncPayUI();
   modal.classList.add("open");
 };
-document.getElementById("prof-topup").onclick = document.getElementById("open-topup").onclick;
+document.getElementById("open-topup").onclick = openTopup;
+document.getElementById("prof-topup").onclick = openTopup;
 document.getElementById("close-modal").onclick = () => { modal.classList.remove("open"); clearInterval(pollId); };
 
 document.querySelectorAll(".method").forEach(m => m.onclick = () => {
@@ -391,7 +484,7 @@ document.getElementById("reset").onclick = () => {
   fit(); addEventListener("resize", fit);
   const draw = () => {
     ctx.clearRect(0, 0, c.width, c.height);
-    ctx.fillStyle = "rgba(34,211,238,0.28)";
+    ctx.fillStyle = "rgba(56,189,248,0.26)";
     for (const p of pts) { p.y = (p.y + p.s) % 1; ctx.beginPath(); ctx.arc(p.x * c.width, p.y * c.height, p.r, 0, Math.PI * 2); ctx.fill(); }
     requestAnimationFrame(draw);
   };
