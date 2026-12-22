@@ -690,12 +690,12 @@ function getNextX2Target(currentTarget) {
   return higher[0] || GIFTS[GIFTS.length - 1];
 }
 
-function findTargetForMultiplier(selectedSum, mult) {
+function findTargetForMultiplier(totalInput, mult) {
   const sorted = [...GIFTS].sort((a, b) => a.price - b.price);
-  const exactOrHigher = sorted.find(g => g.price >= selectedSum * mult);
+  const exactOrHigher = sorted.find(g => g.price >= totalInput * mult);
   if (exactOrHigher) return { target: exactOrHigher, fallback: false };
 
-  const strictlyHigher = sorted.find(g => g.price > selectedSum);
+  const strictlyHigher = sorted.find(g => g.price > totalInput);
   if (strictlyHigher) return { target: strictlyHigher, fallback: true };
 
   return { target: null, fallback: false };
@@ -709,10 +709,13 @@ function applyMultiplier(mult) {
   if (!selectedInvIndices.length) return showToast("Сначала выберите подарок в инвентаре", "error");
 
   const selectedSum = getSelectedInvSum(inv);
-  const { target, fallback } = findTargetForMultiplier(selectedSum, mult);
+  const betStars = getValidatedBetStars(user, selectedSum, true) || 0;
+  const totalInput = selectedSum + betStars;
+
+  const { target, fallback } = findTargetForMultiplier(totalInput, mult);
 
   if (!target) {
-    return showToast("Для этого предмета нет цели дороже в каталоге", "error");
+    return showToast("Для этой суммы нет цели дороже в каталоге", "error");
   }
 
   activeMultiplier = mult;
@@ -734,9 +737,10 @@ function highlightMultiplierButtons() {
 function onInputChange() {
   activeMultiplier = null;
   highlightMultiplierButtons();
-  updateChance();
+  renderUpgrader();
 }
 
+// Доп. звёзды добавляются СВЕРХУ к цене выбранных предметов (0 или от 10 до баланса)
 function getValidatedBetStars(user, selectedSum, silent = true) {
   const raw = Math.floor(Number(document.getElementById("bet-stars").value) || 0);
   if (raw === 0) return 0;
@@ -744,8 +748,8 @@ function getValidatedBetStars(user, selectedSum, silent = true) {
     if (!silent) showToast("Сначала выберите подарок в инвентаре", "error");
     return null;
   }
-  if (raw < selectedSum) {
-    if (!silent) showToast(`Доп. звёзды не меньше цены предмета (мин. ${selectedSum} ★)`, "error");
+  if (raw < 10) {
+    if (!silent) showToast("Доп. звёзды: 0 или минимум 10 ★", "error");
     return null;
   }
   if (raw > Number(user.balance || 0)) {
@@ -762,10 +766,9 @@ function fillFullBalance() {
   cleanSelectedIndices(inv);
   if (!selectedInvIndices.length) return showToast("Сначала выберите подарок в инвентаре", "error");
 
-  const selectedSum = getSelectedInvSum(inv);
   const balance = Number(user.balance || 0);
-  if (balance < selectedSum) {
-    return showToast(`Нужно минимум ${selectedSum} ★ на балансе`, "error");
+  if (balance < 10) {
+    return showToast("Минимум для доплаты — 10 ★", "error");
   }
   document.getElementById("bet-stars").value = balance;
   onInputChange();
@@ -780,12 +783,12 @@ function getChance() {
   if (!target || !selectedInvIndices.length) return 0;
 
   const selectedSum = getSelectedInvSum(inv);
-  if (target.price <= selectedSum) return 0;
-
   const betStars = getValidatedBetStars(user, selectedSum, true);
   if (betStars === null) return 0;
 
   const totalInput = selectedSum + betStars;
+  if (target.price <= totalInput) return 0;
+
   const rawChance = (totalInput / target.price) * 100;
   return Math.max(1, Math.min(80, Number(rawChance.toFixed(1))));
 }
@@ -830,10 +833,12 @@ function selectTarget(id) {
   const inv = normalizeInventory(user?.inventory);
   cleanSelectedIndices(inv);
   const selectedSum = getSelectedInvSum(inv);
+  const betStars = getValidatedBetStars(user, selectedSum, true) || 0;
+  const totalInput = selectedSum + betStars;
   const target = GIFTS.find(g => g.id === id);
 
-  if (target && selectedInvIndices.length && target.price <= selectedSum) {
-    return showToast(`Цель должна быть дороже ★ ${selectedSum}`, "error");
+  if (target && selectedInvIndices.length && target.price <= totalInput) {
+    return showToast(`Цель должна быть дороже ★ ${totalInput}`, "error");
   }
 
   selectedTargetId = id;
@@ -868,12 +873,15 @@ function renderUpgrader() {
   const sourceSlot = document.getElementById("source-slot");
   if (selectedInvIndices.length) {
     const sum = getSelectedInvSum(inv);
+    const betStars = getValidatedBetStars(user, sum, true) || 0;
+    const total = sum + betStars;
     const first = inv[selectedInvIndices[0]];
     const label = selectedInvIndices.length === 1
       ? first.name
       : `Выбрано: ${selectedInvIndices.length} шт.`;
+    const priceText = betStars > 0 ? `★ ${total} (${sum} + ${betStars})` : `★ ${sum}`;
     sourceSlot.classList.remove("empty");
-    sourceSlot.innerHTML = `<img src="${giftUrl(first.file)}" /><div>${label}</div><div class="item-price">★ ${sum}</div>`;
+    sourceSlot.innerHTML = `<img src="${giftUrl(first.file)}" /><div>${label}</div><div class="item-price">${priceText}</div>`;
   } else {
     sourceSlot.classList.add("empty");
     sourceSlot.textContent = "Выберите 1 или несколько подарков";
@@ -1005,12 +1013,13 @@ async function runUpgrade() {
   if (!user || !selectedInvIndices.length) return showToast("Сначала выберите подарок в инвентаре", "error");
 
   const selectedSum = getSelectedInvSum(inv);
-  if (!target || target.price <= selectedSum) {
-    return showToast("Цель должна быть дороже выбранного предмета", "error");
-  }
-
   const betStars = getValidatedBetStars(user, selectedSum, false);
   if (betStars === null) return;
+
+  const totalInput = selectedSum + betStars;
+  if (!target || target.price <= totalInput) {
+    return showToast("Цель должна быть дороже суммы входа", "error");
+  }
 
   const chance = getChance();
   if (chance <= 0) return showToast("Некорректный шанс апгрейда", "error");
