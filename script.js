@@ -3,6 +3,10 @@ const SESSION_KEY = "nft_upgrader_current_user_id";
 const BOT_USERNAME = "твои_бот_username"; // без @
 const ADMIN_TG_ID = "5125109958";
 
+// Золотая зона внизу (около 180°, так как 0° сверху)
+const GOLD_START_DEG = 166;
+const GOLD_END_DEG = 194;
+
 const GIFTS = [
   { id: "teddy", name: "Teddy Bear", price: 15, file: "Teddy Bear.webp" },
   { id: "heart", name: "Heart", price: 20, file: "Heart.webp" },
@@ -36,6 +40,12 @@ let selectedInvIndex = null;
 let selectedTargetId = null;
 let arrowRotation = 0;
 let isSpinning = false;
+
+let goldHits = 0;
+let defuseCount = 0;
+let goldChain = 1;
+let lastWonGift = null;
+let autoChainActive = false;
 
 function getUsers() {
   try { return JSON.parse(localStorage.getItem(USERS_KEY)) || []; } catch { return []; }
@@ -109,6 +119,11 @@ function logout() {
   localStorage.removeItem(SESSION_KEY);
   selectedInvIndex = null;
   selectedTargetId = null;
+  goldHits = 0;
+  defuseCount = 0;
+  goldChain = 1;
+  lastWonGift = null;
+  autoChainActive = false;
   renderApp();
 }
 
@@ -148,6 +163,34 @@ function buyGift(giftId) {
   renderApp();
 }
 
+// GOLD HUD
+function renderGoldHud() {
+  const hitsEl = document.getElementById("gold-hits");
+  const defEl = document.getElementById("defuse-count");
+  const chainEl = document.getElementById("gold-chain");
+  if (hitsEl) hitsEl.textContent = goldHits;
+  if (defEl) defEl.textContent = defuseCount;
+  if (chainEl) chainEl.textContent = `x${goldChain}`;
+}
+
+function updateWheelRing(chance) {
+  const winDeg = (chance / 100) * 360;
+  document.getElementById("wheel-ring").style.background = `
+    conic-gradient(
+      var(--accent) 0deg ${winDeg}deg,
+      var(--surface-2) ${winDeg}deg ${GOLD_START_DEG}deg,
+      #ffd700 ${GOLD_START_DEG}deg ${GOLD_END_DEG}deg,
+      var(--surface-2) ${GOLD_END_DEG}deg 360deg
+    )
+  `;
+}
+
+function getNextX2Target(currentTarget) {
+  const doubled = currentTarget.price * 2;
+  const higher = GIFTS.filter(g => g.price >= doubled).sort((a, b) => a.price - b.price);
+  return higher[0] || GIFTS[GIFTS.length - 1];
+}
+
 // UPGRADER
 function getValidatedBetStars(user, hasItem) {
   const raw = Math.floor(Number(document.getElementById("bet-stars").value) || 0);
@@ -185,25 +228,26 @@ function getChance() {
 
 function updateChance() {
   const chance = getChance();
-  const deg = (chance / 100) * 360;
   document.getElementById("chance-text").textContent = `${chance}%`;
-  document.getElementById("wheel-ring").style.background =
-    `conic-gradient(var(--accent) 0deg ${deg}deg, var(--surface-2) ${deg}deg 360deg)`;
+  updateWheelRing(chance);
   document.getElementById("upgrade-btn").disabled = isSpinning || chance <= 0;
 }
 
 function selectInventory(idx) {
+  if (isSpinning) return;
   selectedInvIndex = selectedInvIndex === idx ? null : idx;
   renderUpgrader();
 }
 
 function clearSource() {
+  if (isSpinning) return;
   selectedInvIndex = null;
   document.getElementById("bet-stars").value = 0;
   renderUpgrader();
 }
 
 function selectTarget(id) {
+  if (isSpinning) return;
   selectedTargetId = id;
   renderUpgrader();
 }
@@ -259,7 +303,103 @@ function renderUpgrader() {
     : `<div class="muted">Пусто. Купите подарок в Магазине.</div>`;
 
   renderTargets();
+  renderGoldHud();
   updateChance();
+}
+
+function spinOnce(targetGift, chance) {
+  const wheelWrap = document.getElementById("wheel-wrap");
+  const resEl = document.getElementById("upgrade-result");
+  isSpinning = true;
+  document.getElementById("upgrade-btn").disabled = true;
+
+  const stopDeg = Math.random() * 360;
+  const winZoneEnd = (chance / 100) * 360;
+  const hitGold = stopDeg >= GOLD_START_DEG && stopDeg <= GOLD_END_DEG;
+  const isWin = hitGold || stopDeg <= winZoneEnd;
+
+  arrowRotation += 360 * 5 + stopDeg;
+  document.getElementById("wheel-arrow").style.transform = `rotate(${arrowRotation}deg)`;
+  wheelWrap.classList.toggle("gold-active", hitGold || autoChainActive);
+
+  setTimeout(() => {
+    if (hitGold) {
+      goldHits += 1;
+      if (goldHits % 2 === 0) defuseCount += 1;
+      goldChain *= 2;
+      lastWonGift = { id: targetGift.id, name: targetGift.name, price: targetGift.price, file: targetGift.file };
+      autoChainActive = true;
+
+      const nextTarget = getNextX2Target(targetGift);
+      selectedTargetId = nextTarget.id;
+      resEl.className = "upgrade-result win";
+      resEl.textContent = `ЗОЛОТО! Авто x2 → цель ${nextTarget.name} (дефузов: ${defuseCount})`;
+      renderGoldHud();
+      renderUpgrader();
+
+      setTimeout(() => spinOnce(nextTarget, Math.max(15, Math.min(75, Number((chance * 0.85).toFixed(1))))), 900);
+      return;
+    }
+
+    if (isWin) {
+      lastWonGift = { id: targetGift.id, name: targetGift.name, price: targetGift.price, file: targetGift.file };
+      if (autoChainActive) {
+        const nextTarget = getNextX2Target(targetGift);
+        selectedTargetId = nextTarget.id;
+        resEl.className = "upgrade-result win";
+        resEl.textContent = `x2 взято! Продолжаем до ${nextTarget.name}...`;
+        renderUpgrader();
+        setTimeout(() => spinOnce(nextTarget, Math.max(15, Math.min(75, Number((chance * 0.85).toFixed(1))))), 900);
+        return;
+      }
+
+      updateCurrentUser(u => {
+        u.inventory = u.inventory || [];
+        u.inventory.push(lastWonGift);
+      });
+      resEl.className = "upgrade-result win";
+      resEl.textContent = `Выигрыш! ${targetGift.name} добавлен в инвентарь.`;
+      lastWonGift = null;
+      goldChain = 1;
+      wheelWrap.classList.remove("gold-active");
+      isSpinning = false;
+      renderGoldHud();
+      renderApp();
+      return;
+    }
+
+    if (defuseCount > 0) {
+      defuseCount -= 1;
+      resEl.className = "upgrade-result win";
+      resEl.textContent = `ДЕФУЗ спас! Осталось: ${defuseCount}. Крутим ещё раз...`;
+      renderGoldHud();
+      setTimeout(() => spinOnce(targetGift, chance), 800);
+      return;
+    }
+
+    if (lastWonGift) {
+      const prize = lastWonGift;
+      updateCurrentUser(u => {
+        u.inventory = u.inventory || [];
+        u.inventory.push(prize);
+      });
+      resEl.className = "upgrade-result win";
+      resEl.textContent = `Цепь стоп! Забираешь последний трофей: ${prize.name}.`;
+    } else {
+      resEl.className = "upgrade-result lose";
+      resEl.textContent = "Проигрыш! Стрелка прошла мимо зоны.";
+    }
+
+    lastWonGift = null;
+    goldChain = 1;
+    autoChainActive = false;
+    selectedInvIndex = null;
+    document.getElementById("bet-stars").value = 0;
+    wheelWrap.classList.remove("gold-active");
+    isSpinning = false;
+    renderGoldHud();
+    renderApp();
+  }, 3250);
 }
 
 function runUpgrade() {
@@ -274,42 +414,16 @@ function runUpgrade() {
   if (betStars === null) return alert("Доп. звёзды: 0 или от 10 до вашего баланса.");
 
   const chance = getChance();
-  isSpinning = true;
-  document.getElementById("upgrade-btn").disabled = true;
-  const resEl = document.getElementById("upgrade-result");
-  resEl.className = "upgrade-result";
-  resEl.textContent = "Крутится...";
-
   const invIdx = selectedInvIndex;
   updateCurrentUser(u => {
     u.balance -= betStars;
     u.inventory.splice(invIdx, 1);
   });
 
-  const stopDeg = Math.random() * 360;
-  const winZoneEnd = (chance / 100) * 360;
-  const isWin = stopDeg <= winZoneEnd;
-
-  arrowRotation += 360 * 5 + stopDeg;
-  document.getElementById("wheel-arrow").style.transform = `rotate(${arrowRotation}deg)`;
-
-  setTimeout(() => {
-    if (isWin) {
-      updateCurrentUser(u => {
-        u.inventory = u.inventory || [];
-        u.inventory.push({ id: target.id, name: target.name, price: target.price, file: target.file });
-      });
-      resEl.className = "upgrade-result win";
-      resEl.textContent = `Выигрыш! ${target.name} добавлен в инвентарь.`;
-    } else {
-      resEl.className = "upgrade-result lose";
-      resEl.textContent = "Проигрыш! Стрелка прошла мимо зоны.";
-    }
-    selectedInvIndex = null;
-    document.getElementById("bet-stars").value = 0;
-    isSpinning = false;
-    renderApp();
-  }, 3250);
+  const resEl = document.getElementById("upgrade-result");
+  resEl.className = "upgrade-result";
+  resEl.textContent = "Крутится...";
+  spinOnce(target, chance);
 }
 
 // PROFILE EDIT
