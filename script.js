@@ -3,9 +3,8 @@ const SESSION_KEY = "nft_upgrader_current_user_id";
 const BOT_API_URL = "https://nftgiftupgrader-1.onrender.com";
 const ADMIN_TG_ID = "5125109958";
 
-// Подставь свои данные проекта из Supabase -> Settings -> API
-const SUPABASE_URL = "https://YOUR_PROJECT.supabase.co";
-const SUPABASE_ANON_KEY = "YOUR_SUPABASE_ANON_KEY";
+const SUPABASE_URL = "https://vmvtbjfzdckeqlxszutq.supabase.co";
+const SUPABASE_ANON_KEY = "sb_publishable_fHvtt5FPQjzUyCEQu-0zUw_sw8SXuOz";
 
 // Узкая золотая зона ровно по центру снизу (~1.7% круга)
 const GOLD_START_DEG = 177;
@@ -77,7 +76,7 @@ const normUser = (v) => v.trim().replace(/^@+/, "");
 // SUPABASE BALANCE SYNC
 async function syncBalanceFromSupabase() {
   const user = getCurrentUser();
-  if (!user || SUPABASE_URL.includes("YOUR_PROJECT") || SUPABASE_ANON_KEY.includes("YOUR_SUPABASE")) return;
+  if (!user) return;
 
   try {
     const qId = encodeURIComponent(user.tgId);
@@ -98,13 +97,13 @@ async function syncBalanceFromSupabase() {
       document.getElementById("profile-balance").textContent = dbBalance;
     }
   } catch {
-    // игнорируем сетевые ошибки при фоне
+    // игнорируем сетевые ошибки в фоне
   }
 }
 
 async function pushBalanceToSupabase(balance) {
   const user = getCurrentUser();
-  if (!user || SUPABASE_URL.includes("YOUR_PROJECT") || SUPABASE_ANON_KEY.includes("YOUR_SUPABASE")) return;
+  if (!user) return;
 
   try {
     const qId = encodeURIComponent(user.tgId);
