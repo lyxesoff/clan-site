@@ -61,16 +61,30 @@ input:focus { border-color: var(--accent); }
 .hint-text { margin-top: 8px; font-size: 12px; color: var(--muted); text-align: center; }
 .target-price { margin-top: 10px; text-align: center; font-weight: 700; color: var(--star); font-size: 14px; }
 
-/* WHEEL + ARROW */
-.wheel-card { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; }
+/* WHEEL + ARROW + GOLD */
+.wheel-card { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; }
 .wheel-wrap { position: relative; width: 220px; height: 220px; display: flex; align-items: center; justify-content: center; }
 .wheel-ring {
   position: absolute; inset: 0; border-radius: 50%;
-  background: conic-gradient(var(--accent) 0deg 0deg, var(--surface-2) 0deg 360deg);
+  background: conic-gradient(
+    var(--accent) 0deg 0deg,
+    var(--surface-2) 0deg 166deg,
+    #ffd700 166deg 194deg,
+    var(--surface-2) 194deg 360deg
+  );
   -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 22px), #000 calc(100% - 21px));
   mask: radial-gradient(farthest-side, transparent calc(100% - 22px), #000 calc(100% - 21px));
   transition: background 0.2s ease;
 }
+.wheel-wrap.gold-active .wheel-ring {
+  box-shadow: 0 0 28px rgba(255, 215, 0, 0.9), inset 0 0 18px rgba(255, 200, 0, 0.65);
+  animation: goldPulse 0.75s ease-in-out infinite alternate;
+}
+@keyframes goldPulse {
+  from { filter: brightness(1); }
+  to { filter: brightness(1.38); }
+}
+
 .wheel-arrow {
   position: absolute; inset: 0;
   transform: rotate(0deg);
@@ -95,6 +109,22 @@ input:focus { border-color: var(--accent); }
 .upgrade-result { min-height: 22px; font-weight: 800; font-size: 14px; text-align: center; }
 .upgrade-result.win { color: var(--win); }
 .upgrade-result.lose { color: var(--danger); }
+
+.gold-hud {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+}
+.gold-pill {
+  background: rgba(245, 184, 0, 0.12);
+  border: 1px solid rgba(245, 184, 0, 0.45);
+  color: #ffe58f;
+  padding: 5px 10px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 700;
+}
 
 /* GRIDS */
 .panel-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 12px; }
