@@ -8,7 +8,7 @@
 </head>
 <body>
 
-  <!-- ЭКРАН ВХОДА / РЕГИСТРАЦИИ -->
+  <!-- ВХОД / РЕГИСТРАЦИЯ -->
   <div id="auth-screen" class="auth-screen">
     <div class="auth-card">
       <h1 class="auth-logo">NFT<span>UPGRADER</span></h1>
@@ -18,14 +18,12 @@
         <button id="tab-reg-btn" class="auth-tab" onclick="switchAuthTab('register')">Регистрация</button>
       </div>
 
-      <!-- Форма входа -->
       <form id="login-form" class="auth-form" onsubmit="handleLogin(event)">
         <input type="text" id="login-identifier" placeholder="Username или Telegram ID" required />
         <input type="password" id="login-password" placeholder="Пароль" required />
         <button type="submit" class="btn-primary">Войти</button>
       </form>
 
-      <!-- Форма регистрации -->
       <form id="register-form" class="auth-form hidden" onsubmit="handleRegister(event)">
         <input type="text" id="reg-username" placeholder="Username (например: huylop)" required />
         <input type="text" id="reg-tgid" inputmode="numeric" placeholder="Telegram ID (например: 5125109958)" required />
@@ -40,7 +38,6 @@
   <!-- ОСНОВНОЙ САЙТ -->
   <div id="app-screen" class="hidden">
     <header class="topbar">
-      <!-- Слева сверху: ник и баланс + -->
       <div class="user-bar">
         <div class="user-nick" id="header-nick" onclick="switchPage('profile')">@user</div>
         <div class="balance-box">
@@ -50,23 +47,79 @@
         </div>
       </div>
 
-      <!-- Вкладки вверху -->
       <nav class="nav-tabs">
         <button id="nav-upgrader" class="nav-tab active" onclick="switchPage('upgrader')">Апгрейдер</button>
+        <button id="nav-shop" class="nav-tab" onclick="switchPage('shop')">Магазин</button>
         <button id="nav-profile" class="nav-tab" onclick="switchPage('profile')">Профиль</button>
       </nav>
     </header>
 
     <main class="container">
-      <!-- ВКЛАДКА АПГРЕЙДЕР -->
+      <!-- АПГРЕЙДЕР -->
       <section id="page-upgrader" class="page">
-        <div class="card empty-upgrader">
-          <h2>Апгрейдер</h2>
-          <p class="muted">База готова. Дальше сюда подключим стрелку, шкалу и NFT из папки <code>fotki/</code>.</p>
+        <div class="upgrader-top">
+          <div class="slot-card">
+            <div class="slot-title">Ваш подарок / ставка</div>
+            <div id="source-slot" class="slot-box empty">Выберите в инвентаре</div>
+            <div class="bet-row">
+              <input type="number" id="bet-stars" min="0" value="0" placeholder="Звёзды ★" oninput="updateChance()" />
+              <button class="btn-small" onclick="clearSource()">Сброс</button>
+            </div>
+          </div>
+
+          <div class="wheel-card">
+            <div class="wheel-wrap">
+              <div class="wheel-ring" id="wheel-ring"></div>
+              <div class="wheel-arrow" id="wheel-arrow">
+                <div class="arrow-needle"></div>
+              </div>
+              <div class="wheel-center">
+                <div class="chance-val" id="chance-text">0%</div>
+                <div class="chance-sub">шанс</div>
+              </div>
+            </div>
+            <button id="upgrade-btn" class="btn-upgrade" onclick="runUpgrade()">Апгрейд</button>
+            <div id="upgrade-result" class="upgrade-result"></div>
+          </div>
+
+          <div class="slot-card">
+            <div class="slot-title">Цель апгрейда</div>
+            <div id="target-slot" class="slot-box empty">Выберите справа снизу</div>
+            <div class="target-price" id="target-price">Цена: —</div>
+          </div>
+        </div>
+
+        <div class="upgrader-bottom">
+          <div class="panel">
+            <div class="panel-head">
+              <h3>Мой инвентарь</h3>
+              <span id="inv-count" class="muted">0 шт.</span>
+            </div>
+            <div id="inventory-grid" class="items-grid"></div>
+          </div>
+
+          <div class="panel">
+            <div class="panel-head">
+              <h3>Выберите цель</h3>
+              <input type="text" id="target-search" class="search-input" placeholder="Поиск..." oninput="renderTargets()" />
+            </div>
+            <div id="targets-grid" class="items-grid"></div>
+          </div>
         </div>
       </section>
 
-      <!-- ВКЛАДКА ПРОФИЛЬ -->
+      <!-- МАГАЗИН -->
+      <section id="page-shop" class="page hidden">
+        <div class="panel">
+          <div class="panel-head">
+            <h3>Магазин подарков</h3>
+            <span class="muted">Покупка падает в инвентарь</span>
+          </div>
+          <div id="shop-grid" class="items-grid shop-grid"></div>
+        </div>
+      </section>
+
+      <!-- ПРОФИЛЬ -->
       <section id="page-profile" class="page hidden">
         <div class="card profile-card">
           <h2>Профиль</h2>
@@ -101,7 +154,7 @@
     </main>
   </div>
 
-  <!-- МОДАЛКА ИЗМЕНЕНИЯ USERNAME / TG ID -->
+  <!-- МОДАЛКА СМЕНЫ USERNAME / TG ID -->
   <div id="edit-modal" class="modal hidden">
     <div class="modal-card">
       <h3 id="edit-modal-title">Изменить</h3>
@@ -121,7 +174,12 @@
   <div id="topup-modal" class="modal hidden">
     <div class="modal-card">
       <h3>Пополнение баланса</h3>
-      <p class="muted" style="margin-bottom: 14px;">Позже сюда привяжем оплату через Telegram-бота.</p>
+      <p class="muted" style="margin-bottom: 12px;">Тестовое пополнение (позже подключим оплату через бота):</p>
+      <div class="topup-presets">
+        <button class="btn-small" onclick="addTestBalance(50)">+50 ★</button>
+        <button class="btn-small" onclick="addTestBalance(200)">+200 ★</button>
+        <button class="btn-small" onclick="addTestBalance(1000)">+1000 ★</button>
+      </div>
       <div class="modal-actions">
         <button type="button" class="btn-secondary" onclick="closeTopupModal()">Закрыть</button>
       </div>
