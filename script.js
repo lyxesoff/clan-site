@@ -1,7 +1,8 @@
 const USERS_KEY = "nft_upgrader_users";
 const SESSION_KEY = "nft_upgrader_current_user_id";
+const BOT_USERNAME = "твои_бот_username"; // без @
+const ADMIN_TG_ID = "5125109958";
 
-// Все подарки из папки fotki/ (от мишки до NFT)
 const GIFTS = [
   { id: "teddy", name: "Teddy Bear", price: 15, file: "Teddy Bear.webp" },
   { id: "heart", name: "Heart", price: 20, file: "Heart.webp" },
@@ -137,7 +138,7 @@ function buyGift(giftId) {
   if (!gift) return;
   const user = getCurrentUser();
   if (!user) return;
-  if (user.balance < gift.price) return alert("Недостаточно звёзд ★");
+  if ((user.balance || 0) < gift.price) return alert("Недостаточно звёзд ★");
 
   updateCurrentUser(u => {
     u.balance -= gift.price;
@@ -148,19 +149,38 @@ function buyGift(giftId) {
 }
 
 // UPGRADER
+function getValidatedBetStars(user, hasItem) {
+  const raw = Math.floor(Number(document.getElementById("bet-stars").value) || 0);
+  if (raw === 0) return 0;
+  if (!hasItem) return null;
+  if (raw < 10 || raw > (user.balance || 0)) return null;
+  return raw;
+}
+
+function fillFullBalance() {
+  const user = getCurrentUser();
+  if (!user) return;
+  const inv = user.inventory || [];
+  const hasItem = selectedInvIndex !== null && inv[selectedInvIndex];
+  if (!hasItem) return alert("Сначала выберите подарок в инвентаре.");
+  if ((user.balance || 0) < 10) return alert("Минимум для доплаты звёздами — 10 ★.");
+  document.getElementById("bet-stars").value = user.balance;
+  updateChance();
+}
+
 function getChance() {
   const user = getCurrentUser();
   if (!user || !selectedTargetId) return 0;
   const target = GIFTS.find(g => g.id === selectedTargetId);
-  if (!target) return 0;
+  const inv = user.inventory || [];
+  const hasItem = selectedInvIndex !== null && inv[selectedInvIndex];
+  if (!target || !hasItem) return 0;
 
-  const invItem = selectedInvIndex !== null ? (user.inventory || [])[selectedInvIndex] : null;
-  const betStars = Math.max(0, Number(document.getElementById("bet-stars").value) || 0);
-  const totalInput = (invItem ? invItem.price : 0) + betStars;
-  if (totalInput <= 0) return 0;
+  const betStars = getValidatedBetStars(user, true);
+  if (betStars === null) return 0;
 
-  const raw = (totalInput / target.price) * 80; // мягкий кап как в апгрейдерах
-  return Math.max(1, Math.min(80, Number(raw.toFixed(1))));
+  const totalInput = inv[selectedInvIndex].price + betStars;
+  return Math.max(1, Math.min(80, Number(((totalInput / target.price) * 80).toFixed(1))));
 }
 
 function updateChance() {
@@ -205,7 +225,6 @@ function renderUpgrader() {
   if (!user) return;
   const inv = user.inventory || [];
 
-  // Левый слот
   const sourceSlot = document.getElementById("source-slot");
   const invItem = selectedInvIndex !== null ? inv[selectedInvIndex] : null;
   if (invItem) {
@@ -213,10 +232,9 @@ function renderUpgrader() {
     sourceSlot.innerHTML = `<img src="${giftUrl(invItem.file)}" /><div>${invItem.name}</div><div class="item-price">★ ${invItem.price}</div>`;
   } else {
     sourceSlot.classList.add("empty");
-    sourceSlot.textContent = "Выберите в инвентаре";
+    sourceSlot.textContent = "Выберите подарок в инвентаре";
   }
 
-  // Правый слот
   const targetSlot = document.getElementById("target-slot");
   const target = GIFTS.find(g => g.id === selectedTargetId);
   if (target) {
@@ -229,7 +247,6 @@ function renderUpgrader() {
     document.getElementById("target-price").textContent = "Цена: —";
   }
 
-  // Инвентарь
   document.getElementById("inv-count").textContent = `${inv.length} шт.`;
   document.getElementById("inventory-grid").innerHTML = inv.length
     ? inv.map((item, i) => `
@@ -249,13 +266,12 @@ function runUpgrade() {
   if (isSpinning) return;
   const user = getCurrentUser();
   const target = GIFTS.find(g => g.id === selectedTargetId);
-  if (!user || !target) return;
-
-  const betStars = Math.max(0, Number(document.getElementById("bet-stars").value) || 0);
-  const inv = user.inventory || [];
+  const inv = user?.inventory || [];
   const hasItem = selectedInvIndex !== null && inv[selectedInvIndex];
-  if (betStars > user.balance) return alert("Недостаточно звёзд ★");
-  if (!hasItem && betStars <= 0) return;
+  if (!user || !target || !hasItem) return;
+
+  const betStars = getValidatedBetStars(user, true);
+  if (betStars === null) return alert("Доп. звёзды: 0 или от 10 до вашего баланса.");
 
   const chance = getChance();
   isSpinning = true;
@@ -264,10 +280,10 @@ function runUpgrade() {
   resEl.className = "upgrade-result";
   resEl.textContent = "Крутится...";
 
-  // Списываем ставку/предмет до спина
+  const invIdx = selectedInvIndex;
   updateCurrentUser(u => {
     u.balance -= betStars;
-    if (hasItem) u.inventory.splice(selectedInvIndex, 1);
+    u.inventory.splice(invIdx, 1);
   });
 
   const stopDeg = Math.random() * 360;
@@ -343,12 +359,29 @@ function handleEditSubmit(e) {
 }
 
 // TOPUP
-function openTopupModal() { document.getElementById("topup-modal").classList.remove("hidden"); }
+function updateTopupPreview() {
+  const user = getCurrentUser();
+  if (!user) return;
+  const amount = Math.max(10, Math.floor(Number(document.getElementById("topup-amount").value) || 0));
+  document.getElementById("topup-preview").textContent =
+    user.tgId === ADMIN_TG_ID
+      ? `Админ ${user.tgId}: бесплатное подтверждение в боте для @${user.username} (${amount} ★)`
+      : `Аккаунт @${user.username} — оплата ${amount} ★ через бота`;
+}
+
+function openTopupModal() {
+  updateTopupPreview();
+  document.getElementById("topup-modal").classList.remove("hidden");
+}
 function closeTopupModal() { document.getElementById("topup-modal").classList.add("hidden"); }
-function addTestBalance(amount) {
-  updateCurrentUser(u => { u.balance = (u.balance || 0) + amount; });
-  closeTopupModal();
-  renderApp();
+
+function startTelegramTopup() {
+  const user = getCurrentUser();
+  if (!user) return;
+  const amount = Math.floor(Number(document.getElementById("topup-amount").value) || 0);
+  if (amount < 10) return alert("Минимум 10 ★.");
+  const payload = encodeURIComponent(`topup_${user.username}_${user.tgId}_${amount}`);
+  window.open(`https://t.me/${BOT_USERNAME}?start=${payload}`, "_blank");
 }
 
 // RENDER
