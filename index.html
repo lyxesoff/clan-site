@@ -1,139 +1,133 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="ru">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Gift Upgrader — MyWolfClan</title>
-  <link rel="stylesheet" href="./styles.css" />
+  <title>NFT Upgrader</title>
+  <link rel="stylesheet" href="style.css" />
 </head>
 <body>
-  <header class="topbar">
-    <div class="brand">GIFT UPGRADER</div>
-    <nav class="nav">
-      <button class="nav-btn active" data-tab="upgrade">Апгрейдер</button>
-      <button class="nav-btn" data-tab="inventory">Инвентарь</button>
-      <button class="nav-btn" data-tab="withdraw">Вывод</button>
-      <button class="nav-btn" data-tab="profile">Профиль</button>
-    </nav>
-    <div class="wallet">
-      <span id="balanceView" class="balance-pill">0 ★</span>
-      <button id="authOpenBtn" class="btn btn-sm" type="button">Войти</button>
-    </div>
-  </header>
 
-  <main class="container">
-    <section id="tab-upgrade" class="tab active">
-      <div class="grid-3">
-        <div class="card">
-          <h3>1. Твой предмет</h3>
-          <div id="fromItems" class="item-grid"></div>
-        </div>
+  <!-- ЭКРАН ВХОДА / РЕГИСТРАЦИИ -->
+  <div id="auth-screen" class="auth-screen">
+    <div class="auth-card">
+      <h1 class="auth-logo">NFT<span>UPGRADER</span></h1>
 
-        <div class="card center-card">
-          <h3>Честный апгрейд</h3>
-          <div class="wheel-wrap">
-            <div class="pointer"></div>
-            <div id="wheel" class="wheel"></div>
-            <div class="wheel-center">
-              <div id="chanceView">0%</div>
-              <small id="multView" class="muted">x1.00</small>
-            </div>
-          </div>
-          <div id="upgradeInfo" class="muted">Войди в аккаунт, чтобы крутить</div>
-          <button id="spinBtn" class="btn btn-primary mt full-w" type="button" disabled>КРУТИТЬ</button>
-          <div id="spinResult" class="result-box"></div>
-        </div>
-
-        <div class="card">
-          <h3>2. Цель апгрейда</h3>
-          <div id="targetItems" class="item-grid"></div>
-        </div>
+      <div class="auth-tabs">
+        <button id="tab-login-btn" class="auth-tab active" onclick="switchAuthTab('login')">Вход</button>
+        <button id="tab-reg-btn" class="auth-tab" onclick="switchAuthTab('register')">Регистрация</button>
       </div>
-    </section>
 
-    <section id="tab-inventory" class="tab">
-      <div class="card">
-        <div class="row-between">
-          <h3>Инвентарь</h3>
-          <button id="sellAllBtn" class="btn btn-danger btn-sm" type="button">Слить всё в ★</button>
-        </div>
-        <div id="inventoryGrid" class="item-grid"></div>
-      </div>
-    </section>
-
-    <section id="tab-withdraw" class="tab">
-      <div class="grid-2">
-        <div class="card">
-          <h3>Заявка на вывод</h3>
-          <form id="withdrawForm" class="stack mt">
-            <label>
-              Предмет
-              <select id="withdrawItemSelect" required></select>
-            </label>
-            <label>
-              Telegram @username или TON-адрес
-              <input id="withdrawDest" type="text" placeholder="@username или кошелёк" required />
-            </label>
-            <div class="muted">Условия: предмет от 43 ★ и минимум 4 реферала.</div>
-            <label class="check-row">
-              <input id="devBypassRules" type="checkbox" />
-              Тестовый режим (снять блок условий)
-            </label>
-            <button type="submit" class="btn btn-primary">Отправить заявку</button>
-          </form>
-          <div id="withdrawMsg" class="result-box"></div>
-        </div>
-
-        <div class="card">
-          <h3>История операций</h3>
-          <div id="historyList" class="stack mt"></div>
-        </div>
-      </div>
-    </section>
-
-    <section id="tab-profile" class="tab">
-      <div class="grid-2">
-        <div class="card">
-          <h3>Профиль</h3>
-          <div id="profileStats" class="stack mt"></div>
-          <div class="row-gap mt">
-            <button id="topup50Btn" class="btn btn-sm" type="button">+50 ★ (тест)</button>
-            <button id="addRefBtn" class="btn btn-sm" type="button">+1 реферал (тест)</button>
-            <button id="logoutBtn" class="btn btn-danger btn-sm" type="button">Выйти</button>
-          </div>
-        </div>
-
-        <div class="card">
-          <h3>Промокод</h3>
-          <div class="row-gap mt">
-            <input id="promoInput" type="text" placeholder="START50" />
-            <button id="promoBtn" class="btn btn-primary btn-sm" type="button">Активировать</button>
-          </div>
-          <div id="promoMsg" class="result-box"></div>
-        </div>
-      </div>
-    </section>
-  </main>
-
-  <div id="authModal" class="modal hidden">
-    <div class="modal-card">
-      <div class="row-between mb">
-        <h3 id="authTitle" class="no-margin">Вход</h3>
-        <button id="authCloseBtn" class="btn btn-sm" type="button">✕</button>
-      </div>
-      <div class="row-gap mb">
-        <button id="modeLoginBtn" class="btn btn-sm active" type="button">Вход</button>
-        <button id="modeRegisterBtn" class="btn btn-sm" type="button">Регистрация</button>
-      </div>
-      <form id="authForm" class="stack">
-        <input id="authUser" type="text" placeholder="Логин (например: timoshka)" required />
-        <input id="authPass" type="password" placeholder="Пароль (мин. 4 символа)" required />
-        <button type="submit" class="btn btn-primary">Продолжить</button>
+      <!-- Форма входа -->
+      <form id="login-form" class="auth-form" onsubmit="handleLogin(event)">
+        <input type="text" id="login-identifier" placeholder="Username или Telegram ID" required />
+        <input type="password" id="login-password" placeholder="Пароль" required />
+        <button type="submit" class="btn-primary">Войти</button>
       </form>
-      <div id="authError" class="err-text"></div>
+
+      <!-- Форма регистрации -->
+      <form id="register-form" class="auth-form hidden" onsubmit="handleRegister(event)">
+        <input type="text" id="reg-username" placeholder="Username (например: huylop)" required />
+        <input type="text" id="reg-tgid" inputmode="numeric" placeholder="Telegram ID (например: 5125109958)" required />
+        <input type="password" id="reg-password" placeholder="Пароль" required />
+        <button type="submit" class="btn-primary">Создать аккаунт</button>
+      </form>
+
+      <div id="auth-error" class="auth-error hidden"></div>
     </div>
   </div>
 
-  <script src="./script.js" defer></script>
+  <!-- ОСНОВНОЙ САЙТ -->
+  <div id="app-screen" class="hidden">
+    <header class="topbar">
+      <!-- Слева сверху: ник и баланс + -->
+      <div class="user-bar">
+        <div class="user-nick" id="header-nick" onclick="switchPage('profile')">@user</div>
+        <div class="balance-box">
+          <span class="star-icon">★</span>
+          <span id="header-balance">0</span>
+          <button class="plus-btn" onclick="openTopupModal()" title="Пополнить">+</button>
+        </div>
+      </div>
+
+      <!-- Вкладки вверху -->
+      <nav class="nav-tabs">
+        <button id="nav-upgrader" class="nav-tab active" onclick="switchPage('upgrader')">Апгрейдер</button>
+        <button id="nav-profile" class="nav-tab" onclick="switchPage('profile')">Профиль</button>
+      </nav>
+    </header>
+
+    <main class="container">
+      <!-- ВКЛАДКА АПГРЕЙДЕР -->
+      <section id="page-upgrader" class="page">
+        <div class="card empty-upgrader">
+          <h2>Апгрейдер</h2>
+          <p class="muted">База готова. Дальше сюда подключим стрелку, шкалу и NFT из папки <code>fotki/</code>.</p>
+        </div>
+      </section>
+
+      <!-- ВКЛАДКА ПРОФИЛЬ -->
+      <section id="page-profile" class="page hidden">
+        <div class="card profile-card">
+          <h2>Профиль</h2>
+
+          <div class="profile-row" onclick="openEditModal('username')">
+            <div>
+              <div class="profile-label">Username</div>
+              <div class="profile-value" id="profile-username">@user</div>
+            </div>
+            <span class="edit-badge">Изменить</span>
+          </div>
+
+          <div class="profile-row" onclick="openEditModal('tgId')">
+            <div>
+              <div class="profile-label">Telegram ID</div>
+              <div class="profile-value" id="profile-tgid">0000000000</div>
+            </div>
+            <span class="edit-badge">Изменить</span>
+          </div>
+
+          <div class="profile-row static">
+            <div>
+              <div class="profile-label">Баланс</div>
+              <div class="profile-value"><span class="star-icon">★</span> <span id="profile-balance">0</span></div>
+            </div>
+            <button class="btn-small" onclick="openTopupModal()">Пополнить</button>
+          </div>
+
+          <button class="btn-danger" onclick="logout()">Выйти из аккаунта</button>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- МОДАЛКА ИЗМЕНЕНИЯ USERNAME / TG ID -->
+  <div id="edit-modal" class="modal hidden">
+    <div class="modal-card">
+      <h3 id="edit-modal-title">Изменить</h3>
+      <form onsubmit="handleEditSubmit(event)">
+        <input type="text" id="edit-new-value" placeholder="Новое значение" required />
+        <input type="password" id="edit-confirm-pass" placeholder="Текущий пароль от аккаунта" required />
+        <div id="edit-error" class="auth-error hidden"></div>
+        <div class="modal-actions">
+          <button type="button" class="btn-secondary" onclick="closeEditModal()">Отмена</button>
+          <button type="submit" class="btn-primary">Сохранить</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- МОДАЛКА ПОПОЛНЕНИЯ (+) -->
+  <div id="topup-modal" class="modal hidden">
+    <div class="modal-card">
+      <h3>Пополнение баланса</h3>
+      <p class="muted" style="margin-bottom: 14px;">Позже сюда привяжем оплату через Telegram-бота.</p>
+      <div class="modal-actions">
+        <button type="button" class="btn-secondary" onclick="closeTopupModal()">Закрыть</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="script.js"></script>
 </body>
 </html>
