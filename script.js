@@ -42,9 +42,12 @@ let currentEditField = null;
 let selectedInvIndex = null;
 let selectedTargetId = null;
 let chanceOverride = null;
-let arrowRotation = 0;
+let ringRotation = 0;
 let isSpinning = false;
 let isTopupSending = false;
+let isBuying = false;
+let isSyncing = false;
+let activeBottomTab = "inventory";
 
 let goldHits = 0;
 let defuseCount = 0;
@@ -73,51 +76,73 @@ function showError(id, msg) { const el = document.getElementById(id); el.textCon
 function hideError(id) { const el = document.getElementById(id); el.textContent = ""; el.classList.add("hidden"); }
 const normUser = (v) => v.trim().replace(/^@+/, "");
 
-// SUPABASE BALANCE SYNC
-async function syncBalanceFromSupabase() {
+function sbHeaders(extra = {}) {
+  return {
+    apikey: SUPABASE_ANON_KEY,
+    Authorization: `Bearer ${SUPABASE_ANON_KEY}`,
+    ...extra
+  };
+}
+
+// SUPABASE SYNC
+async function syncFromSupabase() {
   const user = getCurrentUser();
-  if (!user) return;
+  if (!user || isBuying || isSpinning || isSyncing) return;
+  isSyncing = true;
 
   try {
     const qId = encodeURIComponent(user.tgId);
     const qUser = encodeURIComponent(user.username);
-    const url = `${SUPABASE_URL}/rest/v1/profiles?or=(tg_id.eq.${qId},username.ilike.${qUser})&select=balance`;
-    const res = await fetch(url, {
-      headers: {
-        apikey: SUPABASE_ANON_KEY,
-        Authorization: `Bearer ${SUPABASE_ANON_KEY}`
-      }
-    });
+    const url = `${SUPABASE_URL}/rest/v1/profiles?or=(tg_id.eq.${qId},username.ilike.${qUser})&select=balance,inventory,defuse_kits`;
+    const res = await fetch(url, { headers: sbHeaders() });
     if (!res.ok) return;
     const rows = await res.json();
-    if (Array.isArray(rows) && rows.length > 0) {
-      const dbBalance = Number(rows[0].balance || 0);
-      updateCurrentUser(u => { u.balance = dbBalance; });
-      document.getElementById("header-balance").textContent = dbBalance;
-      document.getElementById("profile-balance").textContent = dbBalance;
-    }
+    if (!Array.isArray(rows) || rows.length === 0) return;
+
+    const row = rows[0];
+    const dbBalance = Number(row.balance ?? 0);
+    const dbInventory = Array.isArray(row.inventory) ? row.inventory : [];
+    const dbDefuses = Number(row.defuse_kits ?? 0);
+
+    updateCurrentUser(u => {
+      u.balance = dbBalance;
+      u.inventory = dbInventory;
+    });
+    defuseCount = dbDefuses;
+
+    document.getElementById("header-balance").textContent = dbBalance;
+    document.getElementById("profile-balance").textContent = dbBalance;
+    renderGoldHud();
+    renderInventoryPanel();
   } catch {
-    // игнорируем сетевые ошибки в фоне
+    // игнорируем сетевые сбои
+  } finally {
+    isSyncing = false;
   }
 }
 
-async function pushBalanceToSupabase(balance) {
+async function pushStateToSupabase(balance, inventory, defuseKits = defuseCount) {
   const user = getCurrentUser();
-  if (!user) return;
+  if (!user) return false;
 
   try {
     const qId = encodeURIComponent(user.tgId);
-    await fetch(`${SUPABASE_URL}/rest/v1/profiles?tg_id=eq.${qId}`, {
+    const res = await fetch(`${SUPABASE_URL}/rest/v1/profiles?tg_id=eq.${qId}`, {
       method: "PATCH",
-      headers: {
-        apikey: SUPABASE_ANON_KEY,
-        Authorization: `Bearer ${SUPABASE_ANON_KEY}`,
-        "Content-Type": "application/json"
-      },
-      body: JSON.stringify({ balance })
+      headers: sbHeaders({
+        "Content-Type": "application/json",
+        Prefer: "return=representation"
+      }),
+      body: JSON.stringify({
+        balance,
+        inventory: inventory || [],
+        defuse_kits: defuseKits,
+        updated_at: new Date().toISOString()
+      })
     });
+    return res.ok;
   } catch {
-    // игнорируем
+    return false;
   }
 }
 
@@ -189,50 +214,129 @@ function switchPage(page) {
   });
 }
 
+// ВКЛАДКИ ВНИЗУ АПГРЕЙДЕРА: [🎁 Инвентарь] и [🛒 Магазин]
+function ensureBottomTabs() {
+  const invGrid = document.getElementById("inventory-grid");
+  if (!invGrid) return;
+  const panel = invGrid.closest(".panel");
+  if (!panel || panel.querySelector(".inv-switcher")) return;
+
+  const switcher = document.createElement("div");
+  switcher.className = "inv-switcher";
+  switcher.style.cssText = "display:flex;gap:8px;margin-bottom:10px;";
+  switcher.innerHTML = `
+    <button type="button" id="tab-inv-box" class="btn-small" onclick="switchBottomTab('inventory')">🎁 Инвентарь</button>
+    <button type="button" id="tab-shop-box" class="btn-small ghost" onclick="switchBottomTab('shop')">🛒 Магазин</button>
+  `;
+  panel.insertBefore(switcher, invGrid);
+}
+
+function switchBottomTab(tab) {
+  activeBottomTab = tab;
+  const invBtn = document.getElementById("tab-inv-box");
+  const shopBtn = document.getElementById("tab-shop-box");
+  if (invBtn) invBtn.className = tab === "inventory" ? "btn-small" : "btn-small ghost";
+  if (shopBtn) shopBtn.className = tab === "shop" ? "btn-small" : "btn-small ghost";
+  renderInventoryPanel();
+}
+
+function renderInventoryPanel() {
+  ensureBottomTabs();
+  const user = getCurrentUser();
+  if (!user) return;
+  const inv = Array.isArray(user.inventory) ? user.inventory : [];
+  const grid = document.getElementById("inventory-grid");
+  const countEl = document.getElementById("inv-count");
+  if (countEl) countEl.textContent = `${inv.length} шт.`;
+
+  if (activeBottomTab === "shop") {
+    grid.innerHTML = GIFTS.map(g => `
+      <div class="item-card">
+        <img src="${giftUrl(g.file)}" alt="${g.name}" />
+        <div class="item-name">${g.name}</div>
+        <div class="item-price">★ ${g.price}</div>
+        <button class="btn-small" ${isBuying ? "disabled" : ""} onclick="buyGift('${g.id}')">Купить</button>
+      </div>
+    `).join("");
+    return;
+  }
+
+  grid.innerHTML = inv.length
+    ? inv.map((item, i) => `
+        <div class="item-card ${selectedInvIndex === i ? "selected" : ""}" onclick="selectInventory(${i})">
+          <img src="${giftUrl(item.file)}" alt="${item.name}" />
+          <div class="item-name">${item.name}</div>
+          <div class="item-price">★ ${item.price}</div>
+        </div>
+      `).join("")
+    : `<div class="muted">Пусто. Нажми «🛒 Магазин» или вкладку Магазин.</div>`;
+}
+
 // SHOP
 function renderShop() {
   const grid = document.getElementById("shop-grid");
+  if (!grid) return;
   grid.innerHTML = GIFTS.map(g => `
     <div class="item-card">
       <img src="${giftUrl(g.file)}" alt="${g.name}" />
       <div class="item-name">${g.name}</div>
       <div class="item-price">★ ${g.price}</div>
-      <button class="btn-small" onclick="buyGift('${g.id}')">Купить</button>
+      <button class="btn-small" ${isBuying ? "disabled" : ""} onclick="buyGift('${g.id}')">Купить</button>
     </div>
   `).join("");
 }
 
-function buyGift(giftId) {
+async function buyGift(giftId) {
+  if (isBuying) return;
   const gift = GIFTS.find(g => g.id === giftId);
-  if (!gift) return;
   const user = getCurrentUser();
-  if (!user) return;
-  if ((user.balance || 0) < gift.price) return alert("Недостаточно звёзд ★");
+  if (!gift || !user) return;
 
-  const updated = updateCurrentUser(u => {
-    u.balance -= gift.price;
-    u.inventory = u.inventory || [];
-    u.inventory.push({ id: gift.id, name: gift.name, price: gift.price, file: gift.file });
+  const currentBalance = Number(user.balance || 0);
+  if (currentBalance < gift.price) return alert("Недостаточно звёзд ★");
+
+  isBuying = true;
+  const newBalance = currentBalance - gift.price;
+  const newInventory = [...(user.inventory || []), { id: gift.id, name: gift.name, price: gift.price, file: gift.file }];
+
+  updateCurrentUser(u => {
+    u.balance = newBalance;
+    u.inventory = newInventory;
   });
-  if (updated) pushBalanceToSupabase(updated.balance);
+  document.getElementById("header-balance").textContent = newBalance;
+  document.getElementById("profile-balance").textContent = newBalance;
+  renderInventoryPanel();
+
+  const saved = await pushStateToSupabase(newBalance, newInventory, defuseCount);
+  isBuying = false;
+
+  if (!saved) {
+    alert("Не удалось сохранить покупку в Supabase. Обновим данные.");
+    await syncFromSupabase();
+    return;
+  }
   renderApp();
 }
 
 // GOLD HUD
 function renderGoldHud() {
-  document.getElementById("gold-hits").textContent = goldHits;
-  document.getElementById("defuse-count").textContent = defuseCount;
-  document.getElementById("gold-chain").textContent = `x${goldChain}`;
+  const h = document.getElementById("gold-hits");
+  const d = document.getElementById("defuse-count");
+  const c = document.getElementById("gold-chain");
+  if (h) h.textContent = goldHits;
+  if (d) d.textContent = defuseCount;
+  if (c) c.textContent = `x${goldChain}`;
 }
 
 function updateWheelRing(chance) {
   const winDeg = (chance / 100) * 360;
   document.getElementById("wheel-ring").style.background = `
     conic-gradient(
-      var(--accent) 0deg ${Math.min(winDeg, GOLD_START_DEG)}deg,
-      var(--surface-2) ${Math.min(winDeg, GOLD_START_DEG)}deg ${GOLD_START_DEG}deg,
+      var(--surface-2) 0deg ${GOLD_START_DEG - winDeg / 2}deg,
+      var(--accent) ${GOLD_START_DEG - winDeg / 2}deg ${GOLD_START_DEG}deg,
       var(--gold) ${GOLD_START_DEG}deg ${GOLD_END_DEG}deg,
-      ${winDeg > GOLD_END_DEG ? `var(--accent) ${GOLD_END_DEG}deg ${winDeg}deg, var(--surface-2) ${winDeg}deg 360deg` : `var(--surface-2) ${GOLD_END_DEG}deg 360deg`}
+      var(--accent) ${GOLD_END_DEG}deg ${GOLD_END_DEG + winDeg / 2}deg,
+      var(--surface-2) ${GOLD_END_DEG + winDeg / 2}deg 360deg
     )
   `;
 }
@@ -329,7 +433,7 @@ function updateChance() {
 }
 
 function selectInventory(idx) {
-  if (isSpinning) return;
+  if (isSpinning || activeBottomTab !== "inventory") return;
   selectedInvIndex = selectedInvIndex === idx ? null : idx;
   renderUpgrader();
 }
@@ -390,17 +494,7 @@ function renderUpgrader() {
     document.getElementById("target-price").textContent = "ЦЕНА: —";
   }
 
-  document.getElementById("inv-count").textContent = `${inv.length} шт.`;
-  document.getElementById("inventory-grid").innerHTML = inv.length
-    ? inv.map((item, i) => `
-        <div class="item-card ${selectedInvIndex === i ? "selected" : ""}" onclick="selectInventory(${i})">
-          <img src="${giftUrl(item.file)}" alt="${item.name}" />
-          <div class="item-name">${item.name}</div>
-          <div class="item-price">★ ${item.price}</div>
-        </div>
-      `).join("")
-    : `<div class="muted">Пусто. Купите подарок в Магазине.</div>`;
-
+  renderInventoryPanel();
   renderTargets();
   renderGoldHud();
   updateChance();
@@ -408,20 +502,22 @@ function renderUpgrader() {
 
 function spinOnce(targetGift, chance) {
   const wheelWrap = document.getElementById("wheel-wrap");
+  const wheelRing = document.getElementById("wheel-ring");
   const resEl = document.getElementById("upgrade-result");
   isSpinning = true;
   document.getElementById("upgrade-btn").disabled = true;
 
   const stopDeg = Math.random() * 360;
-  const winZoneEnd = (chance / 100) * 360;
   const hitGold = stopDeg >= GOLD_START_DEG && stopDeg <= GOLD_END_DEG;
-  const isWin = hitGold || stopDeg <= winZoneEnd;
+  const distFromBottom = Math.min(Math.abs(stopDeg - 180), 360 - Math.abs(stopDeg - 180));
+  const winHalfDeg = (chance / 100) * 180;
+  const isWin = hitGold || distFromBottom <= winHalfDeg;
 
-  arrowRotation += 360 * 5 + stopDeg;
-  document.getElementById("wheel-arrow").style.transform = `rotate(${arrowRotation}deg)`;
+  ringRotation += 360 * 5 + (180 - stopDeg);
+  wheelRing.style.transform = `rotate(${ringRotation}deg)`;
   wheelWrap.classList.toggle("gold-active", hitGold || autoChainActive);
 
-  setTimeout(() => {
+  setTimeout(async () => {
     if (hitGold) {
       goldHits += 1;
       if (goldHits % 2 === 0) defuseCount += 1;
@@ -452,10 +548,12 @@ function spinOnce(targetGift, chance) {
         return;
       }
 
-      updateCurrentUser(u => {
+      const updated = updateCurrentUser(u => {
         u.inventory = u.inventory || [];
         u.inventory.push(lastWonGift);
       });
+      if (updated) await pushStateToSupabase(updated.balance, updated.inventory, defuseCount);
+
       resEl.className = "upgrade-result win";
       resEl.textContent = `ВЫИГРЫШ! ${targetGift.name} добавлен в инвентарь.`;
       lastWonGift = null;
@@ -469,6 +567,8 @@ function spinOnce(targetGift, chance) {
 
     if (defuseCount > 0) {
       defuseCount -= 1;
+      const u = getCurrentUser();
+      if (u) await pushStateToSupabase(u.balance, u.inventory, defuseCount);
       resEl.className = "upgrade-result win";
       resEl.textContent = `ДЕФУЗ спас! Осталось: ${defuseCount}. Крутим ещё раз...`;
       renderGoldHud();
@@ -478,10 +578,11 @@ function spinOnce(targetGift, chance) {
 
     if (lastWonGift) {
       const prize = lastWonGift;
-      updateCurrentUser(u => {
+      const updated = updateCurrentUser(u => {
         u.inventory = u.inventory || [];
         u.inventory.push(prize);
       });
+      if (updated) await pushStateToSupabase(updated.balance, updated.inventory, defuseCount);
       resEl.className = "upgrade-result win";
       resEl.textContent = `Цепь стоп! Забираешь последний трофей: ${prize.name}.`;
     } else {
@@ -503,7 +604,7 @@ function spinOnce(targetGift, chance) {
   }, 3250);
 }
 
-function runUpgrade() {
+async function runUpgrade() {
   if (isSpinning) return;
   const user = getCurrentUser();
   const target = GIFTS.find(g => g.id === selectedTargetId);
@@ -516,11 +617,15 @@ function runUpgrade() {
 
   const chance = getChance();
   const invIdx = selectedInvIndex;
-  const updated = updateCurrentUser(u => {
-    u.balance -= betStars;
-    u.inventory.splice(invIdx, 1);
+  const nextInv = [...inv];
+  nextInv.splice(invIdx, 1);
+  const nextBalance = Number(user.balance || 0) - betStars;
+
+  updateCurrentUser(u => {
+    u.balance = nextBalance;
+    u.inventory = nextInv;
   });
-  if (updated) pushBalanceToSupabase(updated.balance);
+  await pushStateToSupabase(nextBalance, nextInv, defuseCount);
 
   const resEl = document.getElementById("upgrade-result");
   resEl.className = "upgrade-result";
@@ -618,7 +723,7 @@ async function startTelegramTopup() {
       return;
     }
     preview.textContent = "Запрос отправлен! Подтверди в боте — баланс обновится.";
-    setTimeout(syncBalanceFromSupabase, 2000);
+    setTimeout(syncFromSupabase, 2000);
   } catch {
     preview.textContent = "Нет связи с сервером бота (если Render уснул — подожди 30–50 сек и нажми снова).";
   } finally {
@@ -641,8 +746,8 @@ function renderApp() {
 
   renderShop();
   renderUpgrader();
-  syncBalanceFromSupabase();
+  syncFromSupabase();
 }
 
 renderApp();
-setInterval(syncBalanceFromSupabase, 10000);
+setInterval(syncFromSupabase, 10000);
