@@ -11,29 +11,28 @@ const GOLD_START_DEG = 177;
 const GOLD_END_DEG = 183;
 
 const GIFTS = [
-  { id: "teddy", name: "Teddy Bear", price: 15, file: "Teddy Bear.webp" },
-  { id: "heart", name: "Heart", price: 20, file: "Heart.webp" },
-  { id: "rose", name: "Rose", price: 25, file: "Rose.webp" },
-  { id: "cake", name: "Birthday Cake", price: 35, file: "Birthday Cake.webp" },
-  { id: "giftbox", name: "Gift Box", price: 45, file: "Gift Box.webp" },
-  { id: "flowers", name: "Flowers", price: 50, file: "Flowers.webp" },
-  { id: "choco", name: "Choco Almond", price: 65, file: "Choco Almond.webp" },
-  { id: "beef", name: "Spicy Beef", price: 80, file: "Spicy Beef.webp" },
-  { id: "trophy", name: "Trophy", price: 100, file: "Trophy.webp" },
-  { id: "totem", name: "Tribal Totem", price: 140, file: "Tribal Totem.webp" },
-  { id: "striker", name: "Striker", price: 180, file: "Striker.webp" },
-  { id: "qb", name: "Quarterback", price: 220, file: "Quarterback.webp" },
-  { id: "rocket", name: "Rocket", price: 280, file: "Rocket.webp" },
-  { id: "tongue", name: "Sharp Tongue", price: 350, file: "Sharp Tongue.webp" },
-  { id: "snoop", name: "SnoopDog", price: 450, file: "SnoopDog.webp" },
-  { id: "ice", name: "Ice Crystal", price: 600, file: "Ice Crystal.webp" },
-  { id: "diamond", name: "Diamond", price: 850, file: "Diamond.webp" },
-  { id: "signet", name: "Gem Signet", price: 1100, file: "Gem Signet.webp" },
-  { id: "watch", name: "Swiss Watch", price: 1500, file: "Swiss Watch.webp" },
-  { id: "locket", name: "Heart Locket", price: 2200, file: "Heart Locket.webp" },
-  { id: "peaks", name: "Twin Peaks", price: 2800, file: "Twin Peaks.webp" },
-  { id: "world", name: "Golden World Trophy", price: 3600, file: "Golden World Trophy.webp" },
-  { id: "durov", name: "Durov's Cap", price: 5000, file: "Durov's Cap.webp" }
+  { id: "heart", name: "Heart", price: 15, tier: "Обычный", file: "Heart.webp" },
+  { id: "teddy", name: "Teddy Bear", price: 15, tier: "Обычный", file: "Teddy Bear.webp" },
+  { id: "rose", name: "Rose", price: 25, tier: "Обычный", file: "Rose.webp" },
+  { id: "cake", name: "Birthday Cake", price: 50, tier: "Обычный", file: "Birthday Cake.webp" },
+  { id: "flowers", name: "Flowers (Bouquet)", price: 50, tier: "Обычный", file: "Flowers.webp" },
+  { id: "rocket", name: "Rocket", price: 50, tier: "Обычный", file: "Rocket.webp" },
+  { id: "trophy", name: "Trophy", price: 100, tier: "Обычный", file: "Trophy.webp" },
+  { id: "diamond", name: "Diamond", price: 100, tier: "Обычный", file: "Diamond.webp" },
+  { id: "ice_cream", name: "Ice Cream", price: 357, tier: "NFT", file: "Choco Almond.webp" },
+  { id: "ramen", name: "Ramen", price: 357, tier: "NFT", file: "Spicy Beef.webp" },
+  { id: "backpack", name: "Telegram Backpack", price: 357, tier: "NFT", file: "Striker.webp" },
+  { id: "torch", name: "Liberty Torch", price: 357, tier: "NFT", file: "Tribal Totem.webp" },
+  { id: "socks", name: "Socks", price: 358, tier: "NFT", file: "Twin Peaks.webp" },
+  { id: "liberty_fig", name: "Liberty Figure", price: 383, tier: "NFT", file: "Quarterback.webp" },
+  { id: "snoop", name: "SnoopDog", price: 399, tier: "NFT", file: "SnoopDog.webp" },
+  { id: "tongue", name: "Sharp Tongue", price: 3386, tier: "NFT", file: "Sharp Tongue.webp" },
+  { id: "ice", name: "Ice Crystal", price: 5643, tier: "NFT", file: "Ice Crystal.webp" },
+  { id: "signet", name: "Gem Signet", price: 20000, tier: "Редкий NFT", file: "Gem Signet.webp" },
+  { id: "watch", name: "Swiss Watch", price: 25000, tier: "Редкий NFT", file: "Swiss Watch.webp" },
+  { id: "world", name: "Golden World Trophy", price: 35000, tier: "Редкий NFT", file: "Golden World Trophy.webp" },
+  { id: "locket", name: "Heart Locket", price: 45000, tier: "Редкий NFT", file: "Heart Locket.webp" },
+  { id: "durov", name: "Durov's Cap", price: 100000, tier: "Топ NFT", file: "Durov's Cap.webp" }
 ];
 
 const giftUrl = (file) => encodeURI(`fotki/${file}`);
@@ -112,7 +111,6 @@ async function syncFromSupabase() {
 
     document.getElementById("header-balance").textContent = dbBalance;
     document.getElementById("profile-balance").textContent = dbBalance;
-    renderGoldHud();
     renderInventoryPanel();
   } catch {
     // игнорируем сетевые сбои
@@ -203,6 +201,7 @@ function logout() {
   goldChain = 1;
   lastWonGift = null;
   autoChainActive = false;
+  setGoldGlow(false);
   renderApp();
 }
 
@@ -212,6 +211,26 @@ function switchPage(page) {
     document.getElementById(`nav-${p}`).classList.toggle("active", p === page);
     document.getElementById(`page-${p}`).classList.toggle("hidden", p !== page);
   });
+}
+
+// Убираем верхний счётчик золота/дефузов/цепочки, если он есть в HTML
+function hideTopGoldHud() {
+  const hud = document.querySelector(".gold-hud");
+  if (hud) hud.classList.add("hidden");
+}
+
+function setGoldGlow(active) {
+  const card = document.querySelector(".wheel-card");
+  const wrap = document.getElementById("wheel-wrap");
+  if (card) card.classList.toggle("gold-glow", active);
+  if (wrap) wrap.classList.toggle("gold-active", active);
+}
+
+function setCenterStatus(text, type = "") {
+  const el = document.getElementById("upgrade-result");
+  if (!el) return;
+  el.className = `upgrade-result ${type}`.trim();
+  el.textContent = text;
 }
 
 // ВКЛАДКИ ВНИЗУ АПГРЕЙДЕРА: [🎁 Инвентарь] и [🛒 Магазин]
@@ -255,6 +274,7 @@ function renderInventoryPanel() {
         <img src="${giftUrl(g.file)}" alt="${g.name}" />
         <div class="item-name">${g.name}</div>
         <div class="item-price">★ ${g.price}</div>
+        <div class="item-tier">${g.tier}</div>
         <button class="btn-small" ${isBuying ? "disabled" : ""} onclick="buyGift('${g.id}')">Купить</button>
       </div>
     `).join("");
@@ -281,6 +301,7 @@ function renderShop() {
       <img src="${giftUrl(g.file)}" alt="${g.name}" />
       <div class="item-name">${g.name}</div>
       <div class="item-price">★ ${g.price}</div>
+      <div class="item-tier">${g.tier}</div>
       <button class="btn-small" ${isBuying ? "disabled" : ""} onclick="buyGift('${g.id}')">Купить</button>
     </div>
   `).join("");
@@ -297,7 +318,7 @@ async function buyGift(giftId) {
 
   isBuying = true;
   const newBalance = currentBalance - gift.price;
-  const newInventory = [...(user.inventory || []), { id: gift.id, name: gift.name, price: gift.price, file: gift.file }];
+  const newInventory = [...(user.inventory || []), { id: gift.id, name: gift.name, price: gift.price, tier: gift.tier, file: gift.file }];
 
   updateCurrentUser(u => {
     u.balance = newBalance;
@@ -318,32 +339,41 @@ async function buyGift(giftId) {
   renderApp();
 }
 
-// GOLD HUD
-function renderGoldHud() {
-  const h = document.getElementById("gold-hits");
-  const d = document.getElementById("defuse-count");
-  const c = document.getElementById("gold-chain");
-  if (h) h.textContent = goldHits;
-  if (d) d.textContent = defuseCount;
-  if (c) c.textContent = `x${goldChain}`;
+// КНОПКИ ПРЕСЕТОВ (x2, x3, x5, x10 и 35%, 50%, 75%)
+function ensurePresetsRow() {
+  const wheelCard = document.querySelector(".wheel-card");
+  const btn = document.getElementById("upgrade-btn");
+  if (!wheelCard || !btn || wheelCard.querySelector(".presets-row")) return;
+
+  const row = document.createElement("div");
+  row.className = "presets-row";
+  row.innerHTML = `
+    <button type="button" class="preset-btn" onclick="applyMultiplier(2)">x2</button>
+    <button type="button" class="preset-btn" onclick="applyMultiplier(3)">x3</button>
+    <button type="button" class="preset-btn" onclick="applyMultiplier(5)">x5</button>
+    <button type="button" class="preset-btn" onclick="applyMultiplier(10)">x10</button>
+    <button type="button" class="preset-btn chance-btn" data-chance="35" onclick="applyChancePreset(35)">35%</button>
+    <button type="button" class="preset-btn chance-btn" data-chance="50" onclick="applyChancePreset(50)">50%</button>
+    <button type="button" class="preset-btn chance-btn" data-chance="75" onclick="applyChancePreset(75)">75%</button>
+  `;
+  wheelCard.insertBefore(row, btn);
 }
 
 function updateWheelRing(chance) {
   const winDeg = Math.max(0, Math.min(360, (chance / 100) * 360));
-  const winEnd = winDeg;
   const loseColor = "var(--lose-zone)";
   const winColor = "var(--accent)";
   const goldColor = "var(--gold)";
 
   let stops;
-  if (winEnd <= GOLD_START_DEG) {
+  if (winDeg <= GOLD_START_DEG) {
     stops = `
-      ${winColor} 0deg ${winEnd}deg,
-      ${loseColor} ${winEnd}deg ${GOLD_START_DEG}deg,
+      ${winColor} 0deg ${winDeg}deg,
+      ${loseColor} ${winDeg}deg ${GOLD_START_DEG}deg,
       ${goldColor} ${GOLD_START_DEG}deg ${GOLD_END_DEG}deg,
       ${loseColor} ${GOLD_END_DEG}deg 360deg
     `;
-  } else if (winEnd <= GOLD_END_DEG) {
+  } else if (winDeg <= GOLD_END_DEG) {
     stops = `
       ${winColor} 0deg ${GOLD_START_DEG}deg,
       ${goldColor} ${GOLD_START_DEG}deg ${GOLD_END_DEG}deg,
@@ -353,8 +383,8 @@ function updateWheelRing(chance) {
     stops = `
       ${winColor} 0deg ${GOLD_START_DEG}deg,
       ${goldColor} ${GOLD_START_DEG}deg ${GOLD_END_DEG}deg,
-      ${winColor} ${GOLD_END_DEG}deg ${winEnd}deg,
-      ${loseColor} ${winEnd}deg 360deg
+      ${winColor} ${GOLD_END_DEG}deg ${winDeg}deg,
+      ${loseColor} ${winDeg}deg 360deg
     `;
   }
 
@@ -483,11 +513,15 @@ function renderTargets() {
       <img src="${giftUrl(g.file)}" alt="${g.name}" />
       <div class="item-name">${g.name}</div>
       <div class="item-price">★ ${g.price}</div>
+      <div class="item-tier">${g.tier}</div>
     </div>
   `).join("");
 }
 
 function renderUpgrader() {
+  hideTopGoldHud();
+  ensurePresetsRow();
+
   const user = getCurrentUser();
   if (!user) return;
   const inv = user.inventory || [];
@@ -516,18 +550,14 @@ function renderUpgrader() {
 
   renderInventoryPanel();
   renderTargets();
-  renderGoldHud();
   updateChance();
 }
 
 function spinOnce(targetGift, chance) {
-  const wheelWrap = document.getElementById("wheel-wrap");
   const wheelArrow = document.getElementById("wheel-arrow");
-  const resEl = document.getElementById("upgrade-result");
   isSpinning = true;
   document.getElementById("upgrade-btn").disabled = true;
 
-  // Стрелка свободно крутится по всему кругу (0°–360°)
   const stopDeg = Math.random() * 360;
   const winEndDeg = (chance / 100) * 360;
   const hitGold = stopDeg >= GOLD_START_DEG && stopDeg <= GOLD_END_DEG;
@@ -537,21 +567,24 @@ function spinOnce(targetGift, chance) {
   const delta = ((stopDeg - currentMod) + 360) % 360;
   arrowRotation += 360 * 6 + delta;
   wheelArrow.style.transform = `rotate(${arrowRotation}deg)`;
-  wheelWrap.classList.toggle("gold-active", hitGold || autoChainActive);
+
+  if (hitGold || autoChainActive) {
+    setGoldGlow(true);
+  }
 
   setTimeout(async () => {
     if (hitGold) {
       goldHits += 1;
       if (goldHits % 2 === 0) defuseCount += 1;
       goldChain *= 2;
-      lastWonGift = { id: targetGift.id, name: targetGift.name, price: targetGift.price, file: targetGift.file };
+      lastWonGift = { id: targetGift.id, name: targetGift.name, price: targetGift.price, tier: targetGift.tier, file: targetGift.file };
       autoChainActive = true;
+      setGoldGlow(true);
 
       const nextTarget = getNextX2Target(targetGift);
       selectedTargetId = nextTarget.id;
-      resEl.className = "upgrade-result win";
-      resEl.textContent = `ЗОЛОТО! Авто x2 -> цель ${nextTarget.name} (дефузов: ${defuseCount})`;
-      renderGoldHud();
+      const defuseText = defuseCount > 0 ? ` • дефузов: ${defuseCount}` : "";
+      setCenterStatus(`ЗОЛОТО x${goldChain}${defuseText} -> ${nextTarget.name}`, "gold");
       renderUpgrader();
 
       setTimeout(() => spinOnce(nextTarget, Math.max(15, Math.min(75, Number((chance * 0.85).toFixed(1))))), 900);
@@ -559,12 +592,12 @@ function spinOnce(targetGift, chance) {
     }
 
     if (isWin) {
-      lastWonGift = { id: targetGift.id, name: targetGift.name, price: targetGift.price, file: targetGift.file };
+      lastWonGift = { id: targetGift.id, name: targetGift.name, price: targetGift.price, tier: targetGift.tier, file: targetGift.file };
       if (autoChainActive) {
         const nextTarget = getNextX2Target(targetGift);
         selectedTargetId = nextTarget.id;
-        resEl.className = "upgrade-result win";
-        resEl.textContent = `x2 взято! Продолжаем до ${nextTarget.name}...`;
+        const defuseText = defuseCount > 0 ? ` • дефузов: ${defuseCount}` : "";
+        setCenterStatus(`x${goldChain}${defuseText} -> ${nextTarget.name}`, "gold");
         renderUpgrader();
         setTimeout(() => spinOnce(nextTarget, Math.max(15, Math.min(75, Number((chance * 0.85).toFixed(1))))), 900);
         return;
@@ -576,13 +609,11 @@ function spinOnce(targetGift, chance) {
       });
       if (updated) await pushStateToSupabase(updated.balance, updated.inventory, defuseCount);
 
-      resEl.className = "upgrade-result win";
-      resEl.textContent = `ВЫИГРЫШ! ${targetGift.name} добавлен в инвентарь.`;
+      setCenterStatus(`ВЫИГРЫШ! ${targetGift.name} добавлен в инвентарь.`, "win");
       lastWonGift = null;
       goldChain = 1;
-      wheelWrap.classList.remove("gold-active");
+      setGoldGlow(false);
       isSpinning = false;
-      renderGoldHud();
       renderApp();
       return;
     }
@@ -591,10 +622,8 @@ function spinOnce(targetGift, chance) {
       defuseCount -= 1;
       const u = getCurrentUser();
       if (u) await pushStateToSupabase(u.balance, u.inventory, defuseCount);
-      resEl.className = "upgrade-result win";
-      resEl.textContent = `ДЕФУЗ спас! Осталось: ${defuseCount}. Крутим ещё раз...`;
-      renderGoldHud();
-      setTimeout(() => spinOnce(targetGift, chance), 800);
+      setCenterStatus(`ДЕФУЗ спас! Осталось: ${defuseCount} (x${goldChain})`, "gold");
+      setTimeout(() => spinOnce(targetGift, chance), 850);
       return;
     }
 
@@ -605,11 +634,9 @@ function spinOnce(targetGift, chance) {
         u.inventory.push(prize);
       });
       if (updated) await pushStateToSupabase(updated.balance, updated.inventory, defuseCount);
-      resEl.className = "upgrade-result win";
-      resEl.textContent = `Цепь стоп! Забираешь последний трофей: ${prize.name}.`;
+      setCenterStatus(`Цепь x${goldChain} стоп! Трофей: ${prize.name}`, "win");
     } else {
-      resEl.className = "upgrade-result lose";
-      resEl.textContent = "ПРОИГРЫШ! Стрелка остановилась в зоне проигрыша.";
+      setCenterStatus("ПРОИГРЫШ! Стрелка остановилась в зоне проигрыша.", "lose");
     }
 
     lastWonGift = null;
@@ -619,9 +646,8 @@ function spinOnce(targetGift, chance) {
     chanceOverride = null;
     document.getElementById("bet-stars").value = 0;
     highlightChanceButtons();
-    wheelWrap.classList.remove("gold-active");
+    setGoldGlow(false);
     isSpinning = false;
-    renderGoldHud();
     renderApp();
   }, 3450);
 }
@@ -649,9 +675,7 @@ async function runUpgrade() {
   });
   await pushStateToSupabase(nextBalance, nextInv, defuseCount);
 
-  const resEl = document.getElementById("upgrade-result");
-  resEl.className = "upgrade-result";
-  resEl.textContent = "Крутится...";
+  setCenterStatus("Крутится...", "");
   spinOnce(target, chance);
 }
 
