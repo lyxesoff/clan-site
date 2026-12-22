@@ -3,6 +3,10 @@ const SESSION_KEY = "nft_upgrader_current_user_id";
 const BOT_API_URL = "https://nftgiftupgrader-1.onrender.com";
 const ADMIN_TG_ID = "5125109958";
 
+// Подставь свои данные проекта из Supabase -> Settings -> API
+const SUPABASE_URL = "https://YOUR_PROJECT.supabase.co";
+const SUPABASE_ANON_KEY = "YOUR_SUPABASE_ANON_KEY";
+
 // Узкая золотая зона ровно по центру снизу (~1.7% круга)
 const GOLD_START_DEG = 177;
 const GOLD_END_DEG = 183;
@@ -38,7 +42,7 @@ const giftUrl = (file) => encodeURI(`fotki/${file}`);
 let currentEditField = null;
 let selectedInvIndex = null;
 let selectedTargetId = null;
-let chanceOverride = null; // null | 35 | 50 | 75
+let chanceOverride = null;
 let arrowRotation = 0;
 let isSpinning = false;
 let isTopupSending = false;
@@ -69,6 +73,54 @@ function updateCurrentUser(mutator) {
 function showError(id, msg) { const el = document.getElementById(id); el.textContent = msg; el.classList.remove("hidden"); }
 function hideError(id) { const el = document.getElementById(id); el.textContent = ""; el.classList.add("hidden"); }
 const normUser = (v) => v.trim().replace(/^@+/, "");
+
+// SUPABASE BALANCE SYNC
+async function syncBalanceFromSupabase() {
+  const user = getCurrentUser();
+  if (!user || SUPABASE_URL.includes("YOUR_PROJECT") || SUPABASE_ANON_KEY.includes("YOUR_SUPABASE")) return;
+
+  try {
+    const qId = encodeURIComponent(user.tgId);
+    const qUser = encodeURIComponent(user.username);
+    const url = `${SUPABASE_URL}/rest/v1/profiles?or=(tg_id.eq.${qId},username.ilike.${qUser})&select=balance`;
+    const res = await fetch(url, {
+      headers: {
+        apikey: SUPABASE_ANON_KEY,
+        Authorization: `Bearer ${SUPABASE_ANON_KEY}`
+      }
+    });
+    if (!res.ok) return;
+    const rows = await res.json();
+    if (Array.isArray(rows) && rows.length > 0) {
+      const dbBalance = Number(rows[0].balance || 0);
+      updateCurrentUser(u => { u.balance = dbBalance; });
+      document.getElementById("header-balance").textContent = dbBalance;
+      document.getElementById("profile-balance").textContent = dbBalance;
+    }
+  } catch {
+    // игнорируем сетевые ошибки при фоне
+  }
+}
+
+async function pushBalanceToSupabase(balance) {
+  const user = getCurrentUser();
+  if (!user || SUPABASE_URL.includes("YOUR_PROJECT") || SUPABASE_ANON_KEY.includes("YOUR_SUPABASE")) return;
+
+  try {
+    const qId = encodeURIComponent(user.tgId);
+    await fetch(`${SUPABASE_URL}/rest/v1/profiles?tg_id=eq.${qId}`, {
+      method: "PATCH",
+      headers: {
+        apikey: SUPABASE_ANON_KEY,
+        Authorization: `Bearer ${SUPABASE_ANON_KEY}`,
+        "Content-Type": "application/json"
+      },
+      body: JSON.stringify({ balance })
+    });
+  } catch {
+    // игнорируем
+  }
+}
 
 // AUTH
 function switchAuthTab(tab) {
@@ -158,11 +210,12 @@ function buyGift(giftId) {
   if (!user) return;
   if ((user.balance || 0) < gift.price) return alert("Недостаточно звёзд ★");
 
-  updateCurrentUser(u => {
+  const updated = updateCurrentUser(u => {
     u.balance -= gift.price;
     u.inventory = u.inventory || [];
     u.inventory.push({ id: gift.id, name: gift.name, price: gift.price, file: gift.file });
   });
+  if (updated) pushBalanceToSupabase(updated.balance);
   renderApp();
 }
 
@@ -464,10 +517,11 @@ function runUpgrade() {
 
   const chance = getChance();
   const invIdx = selectedInvIndex;
-  updateCurrentUser(u => {
+  const updated = updateCurrentUser(u => {
     u.balance -= betStars;
     u.inventory.splice(invIdx, 1);
   });
+  if (updated) pushBalanceToSupabase(updated.balance);
 
   const resEl = document.getElementById("upgrade-result");
   resEl.className = "upgrade-result";
@@ -521,7 +575,7 @@ function handleEditSubmit(e) {
   renderApp();
 }
 
-// TOPUP (без редиректа на t.me)
+// TOPUP
 function updateTopupPreview() {
   const user = getCurrentUser();
   if (!user) return;
@@ -564,7 +618,8 @@ async function startTelegramTopup() {
       preview.textContent = "Бот не смог написать этому ID — пусть пользователь нажмёт /start в боте.";
       return;
     }
-    preview.textContent = "Запрос отправлен! Подтверждение уже в боте.";
+    preview.textContent = "Запрос отправлен! Подтверди в боте — баланс обновится.";
+    setTimeout(syncBalanceFromSupabase, 2000);
   } catch {
     preview.textContent = "Нет связи с сервером бота (если Render уснул — подожди 30–50 сек и нажми снова).";
   } finally {
@@ -587,6 +642,8 @@ function renderApp() {
 
   renderShop();
   renderUpgrader();
+  syncBalanceFromSupabase();
 }
 
 renderApp();
+setInterval(syncBalanceFromSupabase, 10000);
