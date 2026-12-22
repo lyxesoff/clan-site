@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>NFT Upgrader</title>
+  <title>NFT Upgrader — mywolfclan.online</title>
   <link rel="stylesheet" href="style.css" />
 </head>
 <body>
@@ -59,12 +59,14 @@
       <section id="page-upgrader" class="page">
         <div class="upgrader-top">
           <div class="slot-card">
-            <div class="slot-title">Ваш подарок / ставка</div>
-            <div id="source-slot" class="slot-box empty">Выберите в инвентаре</div>
+            <div class="slot-title">Ваш подарок + доп. ★</div>
+            <div id="source-slot" class="slot-box empty">Выберите подарок в инвентаре</div>
             <div class="bet-row">
-              <input type="number" id="bet-stars" min="0" value="0" placeholder="Звёзды ★" oninput="updateChance()" />
+              <input type="number" id="bet-stars" min="0" step="1" value="0" placeholder="0 или от 10 ★" oninput="updateChance()" />
+              <button class="btn-small" onclick="fillFullBalance()">Макс</button>
               <button class="btn-small" onclick="clearSource()">Сброс</button>
             </div>
+            <div class="hint-text">Звёзды можно добавить только вместе с подарком (0 или от 10 ★).</div>
           </div>
 
           <div class="wheel-card">
@@ -170,18 +172,16 @@
     </div>
   </div>
 
-  <!-- МОДАЛКА ПОПОЛНЕНИЯ (+) -->
+  <!-- МОДАЛКА ПОПОЛНЕНИЯ (+ Stars Telegram) -->
   <div id="topup-modal" class="modal hidden">
     <div class="modal-card">
-      <h3>Пополнение баланса</h3>
-      <p class="muted" style="margin-bottom: 12px;">Тестовое пополнение (позже подключим оплату через бота):</p>
-      <div class="topup-presets">
-        <button class="btn-small" onclick="addTestBalance(50)">+50 ★</button>
-        <button class="btn-small" onclick="addTestBalance(200)">+200 ★</button>
-        <button class="btn-small" onclick="addTestBalance(1000)">+1000 ★</button>
-      </div>
+      <h3>+ Stars Telegram</h3>
+      <p class="muted" style="margin-bottom: 10px;">Сайт: <b>https://mywolfclan.online</b></p>
+      <input type="number" id="topup-amount" min="10" step="1" value="50" placeholder="Введите сколько звёзд хотите" oninput="updateTopupPreview()" />
+      <div id="topup-preview" class="muted" style="margin: 10px 0;"></div>
       <div class="modal-actions">
         <button type="button" class="btn-secondary" onclick="closeTopupModal()">Закрыть</button>
+        <button type="button" class="btn-primary" onclick="startTelegramTopup()">Покупка</button>
       </div>
     </div>
   </div>
