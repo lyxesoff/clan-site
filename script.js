@@ -1,11 +1,11 @@
 const USERS_KEY = "nft_upgrader_users";
 const SESSION_KEY = "nft_upgrader_current_user_id";
-const BOT_USERNAME = "твои_бот_username"; // без @
+const BOT_API_URL = "https://nftgiftupgrader-1.onrender.com";
 const ADMIN_TG_ID = "5125109958";
 
-// Золотая зона внизу (около 180°, так как 0° сверху)
-const GOLD_START_DEG = 166;
-const GOLD_END_DEG = 194;
+// Узкая золотая зона ровно по центру снизу (~1.7% круга)
+const GOLD_START_DEG = 177;
+const GOLD_END_DEG = 183;
 
 const GIFTS = [
   { id: "teddy", name: "Teddy Bear", price: 15, file: "Teddy Bear.webp" },
@@ -38,8 +38,10 @@ const giftUrl = (file) => encodeURI(`fotki/${file}`);
 let currentEditField = null;
 let selectedInvIndex = null;
 let selectedTargetId = null;
+let chanceOverride = null; // null | 35 | 50 | 75
 let arrowRotation = 0;
 let isSpinning = false;
+let isTopupSending = false;
 
 let goldHits = 0;
 let defuseCount = 0;
@@ -119,6 +121,7 @@ function logout() {
   localStorage.removeItem(SESSION_KEY);
   selectedInvIndex = null;
   selectedTargetId = null;
+  chanceOverride = null;
   goldHits = 0;
   defuseCount = 0;
   goldChain = 1;
@@ -165,22 +168,19 @@ function buyGift(giftId) {
 
 // GOLD HUD
 function renderGoldHud() {
-  const hitsEl = document.getElementById("gold-hits");
-  const defEl = document.getElementById("defuse-count");
-  const chainEl = document.getElementById("gold-chain");
-  if (hitsEl) hitsEl.textContent = goldHits;
-  if (defEl) defEl.textContent = defuseCount;
-  if (chainEl) chainEl.textContent = `x${goldChain}`;
+  document.getElementById("gold-hits").textContent = goldHits;
+  document.getElementById("defuse-count").textContent = defuseCount;
+  document.getElementById("gold-chain").textContent = `x${goldChain}`;
 }
 
 function updateWheelRing(chance) {
   const winDeg = (chance / 100) * 360;
   document.getElementById("wheel-ring").style.background = `
     conic-gradient(
-      var(--accent) 0deg ${winDeg}deg,
-      var(--surface-2) ${winDeg}deg ${GOLD_START_DEG}deg,
-      #ffd700 ${GOLD_START_DEG}deg ${GOLD_END_DEG}deg,
-      var(--surface-2) ${GOLD_END_DEG}deg 360deg
+      var(--accent) 0deg ${Math.min(winDeg, GOLD_START_DEG)}deg,
+      var(--surface-2) ${Math.min(winDeg, GOLD_START_DEG)}deg ${GOLD_START_DEG}deg,
+      var(--gold) ${GOLD_START_DEG}deg ${GOLD_END_DEG}deg,
+      ${winDeg > GOLD_END_DEG ? `var(--accent) ${GOLD_END_DEG}deg ${winDeg}deg, var(--surface-2) ${winDeg}deg 360deg` : `var(--surface-2) ${GOLD_END_DEG}deg 360deg`}
     )
   `;
 }
@@ -189,6 +189,47 @@ function getNextX2Target(currentTarget) {
   const doubled = currentTarget.price * 2;
   const higher = GIFTS.filter(g => g.price >= doubled).sort((a, b) => a.price - b.price);
   return higher[0] || GIFTS[GIFTS.length - 1];
+}
+
+// PRESETS
+function applyMultiplier(mult) {
+  if (isSpinning) return;
+  const user = getCurrentUser();
+  const inv = user?.inventory || [];
+  const hasItem = selectedInvIndex !== null && inv[selectedInvIndex];
+  if (!hasItem) return alert("Сначала выберите подарок в инвентаре.");
+
+  const betStars = getValidatedBetStars(user, true) || 0;
+  const totalInput = inv[selectedInvIndex].price + betStars;
+  const desired = totalInput * mult;
+
+  const target = GIFTS.reduce((best, g) =>
+    Math.abs(g.price - desired) < Math.abs(best.price - desired) ? g : best
+  , GIFTS[0]);
+
+  chanceOverride = null;
+  selectedTargetId = target.id;
+  highlightChanceButtons();
+  renderUpgrader();
+}
+
+function applyChancePreset(val) {
+  if (isSpinning) return;
+  chanceOverride = chanceOverride === val ? null : val;
+  highlightChanceButtons();
+  updateChance();
+}
+
+function highlightChanceButtons() {
+  document.querySelectorAll(".chance-btn").forEach(btn => {
+    btn.classList.toggle("active", Number(btn.dataset.chance) === chanceOverride);
+  });
+}
+
+function onInputChange() {
+  chanceOverride = null;
+  highlightChanceButtons();
+  updateChance();
 }
 
 // UPGRADER
@@ -208,7 +249,7 @@ function fillFullBalance() {
   if (!hasItem) return alert("Сначала выберите подарок в инвентаре.");
   if ((user.balance || 0) < 10) return alert("Минимум для доплаты звёздами — 10 ★.");
   document.getElementById("bet-stars").value = user.balance;
-  updateChance();
+  onInputChange();
 }
 
 function getChance() {
@@ -218,6 +259,8 @@ function getChance() {
   const inv = user.inventory || [];
   const hasItem = selectedInvIndex !== null && inv[selectedInvIndex];
   if (!target || !hasItem) return 0;
+
+  if (chanceOverride !== null) return chanceOverride;
 
   const betStars = getValidatedBetStars(user, true);
   if (betStars === null) return 0;
@@ -242,13 +285,17 @@ function selectInventory(idx) {
 function clearSource() {
   if (isSpinning) return;
   selectedInvIndex = null;
+  chanceOverride = null;
   document.getElementById("bet-stars").value = 0;
+  highlightChanceButtons();
   renderUpgrader();
 }
 
 function selectTarget(id) {
   if (isSpinning) return;
   selectedTargetId = id;
+  chanceOverride = null;
+  highlightChanceButtons();
   renderUpgrader();
 }
 
@@ -284,11 +331,11 @@ function renderUpgrader() {
   if (target) {
     targetSlot.classList.remove("empty");
     targetSlot.innerHTML = `<img src="${giftUrl(target.file)}" /><div>${target.name}</div>`;
-    document.getElementById("target-price").textContent = `Цена: ★ ${target.price}`;
+    document.getElementById("target-price").textContent = `ЦЕНА: ★ ${target.price}`;
   } else {
     targetSlot.classList.add("empty");
     targetSlot.textContent = "Выберите справа снизу";
-    document.getElementById("target-price").textContent = "Цена: —";
+    document.getElementById("target-price").textContent = "ЦЕНА: —";
   }
 
   document.getElementById("inv-count").textContent = `${inv.length} шт.`;
@@ -333,7 +380,7 @@ function spinOnce(targetGift, chance) {
       const nextTarget = getNextX2Target(targetGift);
       selectedTargetId = nextTarget.id;
       resEl.className = "upgrade-result win";
-      resEl.textContent = `ЗОЛОТО! Авто x2 → цель ${nextTarget.name} (дефузов: ${defuseCount})`;
+      resEl.textContent = `ЗОЛОТО! Авто x2 -> цель ${nextTarget.name} (дефузов: ${defuseCount})`;
       renderGoldHud();
       renderUpgrader();
 
@@ -358,7 +405,7 @@ function spinOnce(targetGift, chance) {
         u.inventory.push(lastWonGift);
       });
       resEl.className = "upgrade-result win";
-      resEl.textContent = `Выигрыш! ${targetGift.name} добавлен в инвентарь.`;
+      resEl.textContent = `ВЫИГРЫШ! ${targetGift.name} добавлен в инвентарь.`;
       lastWonGift = null;
       goldChain = 1;
       wheelWrap.classList.remove("gold-active");
@@ -387,14 +434,16 @@ function spinOnce(targetGift, chance) {
       resEl.textContent = `Цепь стоп! Забираешь последний трофей: ${prize.name}.`;
     } else {
       resEl.className = "upgrade-result lose";
-      resEl.textContent = "Проигрыш! Стрелка прошла мимо зоны.";
+      resEl.textContent = "ПРОИГРЫШ! Стрелка прошла мимо зоны.";
     }
 
     lastWonGift = null;
     goldChain = 1;
     autoChainActive = false;
     selectedInvIndex = null;
+    chanceOverride = null;
     document.getElementById("bet-stars").value = 0;
+    highlightChanceButtons();
     wheelWrap.classList.remove("gold-active");
     isSpinning = false;
     renderGoldHud();
@@ -472,7 +521,7 @@ function handleEditSubmit(e) {
   renderApp();
 }
 
-// TOPUP
+// TOPUP (без редиректа на t.me)
 function updateTopupPreview() {
   const user = getCurrentUser();
   if (!user) return;
@@ -489,13 +538,38 @@ function openTopupModal() {
 }
 function closeTopupModal() { document.getElementById("topup-modal").classList.add("hidden"); }
 
-function startTelegramTopup() {
+async function startTelegramTopup() {
+  if (isTopupSending) return;
   const user = getCurrentUser();
   if (!user) return;
   const amount = Math.floor(Number(document.getElementById("topup-amount").value) || 0);
   if (amount < 10) return alert("Минимум 10 ★.");
-  const payload = encodeURIComponent(`topup_${user.username}_${user.tgId}_${amount}`);
-  window.open(`https://t.me/${BOT_USERNAME}?start=${payload}`, "_blank");
+
+  const preview = document.getElementById("topup-preview");
+  isTopupSending = true;
+  preview.textContent = "Отправляем запрос в бота...";
+
+  try {
+    const res = await fetch(`${BOT_API_URL}/topup-request`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        username: user.username,
+        tg_id: user.tgId,
+        amount
+      })
+    });
+    const data = await res.json();
+    if (!res.ok || !data.ok) {
+      preview.textContent = "Бот не смог написать этому ID — пусть пользователь нажмёт /start в боте.";
+      return;
+    }
+    preview.textContent = "Запрос отправлен! Подтверждение уже в боте.";
+  } catch {
+    preview.textContent = "Нет связи с сервером бота (если Render уснул — подожди 30–50 сек и нажми снова).";
+  } finally {
+    isTopupSending = false;
+  }
 }
 
 // RENDER
