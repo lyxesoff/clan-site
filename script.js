@@ -6,9 +6,13 @@ const ADMIN_TG_ID = "5125109958";
 const SUPABASE_URL = "https://vmvtbjfzdckeqlxszutq.supabase.co";
 const SUPABASE_ANON_KEY = "sb_publishable_fHvtt5FPQjzUyCEQu-0zUw_sw8SXuOz";
 
-// Золотая зона строго внизу (177°–183°)
-const GOLD_START_DEG = 177;
-const GOLD_END_DEG = 183;
+const BUY_COOLDOWN_MS = 1200;
+
+// Золотая зона строго по центру снизу (177°–183°)
+const GOLD_CENTER_DEG = 180;
+const GOLD_HALF_DEG = 3;
+const GOLD_START_DEG = GOLD_CENTER_DEG - GOLD_HALF_DEG;
+const GOLD_END_DEG = GOLD_CENTER_DEG + GOLD_HALF_DEG;
 
 const GIFTS = [
   { id: "heart", name: "Heart", price: 15, tier: "Обычный", file: "Heart.webp" },
@@ -38,14 +42,16 @@ const GIFTS = [
 const giftUrl = (file) => encodeURI(`fotki/${file}`);
 
 let currentEditField = null;
-let selectedInvIndex = null;
+let selectedInvIndices = [];
 let selectedTargetId = null;
-let chanceOverride = null;
+let activeMultiplier = null;
 let arrowRotation = 0;
 let isSpinning = false;
 let isTopupSending = false;
 let isBuying = false;
 let isSyncing = false;
+let lastBuyAt = 0;
+let toastTimer = null;
 let activeBottomTab = "inventory";
 
 let goldHits = 0;
@@ -75,12 +81,44 @@ function showError(id, msg) { const el = document.getElementById(id); el.textCon
 function hideError(id) { const el = document.getElementById(id); el.textContent = ""; el.classList.add("hidden"); }
 const normUser = (v) => v.trim().replace(/^@+/, "");
 
+function showToast(message, type = "error", duration = 2400) {
+  let el = document.getElementById("toast-center");
+  if (!el) {
+    el = document.createElement("div");
+    el.id = "toast-center";
+    el.className = "toast-center";
+    document.body.appendChild(el);
+  }
+  el.textContent = message;
+  el.className = `toast-center ${type} show`;
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => {
+    el.classList.remove("show");
+  }, duration);
+}
+
+function setShopButtonsDisabled(disabled) {
+  document.querySelectorAll("#shop-grid button, #inventory-grid button").forEach((btn) => {
+    btn.disabled = disabled;
+  });
+}
+
 function sbHeaders(extra = {}) {
   return {
     apikey: SUPABASE_ANON_KEY,
     Authorization: `Bearer ${SUPABASE_ANON_KEY}`,
     ...extra
   };
+}
+
+function getSelectedInvSum(inv) {
+  if (!Array.isArray(inv) || !selectedInvIndices.length) return 0;
+  return selectedInvIndices.reduce((sum, idx) => sum + (inv[idx]?.price || 0), 0);
+}
+
+function cleanSelectedIndices(inv) {
+  const len = Array.isArray(inv) ? inv.length : 0;
+  selectedInvIndices = selectedInvIndices.filter(i => Number.isInteger(i) && i >= 0 && i < len);
 }
 
 // SUPABASE SYNC
@@ -108,10 +146,12 @@ async function syncFromSupabase() {
       u.inventory = dbInventory;
     });
     defuseCount = dbDefuses;
+    cleanSelectedIndices(dbInventory);
 
     document.getElementById("header-balance").textContent = dbBalance;
     document.getElementById("profile-balance").textContent = dbBalance;
     renderInventoryPanel();
+    updateChance();
   } catch {
     // игнорируем сетевые сбои
   } finally {
@@ -193,9 +233,9 @@ function handleLogin(e) {
 
 function logout() {
   localStorage.removeItem(SESSION_KEY);
-  selectedInvIndex = null;
+  selectedInvIndices = [];
   selectedTargetId = null;
-  chanceOverride = null;
+  activeMultiplier = null;
   goldHits = 0;
   defuseCount = 0;
   goldChain = 1;
@@ -213,7 +253,6 @@ function switchPage(page) {
   });
 }
 
-// Убираем верхний счётчик золота/дефузов/цепочки, если он есть в HTML
 function hideTopGoldHud() {
   const hud = document.querySelector(".gold-hud");
   if (hud) hud.classList.add("hidden");
@@ -264,6 +303,8 @@ function renderInventoryPanel() {
   const user = getCurrentUser();
   if (!user) return;
   const inv = Array.isArray(user.inventory) ? user.inventory : [];
+  cleanSelectedIndices(inv);
+
   const grid = document.getElementById("inventory-grid");
   const countEl = document.getElementById("inv-count");
   if (countEl) countEl.textContent = `${inv.length} шт.`;
@@ -283,7 +324,7 @@ function renderInventoryPanel() {
 
   grid.innerHTML = inv.length
     ? inv.map((item, i) => `
-        <div class="item-card ${selectedInvIndex === i ? "selected" : ""}" onclick="selectInventory(${i})">
+        <div class="item-card ${selectedInvIndices.includes(i) ? "selected" : ""}" onclick="selectInventory(${i})">
           <img src="${giftUrl(item.file)}" alt="${item.name}" />
           <div class="item-name">${item.name}</div>
           <div class="item-price">★ ${item.price}</div>
@@ -308,85 +349,113 @@ function renderShop() {
 }
 
 async function buyGift(giftId) {
-  if (isBuying) return;
-  const gift = GIFTS.find(g => g.id === giftId);
+  const now = Date.now();
+  if (isBuying || isSpinning) return;
+  if (now - lastBuyAt < BUY_COOLDOWN_MS) {
+    showToast("Подожди секунду — анти-спам покупок", "gold", 1200);
+    return;
+  }
+
+  const gift = GIFTS.find((g) => g.id === giftId);
   const user = getCurrentUser();
   if (!gift || !user) return;
 
-  const currentBalance = Number(user.balance || 0);
-  if (currentBalance < gift.price) return alert("Недостаточно звёзд ★");
-
   isBuying = true;
-  const newBalance = currentBalance - gift.price;
-  const newInventory = [...(user.inventory || []), { id: gift.id, name: gift.name, price: gift.price, tier: gift.tier, file: gift.file }];
+  lastBuyAt = now;
+  setShopButtonsDisabled(true);
 
-  updateCurrentUser(u => {
-    u.balance = newBalance;
-    u.inventory = newInventory;
-  });
-  document.getElementById("header-balance").textContent = newBalance;
-  document.getElementById("profile-balance").textContent = newBalance;
-  renderInventoryPanel();
+  try {
+    const qId = encodeURIComponent(user.tgId);
+    const res = await fetch(
+      `${SUPABASE_URL}/rest/v1/profiles?tg_id=eq.${qId}&select=balance,inventory,defuse_kits`,
+      { headers: sbHeaders() }
+    );
 
-  const saved = await pushStateToSupabase(newBalance, newInventory, defuseCount);
-  isBuying = false;
+    let currentBalance = Number(user.balance || 0);
+    let currentInventory = Array.isArray(user.inventory) ? [...user.inventory] : [];
+    let currentDefuses = defuseCount;
 
-  if (!saved) {
-    alert("Не удалось сохранить покупку в Supabase. Обновим данные.");
-    await syncFromSupabase();
-    return;
+    if (res.ok) {
+      const rows = await res.json();
+      if (Array.isArray(rows) && rows.length > 0) {
+        currentBalance = Number(rows[0].balance ?? currentBalance);
+        currentInventory = Array.isArray(rows[0].inventory) ? rows[0].inventory : currentInventory;
+        currentDefuses = Number(rows[0].defuse_kits ?? currentDefuses);
+      }
+    }
+
+    if (currentBalance < gift.price) {
+      showToast(`Недостаточно звёзд ★ (нужно ${gift.price})`, "error");
+      return;
+    }
+
+    const newBalance = currentBalance - gift.price;
+    const newInventory = [
+      ...currentInventory,
+      { id: gift.id, name: gift.name, price: gift.price, tier: gift.tier, file: gift.file }
+    ];
+
+    const saved = await pushStateToSupabase(newBalance, newInventory, currentDefuses);
+    if (!saved) {
+      showToast("Ошибка сохранения покупки в базе", "error");
+      return;
+    }
+
+    defuseCount = currentDefuses;
+    updateCurrentUser((u) => {
+      u.balance = newBalance;
+      u.inventory = newInventory;
+    });
+
+    showToast(`Куплено: ${gift.name} (-${gift.price} ★)`, "success", 1800);
+    renderApp();
+  } catch {
+    showToast("Сеть не ответила, попробуй ещё раз", "error");
+  } finally {
+    isBuying = false;
+    setShopButtonsDisabled(false);
   }
-  renderApp();
 }
 
-// КНОПКИ ПРЕСЕТОВ (x2, x3, x5, x10 и 35%, 50%, 75%)
+// ТОЛЬКО КНОПКИ ИКСОВ: x2, x3, x5, x10
 function ensurePresetsRow() {
   const wheelCard = document.querySelector(".wheel-card");
   const btn = document.getElementById("upgrade-btn");
-  if (!wheelCard || !btn || wheelCard.querySelector(".presets-row")) return;
+  if (!wheelCard || !btn) return;
 
-  const row = document.createElement("div");
-  row.className = "presets-row";
+  let row = wheelCard.querySelector(".presets-row");
+  if (!row) {
+    row = document.createElement("div");
+    row.className = "presets-row";
+    wheelCard.insertBefore(row, btn);
+  }
+
   row.innerHTML = `
-    <button type="button" class="preset-btn" onclick="applyMultiplier(2)">x2</button>
-    <button type="button" class="preset-btn" onclick="applyMultiplier(3)">x3</button>
-    <button type="button" class="preset-btn" onclick="applyMultiplier(5)">x5</button>
-    <button type="button" class="preset-btn" onclick="applyMultiplier(10)">x10</button>
-    <button type="button" class="preset-btn chance-btn" data-chance="35" onclick="applyChancePreset(35)">35%</button>
-    <button type="button" class="preset-btn chance-btn" data-chance="50" onclick="applyChancePreset(50)">50%</button>
-    <button type="button" class="preset-btn chance-btn" data-chance="75" onclick="applyChancePreset(75)">75%</button>
+    <button type="button" class="preset-btn mult-btn" data-mult="2" onclick="applyMultiplier(2)">x2</button>
+    <button type="button" class="preset-btn mult-btn" data-mult="3" onclick="applyMultiplier(3)">x3</button>
+    <button type="button" class="preset-btn mult-btn" data-mult="5" onclick="applyMultiplier(5)">x5</button>
+    <button type="button" class="preset-btn mult-btn" data-mult="10" onclick="applyMultiplier(10)">x10</button>
   `;
-  wheelCard.insertBefore(row, btn);
 }
 
+// Симметричная дуга выигрыша от низа (180°) вверх по обеим сторонам + золото (177°–183°)
 function updateWheelRing(chance) {
-  const winDeg = Math.max(0, Math.min(360, (chance / 100) * 360));
+  const clamped = Math.max(0, Math.min(100, Number(chance) || 0));
+  const halfWin = (clamped / 100) * 180;
+  const winStart = Math.max(0, GOLD_CENTER_DEG - halfWin);
+  const winEnd = Math.min(360, GOLD_CENTER_DEG + halfWin);
+
   const loseColor = "var(--lose-zone)";
   const winColor = "var(--accent)";
   const goldColor = "var(--gold)";
 
-  let stops;
-  if (winDeg <= GOLD_START_DEG) {
-    stops = `
-      ${winColor} 0deg ${winDeg}deg,
-      ${loseColor} ${winDeg}deg ${GOLD_START_DEG}deg,
-      ${goldColor} ${GOLD_START_DEG}deg ${GOLD_END_DEG}deg,
-      ${loseColor} ${GOLD_END_DEG}deg 360deg
-    `;
-  } else if (winDeg <= GOLD_END_DEG) {
-    stops = `
-      ${winColor} 0deg ${GOLD_START_DEG}deg,
-      ${goldColor} ${GOLD_START_DEG}deg ${GOLD_END_DEG}deg,
-      ${loseColor} ${GOLD_END_DEG}deg 360deg
-    `;
-  } else {
-    stops = `
-      ${winColor} 0deg ${GOLD_START_DEG}deg,
-      ${goldColor} ${GOLD_START_DEG}deg ${GOLD_END_DEG}deg,
-      ${winColor} ${GOLD_END_DEG}deg ${winDeg}deg,
-      ${loseColor} ${winDeg}deg 360deg
-    `;
-  }
+  const stops = [
+    `${loseColor} 0deg ${winStart}deg`,
+    `${winColor} ${winStart}deg ${GOLD_START_DEG}deg`,
+    `${goldColor} ${GOLD_START_DEG}deg ${GOLD_END_DEG}deg`,
+    `${winColor} ${GOLD_END_DEG}deg ${winEnd}deg`,
+    `${loseColor} ${winEnd}deg 360deg`
+  ].join(", ");
 
   document.getElementById("wheel-ring").style.background = `conic-gradient(${stops})`;
 }
@@ -397,44 +466,36 @@ function getNextX2Target(currentTarget) {
   return higher[0] || GIFTS[GIFTS.length - 1];
 }
 
-// PRESETS
+// Подбор подарка под выбранный икс (x2 / x3 / x5 / x10)
 function applyMultiplier(mult) {
   if (isSpinning) return;
   const user = getCurrentUser();
   const inv = user?.inventory || [];
-  const hasItem = selectedInvIndex !== null && inv[selectedInvIndex];
-  if (!hasItem) return alert("Сначала выберите подарок в инвентаре.");
+  cleanSelectedIndices(inv);
+  if (!selectedInvIndices.length) return showToast("Сначала выберите подарок в инвентаре", "error");
 
   const betStars = getValidatedBetStars(user, true) || 0;
-  const totalInput = inv[selectedInvIndex].price + betStars;
-  const desired = totalInput * mult;
+  const totalInput = getSelectedInvSum(inv) + betStars;
+  const minTargetPrice = totalInput * mult;
 
-  const target = GIFTS.reduce((best, g) =>
-    Math.abs(g.price - desired) < Math.abs(best.price - desired) ? g : best
-  , GIFTS[0]);
+  const sorted = [...GIFTS].sort((a, b) => a.price - b.price);
+  const target = sorted.find(g => g.price >= minTargetPrice) || sorted[sorted.length - 1];
 
-  chanceOverride = null;
-  selectedTargetId = target.id;
-  highlightChanceButtons();
+  activeMultiplier = activeMultiplier === mult ? null : mult;
+  selectedTargetId = activeMultiplier ? target.id : selectedTargetId;
+  highlightMultiplierButtons();
   renderUpgrader();
 }
 
-function applyChancePreset(val) {
-  if (isSpinning) return;
-  chanceOverride = chanceOverride === val ? null : val;
-  highlightChanceButtons();
-  updateChance();
-}
-
-function highlightChanceButtons() {
-  document.querySelectorAll(".chance-btn").forEach(btn => {
-    btn.classList.toggle("active", Number(btn.dataset.chance) === chanceOverride);
+function highlightMultiplierButtons() {
+  document.querySelectorAll(".mult-btn").forEach(btn => {
+    btn.classList.toggle("active", Number(btn.dataset.mult) === activeMultiplier);
   });
 }
 
 function onInputChange() {
-  chanceOverride = null;
-  highlightChanceButtons();
+  activeMultiplier = null;
+  highlightMultiplierButtons();
   updateChance();
 }
 
@@ -451,9 +512,9 @@ function fillFullBalance() {
   const user = getCurrentUser();
   if (!user) return;
   const inv = user.inventory || [];
-  const hasItem = selectedInvIndex !== null && inv[selectedInvIndex];
-  if (!hasItem) return alert("Сначала выберите подарок в инвентаре.");
-  if ((user.balance || 0) < 10) return alert("Минимум для доплаты звёздами — 10 ★.");
+  cleanSelectedIndices(inv);
+  if (!selectedInvIndices.length) return showToast("Сначала выберите подарок в инвентаре", "error");
+  if ((user.balance || 0) < 10) return showToast("Минимум для доплаты — 10 ★", "error");
   document.getElementById("bet-stars").value = user.balance;
   onInputChange();
 }
@@ -463,16 +524,16 @@ function getChance() {
   if (!user || !selectedTargetId) return 0;
   const target = GIFTS.find(g => g.id === selectedTargetId);
   const inv = user.inventory || [];
-  const hasItem = selectedInvIndex !== null && inv[selectedInvIndex];
-  if (!target || !hasItem) return 0;
-
-  if (chanceOverride !== null) return chanceOverride;
+  cleanSelectedIndices(inv);
+  if (!target || !selectedInvIndices.length) return 0;
 
   const betStars = getValidatedBetStars(user, true);
   if (betStars === null) return 0;
 
-  const totalInput = inv[selectedInvIndex].price + betStars;
-  return Math.max(1, Math.min(80, Number(((totalInput / target.price) * 80).toFixed(1))));
+  const totalInput = getSelectedInvSum(inv) + betStars;
+  if (target.price <= 0) return 0;
+  const rawChance = (totalInput / target.price) * 100;
+  return Math.max(1, Math.min(80, Number(rawChance.toFixed(1))));
 }
 
 function updateChance() {
@@ -484,24 +545,31 @@ function updateChance() {
 
 function selectInventory(idx) {
   if (isSpinning || activeBottomTab !== "inventory") return;
-  selectedInvIndex = selectedInvIndex === idx ? null : idx;
+  const pos = selectedInvIndices.indexOf(idx);
+  if (pos === -1) {
+    selectedInvIndices.push(idx);
+  } else {
+    selectedInvIndices.splice(pos, 1);
+  }
+  activeMultiplier = null;
+  highlightMultiplierButtons();
   renderUpgrader();
 }
 
 function clearSource() {
   if (isSpinning) return;
-  selectedInvIndex = null;
-  chanceOverride = null;
+  selectedInvIndices = [];
+  activeMultiplier = null;
   document.getElementById("bet-stars").value = 0;
-  highlightChanceButtons();
+  highlightMultiplierButtons();
   renderUpgrader();
 }
 
 function selectTarget(id) {
   if (isSpinning) return;
   selectedTargetId = id;
-  chanceOverride = null;
-  highlightChanceButtons();
+  activeMultiplier = null;
+  highlightMultiplierButtons();
   renderUpgrader();
 }
 
@@ -521,19 +589,25 @@ function renderTargets() {
 function renderUpgrader() {
   hideTopGoldHud();
   ensurePresetsRow();
+  highlightMultiplierButtons();
 
   const user = getCurrentUser();
   if (!user) return;
   const inv = user.inventory || [];
+  cleanSelectedIndices(inv);
 
   const sourceSlot = document.getElementById("source-slot");
-  const invItem = selectedInvIndex !== null ? inv[selectedInvIndex] : null;
-  if (invItem) {
+  if (selectedInvIndices.length) {
+    const sum = getSelectedInvSum(inv);
+    const first = inv[selectedInvIndices[0]];
+    const label = selectedInvIndices.length === 1
+      ? first.name
+      : `Выбрано: ${selectedInvIndices.length} шт.`;
     sourceSlot.classList.remove("empty");
-    sourceSlot.innerHTML = `<img src="${giftUrl(invItem.file)}" /><div>${invItem.name}</div><div class="item-price">★ ${invItem.price}</div>`;
+    sourceSlot.innerHTML = `<img src="${giftUrl(first.file)}" /><div>${label}</div><div class="item-price">★ ${sum}</div>`;
   } else {
     sourceSlot.classList.add("empty");
-    sourceSlot.textContent = "Выберите подарок в инвентаре";
+    sourceSlot.textContent = "Выберите 1 или несколько подарков";
   }
 
   const targetSlot = document.getElementById("target-slot");
@@ -559,9 +633,10 @@ function spinOnce(targetGift, chance) {
   document.getElementById("upgrade-btn").disabled = true;
 
   const stopDeg = Math.random() * 360;
-  const winEndDeg = (chance / 100) * 360;
-  const hitGold = stopDeg >= GOLD_START_DEG && stopDeg <= GOLD_END_DEG;
-  const isWin = hitGold || stopDeg <= winEndDeg;
+  const distFromBottom = Math.min(Math.abs(stopDeg - GOLD_CENTER_DEG), 360 - Math.abs(stopDeg - GOLD_CENTER_DEG));
+  const halfWinDeg = (chance / 100) * 180;
+  const hitGold = distFromBottom <= GOLD_HALF_DEG;
+  const isWin = hitGold || distFromBottom <= halfWinDeg;
 
   const currentMod = ((arrowRotation % 360) + 360) % 360;
   const delta = ((stopDeg - currentMod) + 360) % 360;
@@ -642,10 +717,10 @@ function spinOnce(targetGift, chance) {
     lastWonGift = null;
     goldChain = 1;
     autoChainActive = false;
-    selectedInvIndex = null;
-    chanceOverride = null;
+    selectedInvIndices = [];
+    activeMultiplier = null;
     document.getElementById("bet-stars").value = 0;
-    highlightChanceButtons();
+    highlightMultiplierButtons();
     setGoldGlow(false);
     isSpinning = false;
     renderApp();
@@ -657,18 +732,18 @@ async function runUpgrade() {
   const user = getCurrentUser();
   const target = GIFTS.find(g => g.id === selectedTargetId);
   const inv = user?.inventory || [];
-  const hasItem = selectedInvIndex !== null && inv[selectedInvIndex];
-  if (!user || !target || !hasItem) return;
+  cleanSelectedIndices(inv);
+  if (!user || !target || !selectedInvIndices.length) return;
 
   const betStars = getValidatedBetStars(user, true);
-  if (betStars === null) return alert("Доп. звёзды: 0 или от 10 до вашего баланса.");
+  if (betStars === null) return showToast("Доп. звёзды: 0 или от 10 до баланса", "error");
 
   const chance = getChance();
-  const invIdx = selectedInvIndex;
-  const nextInv = [...inv];
-  nextInv.splice(invIdx, 1);
+  const removeSet = new Set(selectedInvIndices);
+  const nextInv = inv.filter((_, i) => !removeSet.has(i));
   const nextBalance = Number(user.balance || 0) - betStars;
 
+  selectedInvIndices = [];
   updateCurrentUser(u => {
     u.balance = nextBalance;
     u.inventory = nextInv;
@@ -747,7 +822,7 @@ async function startTelegramTopup() {
   const user = getCurrentUser();
   if (!user) return;
   const amount = Math.floor(Number(document.getElementById("topup-amount").value) || 0);
-  if (amount < 10) return alert("Минимум 10 ★.");
+  if (amount < 10) return showToast("Минимум 10 ★", "error");
 
   const preview = document.getElementById("topup-preview");
   isTopupSending = true;
