@@ -70,7 +70,7 @@
           </div>
 
           <div class="wheel-card">
-            <div class="wheel-wrap">
+            <div class="wheel-wrap" id="wheel-wrap">
               <div class="wheel-ring" id="wheel-ring"></div>
               <div class="wheel-arrow" id="wheel-arrow">
                 <div class="arrow-needle"></div>
@@ -82,6 +82,11 @@
             </div>
             <button id="upgrade-btn" class="btn-upgrade" onclick="runUpgrade()">Апгрейд</button>
             <div id="upgrade-result" class="upgrade-result"></div>
+            <div class="gold-hud">
+              <span class="gold-pill">Золото: <b id="gold-hits">0</b></span>
+              <span class="gold-pill">Дефузы: <b id="defuse-count">0</b></span>
+              <span class="gold-pill">Цепочка: <b id="gold-chain">x1</b></span>
+            </div>
           </div>
 
           <div class="slot-card">
