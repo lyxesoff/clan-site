@@ -6,7 +6,7 @@ const ADMIN_TG_ID = "5125109958";
 const SUPABASE_URL = "https://vmvtbjfzdckeqlxszutq.supabase.co";
 const SUPABASE_ANON_KEY = "sb_publishable_fHvtt5FPQjzUyCEQu-0zUw_sw8SXuOz";
 
-// Узкая золотая зона ровно по центру снизу (~1.7% круга)
+// Золотая зона строго внизу (177°–183°)
 const GOLD_START_DEG = 177;
 const GOLD_END_DEG = 183;
 
@@ -42,7 +42,7 @@ let currentEditField = null;
 let selectedInvIndex = null;
 let selectedTargetId = null;
 let chanceOverride = null;
-let ringRotation = 0;
+let arrowRotation = 0;
 let isSpinning = false;
 let isTopupSending = false;
 let isBuying = false;
@@ -329,16 +329,36 @@ function renderGoldHud() {
 }
 
 function updateWheelRing(chance) {
-  const winDeg = (chance / 100) * 360;
-  document.getElementById("wheel-ring").style.background = `
-    conic-gradient(
-      var(--surface-2) 0deg ${GOLD_START_DEG - winDeg / 2}deg,
-      var(--accent) ${GOLD_START_DEG - winDeg / 2}deg ${GOLD_START_DEG}deg,
-      var(--gold) ${GOLD_START_DEG}deg ${GOLD_END_DEG}deg,
-      var(--accent) ${GOLD_END_DEG}deg ${GOLD_END_DEG + winDeg / 2}deg,
-      var(--surface-2) ${GOLD_END_DEG + winDeg / 2}deg 360deg
-    )
-  `;
+  const winDeg = Math.max(0, Math.min(360, (chance / 100) * 360));
+  const winEnd = winDeg;
+  const loseColor = "var(--lose-zone)";
+  const winColor = "var(--accent)";
+  const goldColor = "var(--gold)";
+
+  let stops;
+  if (winEnd <= GOLD_START_DEG) {
+    stops = `
+      ${winColor} 0deg ${winEnd}deg,
+      ${loseColor} ${winEnd}deg ${GOLD_START_DEG}deg,
+      ${goldColor} ${GOLD_START_DEG}deg ${GOLD_END_DEG}deg,
+      ${loseColor} ${GOLD_END_DEG}deg 360deg
+    `;
+  } else if (winEnd <= GOLD_END_DEG) {
+    stops = `
+      ${winColor} 0deg ${GOLD_START_DEG}deg,
+      ${goldColor} ${GOLD_START_DEG}deg ${GOLD_END_DEG}deg,
+      ${loseColor} ${GOLD_END_DEG}deg 360deg
+    `;
+  } else {
+    stops = `
+      ${winColor} 0deg ${GOLD_START_DEG}deg,
+      ${goldColor} ${GOLD_START_DEG}deg ${GOLD_END_DEG}deg,
+      ${winColor} ${GOLD_END_DEG}deg ${winEnd}deg,
+      ${loseColor} ${winEnd}deg 360deg
+    `;
+  }
+
+  document.getElementById("wheel-ring").style.background = `conic-gradient(${stops})`;
 }
 
 function getNextX2Target(currentTarget) {
@@ -502,19 +522,21 @@ function renderUpgrader() {
 
 function spinOnce(targetGift, chance) {
   const wheelWrap = document.getElementById("wheel-wrap");
-  const wheelRing = document.getElementById("wheel-ring");
+  const wheelArrow = document.getElementById("wheel-arrow");
   const resEl = document.getElementById("upgrade-result");
   isSpinning = true;
   document.getElementById("upgrade-btn").disabled = true;
 
+  // Стрелка свободно крутится по всему кругу (0°–360°)
   const stopDeg = Math.random() * 360;
+  const winEndDeg = (chance / 100) * 360;
   const hitGold = stopDeg >= GOLD_START_DEG && stopDeg <= GOLD_END_DEG;
-  const distFromBottom = Math.min(Math.abs(stopDeg - 180), 360 - Math.abs(stopDeg - 180));
-  const winHalfDeg = (chance / 100) * 180;
-  const isWin = hitGold || distFromBottom <= winHalfDeg;
+  const isWin = hitGold || stopDeg <= winEndDeg;
 
-  ringRotation += 360 * 5 + (180 - stopDeg);
-  wheelRing.style.transform = `rotate(${ringRotation}deg)`;
+  const currentMod = ((arrowRotation % 360) + 360) % 360;
+  const delta = ((stopDeg - currentMod) + 360) % 360;
+  arrowRotation += 360 * 6 + delta;
+  wheelArrow.style.transform = `rotate(${arrowRotation}deg)`;
   wheelWrap.classList.toggle("gold-active", hitGold || autoChainActive);
 
   setTimeout(async () => {
@@ -587,7 +609,7 @@ function spinOnce(targetGift, chance) {
       resEl.textContent = `Цепь стоп! Забираешь последний трофей: ${prize.name}.`;
     } else {
       resEl.className = "upgrade-result lose";
-      resEl.textContent = "ПРОИГРЫШ! Стрелка прошла мимо зоны.";
+      resEl.textContent = "ПРОИГРЫШ! Стрелка остановилась в зоне проигрыша.";
     }
 
     lastWonGift = null;
@@ -601,7 +623,7 @@ function spinOnce(targetGift, chance) {
     isSpinning = false;
     renderGoldHud();
     renderApp();
-  }, 3250);
+  }, 3450);
 }
 
 async function runUpgrade() {
