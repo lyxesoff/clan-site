@@ -179,9 +179,44 @@ input:focus { border-color: var(--accent); }
 .hint-text { margin-top: 8px; font-size: 11px; color: var(--muted); text-align: center; }
 .target-price { margin-top: 10px; text-align: center; font-weight: 900; color: var(--star); font-size: 13px; letter-spacing: 0.6px; }
 
-/* WHEEL + FULL 360 POINTER + VISIBLE LOSE/WIN/GOLD ZONES */
-.wheel-card { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 11px; }
-.wheel-wrap { position: relative; width: 236px; height: 236px; display: flex; align-items: center; justify-content: center; }
+/* WHEEL + GOLD EDGE GLOW */
+.wheel-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  transition: box-shadow 0.25s ease, border-color 0.25s ease;
+}
+.wheel-card.gold-glow,
+.wheel-card.gold-glow .wheel-wrap {
+  border-color: var(--gold);
+  box-shadow:
+    0 0 28px rgba(255, 215, 0, 0.55),
+    inset 0 0 22px rgba(255, 215, 0, 0.35);
+}
+.wheel-card.gold-glow {
+  animation: edgeGoldPulse 0.7s ease-in-out infinite alternate;
+}
+@keyframes edgeGoldPulse {
+  from {
+    box-shadow: 0 0 18px rgba(255, 215, 0, 0.45), inset 0 0 12px rgba(255, 215, 0, 0.25);
+  }
+  to {
+    box-shadow: 0 0 42px rgba(255, 230, 109, 0.95), inset 0 0 28px rgba(255, 215, 0, 0.55);
+  }
+}
+
+.wheel-wrap {
+  position: relative;
+  width: 236px;
+  height: 236px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
 
 .wheel-ring {
   position: absolute; inset: 0; border-radius: 50%;
@@ -191,7 +226,6 @@ input:focus { border-color: var(--accent); }
     var(--lose-zone) 183deg 360deg
   );
   border: 2px solid var(--border-strong);
-  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.05);
 }
 .wheel-ring::after {
   content: "";
@@ -201,16 +235,11 @@ input:focus { border-color: var(--accent); }
   background: var(--surface);
   border: 1px solid var(--border-strong);
 }
-.wheel-wrap.gold-active .wheel-ring {
-  box-shadow: 0 0 34px rgba(255, 230, 109, 0.95), inset 0 0 18px rgba(255, 200, 0, 0.75);
-  animation: goldPulse 0.65s ease-in-out infinite alternate;
-}
-@keyframes goldPulse {
-  from { filter: brightness(1); }
-  to { filter: brightness(1.4); }
+.wheel-card.gold-glow .wheel-ring {
+  border-color: var(--gold);
+  box-shadow: 0 0 34px rgba(255, 230, 109, 0.9), inset 0 0 16px rgba(255, 215, 0, 0.65);
 }
 
-/* Стрелка вращается на все 360° вокруг центра */
 .wheel-arrow {
   position: absolute;
   inset: -4px;
@@ -236,7 +265,7 @@ input:focus { border-color: var(--accent); }
 .chance-val { font-size: 34px; font-weight: 900; color: var(--accent); line-height: 1; letter-spacing: -0.5px; }
 .chance-sub { font-size: 10px; font-weight: 800; color: var(--muted); margin-top: 5px; letter-spacing: 1.5px; }
 
-/* PRESET BUTTONS */
+/* PRESETS */
 .presets-row { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 6px; width: 100%; }
 .preset-label { font-size: 11px; color: var(--muted); font-weight: 700; margin-right: 2px; }
 .preset-btn {
@@ -271,21 +300,11 @@ input:focus { border-color: var(--accent); }
 }
 .btn-upgrade:hover:not(:disabled) { filter: brightness(1.08); }
 .btn-upgrade:disabled { opacity: 0.45; cursor: not-allowed; box-shadow: none; }
+
 .upgrade-result { min-height: 20px; font-weight: 800; font-size: 13px; text-align: center; }
 .upgrade-result.win { color: var(--win); }
 .upgrade-result.lose { color: var(--danger); }
-
-.gold-hud { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; }
-.gold-pill {
-  background: var(--bg);
-  border: 1px solid var(--border-strong);
-  color: #e8d27d;
-  padding: 4px 10px;
-  border-radius: 6px;
-  font-size: 11px;
-  font-weight: 800;
-  letter-spacing: 0.4px;
-}
+.upgrade-result.gold { color: var(--gold); text-shadow: 0 0 12px rgba(255, 215, 0, 0.65); }
 
 /* GRIDS */
 .panel-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 12px; }
@@ -307,6 +326,7 @@ input:focus { border-color: var(--accent); }
 .item-card img { width: 66px; height: 66px; object-fit: contain; }
 .item-name { font-size: 12px; font-weight: 700; }
 .item-price { font-size: 12px; color: var(--star); font-weight: 800; }
+.item-tier { font-size: 10px; color: var(--muted); font-weight: 700; }
 
 /* PROFILE & MODALS */
 .profile-card { max-width: 560px; margin: 0 auto; }
