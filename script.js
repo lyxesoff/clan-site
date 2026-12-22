@@ -1,42 +1,63 @@
 const USERS_KEY = "nft_upgrader_users";
 const SESSION_KEY = "nft_upgrader_current_user_id";
 
-let currentEditField = null; // 'username' | 'tgId'
+// Все подарки из папки fotki/ (от мишки до NFT)
+const GIFTS = [
+  { id: "teddy", name: "Teddy Bear", price: 15, file: "Teddy Bear.webp" },
+  { id: "heart", name: "Heart", price: 20, file: "Heart.webp" },
+  { id: "rose", name: "Rose", price: 25, file: "Rose.webp" },
+  { id: "cake", name: "Birthday Cake", price: 35, file: "Birthday Cake.webp" },
+  { id: "giftbox", name: "Gift Box", price: 45, file: "Gift Box.webp" },
+  { id: "flowers", name: "Flowers", price: 50, file: "Flowers.webp" },
+  { id: "choco", name: "Choco Almond", price: 65, file: "Choco Almond.webp" },
+  { id: "beef", name: "Spicy Beef", price: 80, file: "Spicy Beef.webp" },
+  { id: "trophy", name: "Trophy", price: 100, file: "Trophy.webp" },
+  { id: "totem", name: "Tribal Totem", price: 140, file: "Tribal Totem.webp" },
+  { id: "striker", name: "Striker", price: 180, file: "Striker.webp" },
+  { id: "qb", name: "Quarterback", price: 220, file: "Quarterback.webp" },
+  { id: "rocket", name: "Rocket", price: 280, file: "Rocket.webp" },
+  { id: "tongue", name: "Sharp Tongue", price: 350, file: "Sharp Tongue.webp" },
+  { id: "snoop", name: "SnoopDog", price: 450, file: "SnoopDog.webp" },
+  { id: "ice", name: "Ice Crystal", price: 600, file: "Ice Crystal.webp" },
+  { id: "diamond", name: "Diamond", price: 850, file: "Diamond.webp" },
+  { id: "signet", name: "Gem Signet", price: 1100, file: "Gem Signet.webp" },
+  { id: "watch", name: "Swiss Watch", price: 1500, file: "Swiss Watch.webp" },
+  { id: "locket", name: "Heart Locket", price: 2200, file: "Heart Locket.webp" },
+  { id: "peaks", name: "Twin Peaks", price: 2800, file: "Twin Peaks.webp" },
+  { id: "world", name: "Golden World Trophy", price: 3600, file: "Golden World Trophy.webp" },
+  { id: "durov", name: "Durov's Cap", price: 5000, file: "Durov's Cap.webp" }
+];
+
+const giftUrl = (file) => encodeURI(`fotki/${file}`);
+
+let currentEditField = null;
+let selectedInvIndex = null;
+let selectedTargetId = null;
+let arrowRotation = 0;
+let isSpinning = false;
 
 function getUsers() {
-  try {
-    return JSON.parse(localStorage.getItem(USERS_KEY)) || [];
-  } catch {
-    return [];
-  }
+  try { return JSON.parse(localStorage.getItem(USERS_KEY)) || []; } catch { return []; }
 }
-
-function saveUsers(users) {
-  localStorage.setItem(USERS_KEY, JSON.stringify(users));
-}
-
+function saveUsers(users) { localStorage.setItem(USERS_KEY, JSON.stringify(users)); }
 function getCurrentUser() {
   const id = localStorage.getItem(SESSION_KEY);
-  if (!id) return null;
   return getUsers().find(u => u.id === id) || null;
 }
-
-function showError(elId, msg) {
-  const el = document.getElementById(elId);
-  el.textContent = msg;
-  el.classList.remove("hidden");
+function updateCurrentUser(mutator) {
+  const users = getUsers();
+  const idx = users.findIndex(u => u.id === localStorage.getItem(SESSION_KEY));
+  if (idx === -1) return null;
+  mutator(users[idx], users, idx);
+  saveUsers(users);
+  return users[idx];
 }
 
-function hideError(elId) {
-  const el = document.getElementById(elId);
-  el.textContent = "";
-  el.classList.add("hidden");
-}
+function showError(id, msg) { const el = document.getElementById(id); el.textContent = msg; el.classList.remove("hidden"); }
+function hideError(id) { const el = document.getElementById(id); el.textContent = ""; el.classList.add("hidden"); }
+const normUser = (v) => v.trim().replace(/^@+/, "");
 
-function normalizeUsername(val) {
-  return val.trim().replace(/^@+/, "");
-}
-
+// AUTH
 function switchAuthTab(tab) {
   hideError("auth-error");
   const isLogin = tab === "login";
@@ -46,69 +67,38 @@ function switchAuthTab(tab) {
   document.getElementById("register-form").classList.toggle("hidden", isLogin);
 }
 
-// РЕГИСТРАЦИЯ
 function handleRegister(e) {
   e.preventDefault();
   hideError("auth-error");
-
-  const username = normalizeUsername(document.getElementById("reg-username").value);
+  const username = normUser(document.getElementById("reg-username").value);
   const tgId = document.getElementById("reg-tgid").value.trim();
   const password = document.getElementById("reg-password").value;
 
-  if (username.length < 3) {
-    return showError("auth-error", "Username должен быть минимум 3 символа.");
-  }
-  if (!/^\d{5,15}$/.test(tgId)) {
-    return showError("auth-error", "Telegram ID должен состоять только из цифр (5–15 символов).");
-  }
-  if (password.length < 4) {
-    return showError("auth-error", "Пароль минимум 4 символа.");
-  }
+  if (username.length < 3) return showError("auth-error", "Username минимум 3 символа.");
+  if (!/^\d{5,15}$/.test(tgId)) return showError("auth-error", "Telegram ID — только цифры.");
+  if (password.length < 4) return showError("auth-error", "Пароль минимум 4 символа.");
 
   const users = getUsers();
-  const lower = username.toLowerCase();
+  if (users.some(u => u.username.toLowerCase() === username.toLowerCase())) return showError("auth-error", "Такой Username уже занят.");
+  if (users.some(u => u.tgId === tgId)) return showError("auth-error", "Этот Telegram ID уже занят.");
 
-  if (users.some(u => u.username.toLowerCase() === lower)) {
-    return showError("auth-error", "Такой Username уже занят.");
-  }
-  if (users.some(u => u.tgId === tgId)) {
-    return showError("auth-error", "Этот Telegram ID уже зарегистрирован.");
-  }
-
-  const newUser = {
-    id: crypto.randomUUID ? crypto.randomUUID() : String(Date.now()),
-    username,
-    tgId,
-    password,
-    balance: 0
-  };
-
+  const newUser = { id: String(Date.now()), username, tgId, password, balance: 0, inventory: [] };
   users.push(newUser);
   saveUsers(users);
   localStorage.setItem(SESSION_KEY, newUser.id);
   renderApp();
 }
 
-// ВХОД (по username ИЛИ tgId + пароль)
 function handleLogin(e) {
   e.preventDefault();
   hideError("auth-error");
-
-  const rawId = document.getElementById("login-identifier").value.trim();
+  const raw = document.getElementById("login-identifier").value.trim();
   const password = document.getElementById("login-password").value;
-  const cleanUser = normalizeUsername(rawId).toLowerCase();
+  const clean = normUser(raw).toLowerCase();
 
-  const users = getUsers();
-  const user = users.find(
-    u => u.username.toLowerCase() === cleanUser || u.tgId === rawId
-  );
-
-  if (!user) {
-    return showError("auth-error", "Аккаунт с таким Username или Telegram ID не найден.");
-  }
-  if (user.password !== password) {
-    return showError("auth-error", "Неверный пароль.");
-  }
+  const user = getUsers().find(u => u.username.toLowerCase() === clean || u.tgId === raw);
+  if (!user) return showError("auth-error", "Аккаунт не найден.");
+  if (user.password !== password) return showError("auth-error", "Неверный пароль.");
 
   localStorage.setItem(SESSION_KEY, user.id);
   renderApp();
@@ -116,127 +106,266 @@ function handleLogin(e) {
 
 function logout() {
   localStorage.removeItem(SESSION_KEY);
-  document.getElementById("login-form").reset();
-  document.getElementById("register-form").reset();
+  selectedInvIndex = null;
+  selectedTargetId = null;
   renderApp();
 }
 
-// ВКЛАДКИ
+// NAV
 function switchPage(page) {
-  const isUpgrader = page === "upgrader";
-  document.getElementById("nav-upgrader").classList.toggle("active", isUpgrader);
-  document.getElementById("nav-profile").classList.toggle("active", !isUpgrader);
-  document.getElementById("page-upgrader").classList.toggle("hidden", !isUpgrader);
-  document.getElementById("page-profile").classList.toggle("hidden", isUpgrader);
+  ["upgrader", "shop", "profile"].forEach(p => {
+    document.getElementById(`nav-${p}`).classList.toggle("active", p === page);
+    document.getElementById(`page-${p}`).classList.toggle("hidden", p !== page);
+  });
 }
 
-// СМЕНА USERNAME / TG ID С ПОДТВЕРЖДЕНИЕМ ПАРОЛЯ
+// SHOP
+function renderShop() {
+  const grid = document.getElementById("shop-grid");
+  grid.innerHTML = GIFTS.map(g => `
+    <div class="item-card">
+      <img src="${giftUrl(g.file)}" alt="${g.name}" />
+      <div class="item-name">${g.name}</div>
+      <div class="item-price">★ ${g.price}</div>
+      <button class="btn-small" onclick="buyGift('${g.id}')">Купить</button>
+    </div>
+  `).join("");
+}
+
+function buyGift(giftId) {
+  const gift = GIFTS.find(g => g.id === giftId);
+  if (!gift) return;
+  const user = getCurrentUser();
+  if (!user) return;
+  if (user.balance < gift.price) return alert("Недостаточно звёзд ★");
+
+  updateCurrentUser(u => {
+    u.balance -= gift.price;
+    u.inventory = u.inventory || [];
+    u.inventory.push({ id: gift.id, name: gift.name, price: gift.price, file: gift.file });
+  });
+  renderApp();
+}
+
+// UPGRADER
+function getChance() {
+  const user = getCurrentUser();
+  if (!user || !selectedTargetId) return 0;
+  const target = GIFTS.find(g => g.id === selectedTargetId);
+  if (!target) return 0;
+
+  const invItem = selectedInvIndex !== null ? (user.inventory || [])[selectedInvIndex] : null;
+  const betStars = Math.max(0, Number(document.getElementById("bet-stars").value) || 0);
+  const totalInput = (invItem ? invItem.price : 0) + betStars;
+  if (totalInput <= 0) return 0;
+
+  const raw = (totalInput / target.price) * 80; // мягкий кап как в апгрейдерах
+  return Math.max(1, Math.min(80, Number(raw.toFixed(1))));
+}
+
+function updateChance() {
+  const chance = getChance();
+  const deg = (chance / 100) * 360;
+  document.getElementById("chance-text").textContent = `${chance}%`;
+  document.getElementById("wheel-ring").style.background =
+    `conic-gradient(var(--accent) 0deg ${deg}deg, var(--surface-2) ${deg}deg 360deg)`;
+  document.getElementById("upgrade-btn").disabled = isSpinning || chance <= 0;
+}
+
+function selectInventory(idx) {
+  selectedInvIndex = selectedInvIndex === idx ? null : idx;
+  renderUpgrader();
+}
+
+function clearSource() {
+  selectedInvIndex = null;
+  document.getElementById("bet-stars").value = 0;
+  renderUpgrader();
+}
+
+function selectTarget(id) {
+  selectedTargetId = id;
+  renderUpgrader();
+}
+
+function renderTargets() {
+  const q = (document.getElementById("target-search").value || "").trim().toLowerCase();
+  const list = GIFTS.filter(g => g.name.toLowerCase().includes(q));
+  document.getElementById("targets-grid").innerHTML = list.map(g => `
+    <div class="item-card ${selectedTargetId === g.id ? "selected" : ""}" onclick="selectTarget('${g.id}')">
+      <img src="${giftUrl(g.file)}" alt="${g.name}" />
+      <div class="item-name">${g.name}</div>
+      <div class="item-price">★ ${g.price}</div>
+    </div>
+  `).join("");
+}
+
+function renderUpgrader() {
+  const user = getCurrentUser();
+  if (!user) return;
+  const inv = user.inventory || [];
+
+  // Левый слот
+  const sourceSlot = document.getElementById("source-slot");
+  const invItem = selectedInvIndex !== null ? inv[selectedInvIndex] : null;
+  if (invItem) {
+    sourceSlot.classList.remove("empty");
+    sourceSlot.innerHTML = `<img src="${giftUrl(invItem.file)}" /><div>${invItem.name}</div><div class="item-price">★ ${invItem.price}</div>`;
+  } else {
+    sourceSlot.classList.add("empty");
+    sourceSlot.textContent = "Выберите в инвентаре";
+  }
+
+  // Правый слот
+  const targetSlot = document.getElementById("target-slot");
+  const target = GIFTS.find(g => g.id === selectedTargetId);
+  if (target) {
+    targetSlot.classList.remove("empty");
+    targetSlot.innerHTML = `<img src="${giftUrl(target.file)}" /><div>${target.name}</div>`;
+    document.getElementById("target-price").textContent = `Цена: ★ ${target.price}`;
+  } else {
+    targetSlot.classList.add("empty");
+    targetSlot.textContent = "Выберите справа снизу";
+    document.getElementById("target-price").textContent = "Цена: —";
+  }
+
+  // Инвентарь
+  document.getElementById("inv-count").textContent = `${inv.length} шт.`;
+  document.getElementById("inventory-grid").innerHTML = inv.length
+    ? inv.map((item, i) => `
+        <div class="item-card ${selectedInvIndex === i ? "selected" : ""}" onclick="selectInventory(${i})">
+          <img src="${giftUrl(item.file)}" alt="${item.name}" />
+          <div class="item-name">${item.name}</div>
+          <div class="item-price">★ ${item.price}</div>
+        </div>
+      `).join("")
+    : `<div class="muted">Пусто. Купите подарок в Магазине.</div>`;
+
+  renderTargets();
+  updateChance();
+}
+
+function runUpgrade() {
+  if (isSpinning) return;
+  const user = getCurrentUser();
+  const target = GIFTS.find(g => g.id === selectedTargetId);
+  if (!user || !target) return;
+
+  const betStars = Math.max(0, Number(document.getElementById("bet-stars").value) || 0);
+  const inv = user.inventory || [];
+  const hasItem = selectedInvIndex !== null && inv[selectedInvIndex];
+  if (betStars > user.balance) return alert("Недостаточно звёзд ★");
+  if (!hasItem && betStars <= 0) return;
+
+  const chance = getChance();
+  isSpinning = true;
+  document.getElementById("upgrade-btn").disabled = true;
+  const resEl = document.getElementById("upgrade-result");
+  resEl.className = "upgrade-result";
+  resEl.textContent = "Крутится...";
+
+  // Списываем ставку/предмет до спина
+  updateCurrentUser(u => {
+    u.balance -= betStars;
+    if (hasItem) u.inventory.splice(selectedInvIndex, 1);
+  });
+
+  const stopDeg = Math.random() * 360;
+  const winZoneEnd = (chance / 100) * 360;
+  const isWin = stopDeg <= winZoneEnd;
+
+  arrowRotation += 360 * 5 + stopDeg;
+  document.getElementById("wheel-arrow").style.transform = `rotate(${arrowRotation}deg)`;
+
+  setTimeout(() => {
+    if (isWin) {
+      updateCurrentUser(u => {
+        u.inventory = u.inventory || [];
+        u.inventory.push({ id: target.id, name: target.name, price: target.price, file: target.file });
+      });
+      resEl.className = "upgrade-result win";
+      resEl.textContent = `Выигрыш! ${target.name} добавлен в инвентарь.`;
+    } else {
+      resEl.className = "upgrade-result lose";
+      resEl.textContent = "Проигрыш! Стрелка прошла мимо зоны.";
+    }
+    selectedInvIndex = null;
+    document.getElementById("bet-stars").value = 0;
+    isSpinning = false;
+    renderApp();
+  }, 3250);
+}
+
+// PROFILE EDIT
 function openEditModal(field) {
   currentEditField = field;
   hideError("edit-error");
-
   const user = getCurrentUser();
   if (!user) return;
-
-  const title = document.getElementById("edit-modal-title");
+  document.getElementById("edit-confirm-pass").value = "";
   const input = document.getElementById("edit-new-value");
-  const passInput = document.getElementById("edit-confirm-pass");
-
-  passInput.value = "";
   if (field === "username") {
-    title.textContent = "Изменить Username";
-    input.placeholder = "Новый Username";
+    document.getElementById("edit-modal-title").textContent = "Изменить Username";
     input.value = user.username;
-    input.removeAttribute("inputmode");
   } else {
-    title.textContent = "Изменить Telegram ID";
-    input.placeholder = "Новый Telegram ID (цифры)";
+    document.getElementById("edit-modal-title").textContent = "Изменить Telegram ID";
     input.value = user.tgId;
-    input.setAttribute("inputmode", "numeric");
   }
-
   document.getElementById("edit-modal").classList.remove("hidden");
 }
-
-function closeEditModal() {
-  document.getElementById("edit-modal").classList.add("hidden");
-  currentEditField = null;
-}
+function closeEditModal() { document.getElementById("edit-modal").classList.add("hidden"); }
 
 function handleEditSubmit(e) {
   e.preventDefault();
   hideError("edit-error");
-
   const users = getUsers();
   const idx = users.findIndex(u => u.id === localStorage.getItem(SESSION_KEY));
   if (idx === -1) return;
-
   const user = users[idx];
-  const newValueRaw = document.getElementById("edit-new-value").value.trim();
-  const confirmPass = document.getElementById("edit-confirm-pass").value;
+  const val = document.getElementById("edit-new-value").value.trim();
+  const pass = document.getElementById("edit-confirm-pass").value;
 
-  if (confirmPass !== user.password) {
-    return showError("edit-error", "Неверный пароль от аккаунта.");
-  }
+  if (pass !== user.password) return showError("edit-error", "Неверный пароль.");
 
   if (currentEditField === "username") {
-    const newUsername = normalizeUsername(newValueRaw);
-    if (newUsername.length < 3) {
-      return showError("edit-error", "Username должен быть минимум 3 символа.");
-    }
-    const taken = users.some(
-      (u, i) => i !== idx && u.username.toLowerCase() === newUsername.toLowerCase()
-    );
-    if (taken) {
-      return showError("edit-error", "Такой Username уже занят.");
-    }
-    user.username = newUsername;
-  } else if (currentEditField === "tgId") {
-    if (!/^\d{5,15}$/.test(newValueRaw)) {
-      return showError("edit-error", "Telegram ID должен содержать только цифры (5–15 символов).");
-    }
-    const taken = users.some((u, i) => i !== idx && u.tgId === newValueRaw);
-    if (taken) {
-      return showError("edit-error", "Этот Telegram ID уже занят.");
-    }
-    user.tgId = newValueRaw;
+    const clean = normUser(val);
+    if (clean.length < 3) return showError("edit-error", "Минимум 3 символа.");
+    if (users.some((u, i) => i !== idx && u.username.toLowerCase() === clean.toLowerCase())) return showError("edit-error", "Username занят.");
+    user.username = clean;
+  } else {
+    if (!/^\d{5,15}$/.test(val)) return showError("edit-error", "Только цифры.");
+    if (users.some((u, i) => i !== idx && u.tgId === val)) return showError("edit-error", "Telegram ID занят.");
+    user.tgId = val;
   }
-
-  users[idx] = user;
   saveUsers(users);
   closeEditModal();
   renderApp();
 }
 
-// МОДАЛКА ПОПОЛНЕНИЯ
-function openTopupModal() {
-  document.getElementById("topup-modal").classList.remove("hidden");
+// TOPUP
+function openTopupModal() { document.getElementById("topup-modal").classList.remove("hidden"); }
+function closeTopupModal() { document.getElementById("topup-modal").classList.add("hidden"); }
+function addTestBalance(amount) {
+  updateCurrentUser(u => { u.balance = (u.balance || 0) + amount; });
+  closeTopupModal();
+  renderApp();
 }
 
-function closeTopupModal() {
-  document.getElementById("topup-modal").classList.add("hidden");
-}
-
-// РЕНДЕР
+// RENDER
 function renderApp() {
   const user = getCurrentUser();
-  const authScreen = document.getElementById("auth-screen");
-  const appScreen = document.getElementById("app-screen");
-
-  if (!user) {
-    authScreen.classList.remove("hidden");
-    appScreen.classList.add("hidden");
-    return;
-  }
-
-  authScreen.classList.add("hidden");
-  appScreen.classList.remove("hidden");
+  document.getElementById("auth-screen").classList.toggle("hidden", !!user);
+  document.getElementById("app-screen").classList.toggle("hidden", !user);
+  if (!user) return;
 
   document.getElementById("header-nick").textContent = "@" + user.username;
-  document.getElementById("header-balance").textContent = user.balance;
+  document.getElementById("header-balance").textContent = user.balance || 0;
   document.getElementById("profile-username").textContent = "@" + user.username;
   document.getElementById("profile-tgid").textContent = user.tgId;
-  document.getElementById("profile-balance").textContent = user.balance;
+  document.getElementById("profile-balance").textContent = user.balance || 0;
+
+  renderShop();
+  renderUpgrader();
 }
 
 renderApp();
