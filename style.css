@@ -178,52 +178,56 @@ input:focus { border-color: var(--accent); }
 .hint-text { margin-top: 8px; font-size: 11px; color: var(--muted); text-align: center; }
 .target-price { margin-top: 10px; text-align: center; font-weight: 900; color: var(--star); font-size: 13px; letter-spacing: 0.6px; }
 
-/* WHEEL + ARROW + NARROW GOLD CENTER */
+/* WHEEL + BOTTOM-UP ARROW + NARROW GOLD CENTER */
 .wheel-card { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 11px; }
-.wheel-wrap { position: relative; width: 224px; height: 224px; display: flex; align-items: center; justify-content: center; }
+.wheel-wrap { position: relative; width: 228px; height: 228px; display: flex; align-items: center; justify-content: center; }
+
 .wheel-ring {
   position: absolute; inset: 0; border-radius: 50%;
   background: conic-gradient(
-    var(--accent) 0deg 0deg,
     var(--surface-2) 0deg 177deg,
     var(--gold) 177deg 183deg,
     var(--surface-2) 183deg 360deg
   );
   border: 2px solid var(--border-strong);
-  transition: background 0.2s ease;
+  transition: transform 3.2s cubic-bezier(0.14, 0.85, 0.22, 1), box-shadow 0.2s ease;
 }
 .wheel-ring::after {
   content: "";
   position: absolute;
-  inset: 20px;
+  inset: 22px;
   border-radius: 50%;
   background: var(--surface);
   border: 1px solid var(--border);
 }
 .wheel-wrap.gold-active .wheel-ring {
-  box-shadow: 0 0 32px rgba(255, 215, 0, 0.9), inset 0 0 18px rgba(255, 200, 0, 0.65);
+  box-shadow: 0 0 34px rgba(255, 215, 0, 0.95), inset 0 0 18px rgba(255, 200, 0, 0.7);
   animation: goldPulse 0.7s ease-in-out infinite alternate;
 }
 @keyframes goldPulse {
   from { filter: brightness(1); }
-  to { filter: brightness(1.4); }
+  to { filter: brightness(1.42); }
 }
 
+/* Стрелка снизу, смотрит строго вверх (как на референсе) */
 .wheel-arrow {
-  position: absolute; inset: 0; z-index: 3;
-  transform: rotate(0deg);
-  transition: transform 3.2s cubic-bezier(0.14, 0.85, 0.22, 1);
+  position: absolute;
+  bottom: 8px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 4;
   pointer-events: none;
 }
 .arrow-needle {
-  position: absolute; top: 2px; left: 50%; transform: translateX(-50%);
-  width: 0; height: 0;
-  border-left: 8px solid transparent;
-  border-right: 8px solid transparent;
-  border-top: 21px solid #fff;
-  filter: drop-shadow(0 0 6px rgba(255, 255, 255, 0.85));
+  width: 0;
+  height: 0;
+  border-left: 10px solid transparent;
+  border-right: 10px solid transparent;
+  border-bottom: 24px solid var(--accent);
+  filter: drop-shadow(0 0 8px rgba(245, 184, 0, 0.9));
 }
-.wheel-center { position: relative; z-index: 4; text-align: center; }
+
+.wheel-center { position: relative; z-index: 3; text-align: center; }
 .chance-val { font-size: 34px; font-weight: 900; color: var(--accent); line-height: 1; letter-spacing: -0.5px; }
 .chance-sub { font-size: 10px; font-weight: 800; color: var(--muted); margin-top: 5px; letter-spacing: 1.5px; }
 
