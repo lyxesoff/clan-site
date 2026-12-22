@@ -7,6 +7,7 @@ const SUPABASE_URL = "https://vmvtbjfzdckeqlxszutq.supabase.co";
 const SUPABASE_ANON_KEY = "sb_publishable_fHvtt5FPQjzUyCEQu-0zUw_sw8SXuOz";
 
 const BUY_COOLDOWN_MS = 1200;
+const WITHDRAW_COOLDOWN_MS = 2 * 24 * 60 * 60 * 1000; // 2 дня
 
 // Золотая зона строго по центру снизу (177°–183°)
 const GOLD_CENTER_DEG = 180;
@@ -49,6 +50,7 @@ let arrowRotation = 0;
 let isSpinning = false;
 let isTopupSending = false;
 let isBuying = false;
+let isInvBusy = false;
 let isSyncing = false;
 let lastBuyAt = 0;
 let toastTimer = null;
@@ -60,18 +62,54 @@ let goldChain = 1;
 let lastWonGift = null;
 let autoChainActive = false;
 
+function normalizeInvItem(raw, idx = 0) {
+  const uid = raw?.uid || `item_${Date.now()}_${idx}_${Math.random().toString(36).slice(2, 7)}`;
+  const withdrawUntil = Number(raw?.withdrawUntil || raw?.withdraw_until || 0);
+  return {
+    uid,
+    id: raw?.id || "gift",
+    name: raw?.name || "Gift",
+    price: Number(raw?.price || 0),
+    tier: raw?.tier || "NFT",
+    file: raw?.file || "Heart.webp",
+    withdrawUntil
+  };
+}
+
+function normalizeInventory(list) {
+  if (!Array.isArray(list)) return [];
+  return list.map((item, i) => normalizeInvItem(item, i));
+}
+
+function isItemWithdrawn(item) {
+  return Number(item?.withdrawUntil || 0) > Date.now();
+}
+
+function formatCooldown(msLeft) {
+  const totalSec = Math.max(0, Math.floor(msLeft / 1000));
+  const days = Math.floor(totalSec / 86400);
+  const hours = Math.floor((totalSec % 86400) / 3600);
+  const mins = Math.floor((totalSec % 3600) / 60);
+  const secs = totalSec % 60;
+  const pad = (n) => String(n).padStart(2, "0");
+  return days > 0 ? `${days}д ${pad(hours)}:${pad(mins)}:${pad(secs)}` : `${pad(hours)}:${pad(mins)}:${pad(secs)}`;
+}
+
 function getUsers() {
   try { return JSON.parse(localStorage.getItem(USERS_KEY)) || []; } catch { return []; }
 }
 function saveUsers(users) { localStorage.setItem(USERS_KEY, JSON.stringify(users)); }
 function getCurrentUser() {
   const id = localStorage.getItem(SESSION_KEY);
-  return getUsers().find(u => u.id === id) || null;
+  const user = getUsers().find(u => u.id === id) || null;
+  if (user) user.inventory = normalizeInventory(user.inventory);
+  return user;
 }
 function updateCurrentUser(mutator) {
   const users = getUsers();
   const idx = users.findIndex(u => u.id === localStorage.getItem(SESSION_KEY));
   if (idx === -1) return null;
+  users[idx].inventory = normalizeInventory(users[idx].inventory);
   mutator(users[idx], users, idx);
   saveUsers(users);
   return users[idx];
@@ -98,7 +136,7 @@ function showToast(message, type = "error", duration = 2400) {
 }
 
 function setShopButtonsDisabled(disabled) {
-  document.querySelectorAll("#shop-grid button, #inventory-grid button").forEach((btn) => {
+  document.querySelectorAll("#shop-grid button, #inventory-grid button, .profile-inv-grid button").forEach((btn) => {
     btn.disabled = disabled;
   });
 }
@@ -118,13 +156,15 @@ function getSelectedInvSum(inv) {
 
 function cleanSelectedIndices(inv) {
   const len = Array.isArray(inv) ? inv.length : 0;
-  selectedInvIndices = selectedInvIndices.filter(i => Number.isInteger(i) && i >= 0 && i < len);
+  selectedInvIndices = selectedInvIndices.filter(
+    i => Number.isInteger(i) && i >= 0 && i < len && !isItemWithdrawn(inv[i])
+  );
 }
 
 // SUPABASE SYNC
 async function syncFromSupabase() {
   const user = getCurrentUser();
-  if (!user || isBuying || isSpinning || isSyncing) return;
+  if (!user || isBuying || isInvBusy || isSpinning || isSyncing) return;
   isSyncing = true;
 
   try {
@@ -138,7 +178,7 @@ async function syncFromSupabase() {
 
     const row = rows[0];
     const dbBalance = Number(row.balance ?? 0);
-    const dbInventory = Array.isArray(row.inventory) ? row.inventory : [];
+    const dbInventory = normalizeInventory(row.inventory);
     const dbDefuses = Number(row.defuse_kits ?? 0);
 
     updateCurrentUser(u => {
@@ -151,6 +191,7 @@ async function syncFromSupabase() {
     document.getElementById("header-balance").textContent = dbBalance;
     document.getElementById("profile-balance").textContent = dbBalance;
     renderInventoryPanel();
+    renderProfileInventory();
     updateChance();
   } catch {
     // игнорируем сетевые сбои
@@ -173,7 +214,7 @@ async function pushStateToSupabase(balance, inventory, defuseKits = defuseCount)
       }),
       body: JSON.stringify({
         balance,
-        inventory: inventory || [],
+        inventory: normalizeInventory(inventory),
         defuse_kits: defuseKits,
         updated_at: new Date().toISOString()
       })
@@ -251,6 +292,7 @@ function switchPage(page) {
     document.getElementById(`nav-${p}`).classList.toggle("active", p === page);
     document.getElementById(`page-${p}`).classList.toggle("hidden", p !== page);
   });
+  if (page === "profile") renderProfileInventory();
 }
 
 function hideTopGoldHud() {
@@ -270,6 +312,177 @@ function setCenterStatus(text, type = "") {
   if (!el) return;
   el.className = `upgrade-result ${type}`.trim();
   el.textContent = text;
+}
+
+// ИНВЕНТАРЬ В ПРОФИЛЕ: продать на баланс / вывести в ТГ с КД 2 дня
+function ensureProfileInventorySection() {
+  const profileCard = document.querySelector(".profile-card");
+  if (!profileCard || profileCard.querySelector(".profile-inv-section")) return;
+
+  const section = document.createElement("div");
+  section.className = "profile-inv-section";
+  section.innerHTML = `
+    <div class="profile-inv-head">
+      <h3>Инвентарь профиля</h3>
+      <span class="muted" id="profile-inv-count">0 шт.</span>
+    </div>
+    <div class="profile-inv-grid" id="profile-inv-grid"></div>
+  `;
+  const logoutBtn = profileCard.querySelector(".btn-danger");
+  if (logoutBtn) {
+    profileCard.insertBefore(section, logoutBtn);
+  } else {
+    profileCard.appendChild(section);
+  }
+}
+
+function renderProfileInventory() {
+  ensureProfileInventorySection();
+  const user = getCurrentUser();
+  const grid = document.getElementById("profile-inv-grid");
+  const countEl = document.getElementById("profile-inv-count");
+  if (!user || !grid) return;
+
+  const inv = normalizeInventory(user.inventory);
+  if (countEl) countEl.textContent = `${inv.length} шт.`;
+
+  if (!inv.length) {
+    grid.innerHTML = `<div class="muted">Инвентарь пуст.</div>`;
+    return;
+  }
+
+  const now = Date.now();
+  grid.innerHTML = inv.map((item, idx) => {
+    const left = Number(item.withdrawUntil || 0) - now;
+    const locked = left > 0;
+    return `
+      <div class="inv-card ${locked ? "withdrawn" : ""}" data-uid="${item.uid}">
+        ${locked ? `
+          <div class="inv-lock-overlay">
+            <div class="inv-lock-title">ВЫВЕДЕНО</div>
+            <div class="inv-lock-timer" data-until="${item.withdrawUntil}">${formatCooldown(left)}</div>
+          </div>
+        ` : ""}
+        <div class="inv-card-body">
+          <img src="${giftUrl(item.file)}" alt="${item.name}" />
+          <div class="item-name">${item.name}</div>
+          <div class="item-price">★ ${item.price}</div>
+          <div class="inv-actions">
+            <button type="button" class="btn-small ghost" ${locked || isInvBusy ? "disabled" : ""} onclick="sellInventoryItem(${idx})">Продать</button>
+            <button type="button" class="btn-small" ${locked || isInvBusy ? "disabled" : ""} onclick="withdrawInventoryItem(${idx})">Вывести</button>
+          </div>
+        </div>
+      </div>
+    `;
+  }).join("");
+}
+
+function tickProfileTimers() {
+  const timers = document.querySelectorAll(".inv-lock-timer");
+  if (!timers.length) return;
+  const now = Date.now();
+  let needRerender = false;
+  timers.forEach(el => {
+    const until = Number(el.dataset.until || 0);
+    const left = until - now;
+    if (left <= 0) {
+      needRerender = true;
+    } else {
+      el.textContent = formatCooldown(left);
+    }
+  });
+  if (needRerender) {
+    renderProfileInventory();
+    renderInventoryPanel();
+  }
+}
+
+async function sellInventoryItem(idx) {
+  if (isInvBusy || isSpinning) return;
+  const user = getCurrentUser();
+  if (!user) return;
+  const inv = normalizeInventory(user.inventory);
+  const item = inv[idx];
+  if (!item) return;
+  if (isItemWithdrawn(item)) {
+    return showToast("Предмет уже выведен (КД 2 дня)", "gold");
+  }
+
+  isInvBusy = true;
+  setShopButtonsDisabled(true);
+
+  try {
+    const nextInv = inv.filter((_, i) => i !== idx);
+    const nextBalance = Number(user.balance || 0) + Number(item.price || 0);
+
+    const saved = await pushStateToSupabase(nextBalance, nextInv, defuseCount);
+    if (!saved) {
+      return showToast("Ошибка продажи в базе", "error");
+    }
+
+    selectedInvIndices = [];
+    updateCurrentUser(u => {
+      u.balance = nextBalance;
+      u.inventory = nextInv;
+    });
+    showToast(`Продано: ${item.name} (+${item.price} ★)`, "success", 1800);
+    renderApp();
+  } finally {
+    isInvBusy = false;
+    setShopButtonsDisabled(false);
+  }
+}
+
+async function withdrawInventoryItem(idx) {
+  if (isInvBusy || isSpinning) return;
+  const user = getCurrentUser();
+  if (!user) return;
+  const inv = normalizeInventory(user.inventory);
+  const item = inv[idx];
+  if (!item) return;
+  if (isItemWithdrawn(item)) {
+    return showToast("Предмет уже выведен (КД 2 дня)", "gold");
+  }
+
+  isInvBusy = true;
+  setShopButtonsDisabled(true);
+
+  try {
+    const withdrawUntil = Date.now() + WITHDRAW_COOLDOWN_MS;
+    const nextInv = inv.map((it, i) => i === idx ? { ...it, withdrawUntil } : it);
+
+    try {
+      await fetch(`${BOT_API_URL}/withdraw-request`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          username: user.username,
+          tg_id: user.tgId,
+          item_id: item.id,
+          item_name: item.name,
+          price: item.price,
+          withdraw_until: withdrawUntil
+        })
+      });
+    } catch {
+      // игнорируем недоступность бота
+    }
+
+    const saved = await pushStateToSupabase(Number(user.balance || 0), nextInv, defuseCount);
+    if (!saved) {
+      return showToast("Ошибка сохранения вывода в базе", "error");
+    }
+
+    selectedInvIndices = [];
+    updateCurrentUser(u => {
+      u.inventory = nextInv;
+    });
+    showToast(`Выведено в ТГ: ${item.name} (КД 2 дня)`, "gold", 2200);
+    renderApp();
+  } finally {
+    isInvBusy = false;
+    setShopButtonsDisabled(false);
+  }
 }
 
 // ВКЛАДКИ ВНИЗУ АПГРЕЙДЕРА: [🎁 Инвентарь] и [🛒 Магазин]
@@ -302,7 +515,7 @@ function renderInventoryPanel() {
   ensureBottomTabs();
   const user = getCurrentUser();
   if (!user) return;
-  const inv = Array.isArray(user.inventory) ? user.inventory : [];
+  const inv = normalizeInventory(user.inventory);
   cleanSelectedIndices(inv);
 
   const grid = document.getElementById("inventory-grid");
@@ -322,14 +535,25 @@ function renderInventoryPanel() {
     return;
   }
 
+  const now = Date.now();
   grid.innerHTML = inv.length
-    ? inv.map((item, i) => `
-        <div class="item-card ${selectedInvIndices.includes(i) ? "selected" : ""}" onclick="selectInventory(${i})">
-          <img src="${giftUrl(item.file)}" alt="${item.name}" />
-          <div class="item-name">${item.name}</div>
-          <div class="item-price">★ ${item.price}</div>
-        </div>
-      `).join("")
+    ? inv.map((item, i) => {
+        const left = Number(item.withdrawUntil || 0) - now;
+        const locked = left > 0;
+        return `
+          <div class="item-card ${locked ? "withdrawn" : ""} ${selectedInvIndices.includes(i) ? "selected" : ""}" onclick="${locked ? "" : `selectInventory(${i})`}">
+            ${locked ? `
+              <div class="inv-lock-overlay">
+                <div class="inv-lock-title">ВЫВЕДЕНО</div>
+                <div class="inv-lock-timer" data-until="${item.withdrawUntil}">${formatCooldown(left)}</div>
+              </div>
+            ` : ""}
+            <img src="${giftUrl(item.file)}" alt="${item.name}" />
+            <div class="item-name">${item.name}</div>
+            <div class="item-price">★ ${item.price}</div>
+          </div>
+        `;
+      }).join("")
     : `<div class="muted">Пусто. Нажми «🛒 Магазин» или вкладку Магазин.</div>`;
 }
 
@@ -372,14 +596,14 @@ async function buyGift(giftId) {
     );
 
     let currentBalance = Number(user.balance || 0);
-    let currentInventory = Array.isArray(user.inventory) ? [...user.inventory] : [];
+    let currentInventory = normalizeInventory(user.inventory);
     let currentDefuses = defuseCount;
 
     if (res.ok) {
       const rows = await res.json();
       if (Array.isArray(rows) && rows.length > 0) {
         currentBalance = Number(rows[0].balance ?? currentBalance);
-        currentInventory = Array.isArray(rows[0].inventory) ? rows[0].inventory : currentInventory;
+        currentInventory = normalizeInventory(rows[0].inventory);
         currentDefuses = Number(rows[0].defuse_kits ?? currentDefuses);
       }
     }
@@ -392,7 +616,7 @@ async function buyGift(giftId) {
     const newBalance = currentBalance - gift.price;
     const newInventory = [
       ...currentInventory,
-      { id: gift.id, name: gift.name, price: gift.price, tier: gift.tier, file: gift.file }
+      normalizeInvItem({ id: gift.id, name: gift.name, price: gift.price, tier: gift.tier, file: gift.file }, currentInventory.length)
     ];
 
     const saved = await pushStateToSupabase(newBalance, newInventory, currentDefuses);
@@ -466,25 +690,39 @@ function getNextX2Target(currentTarget) {
   return higher[0] || GIFTS[GIFTS.length - 1];
 }
 
-// Подбор подарка под выбранный икс (x2 / x3 / x5 / x10)
+function findTargetForMultiplier(selectedSum, mult) {
+  const sorted = [...GIFTS].sort((a, b) => a.price - b.price);
+  const exactOrHigher = sorted.find(g => g.price >= selectedSum * mult);
+  if (exactOrHigher) return { target: exactOrHigher, fallback: false };
+
+  const strictlyHigher = sorted.find(g => g.price > selectedSum);
+  if (strictlyHigher) return { target: strictlyHigher, fallback: true };
+
+  return { target: null, fallback: false };
+}
+
 function applyMultiplier(mult) {
   if (isSpinning) return;
   const user = getCurrentUser();
-  const inv = user?.inventory || [];
+  const inv = normalizeInventory(user?.inventory);
   cleanSelectedIndices(inv);
   if (!selectedInvIndices.length) return showToast("Сначала выберите подарок в инвентаре", "error");
 
-  const betStars = getValidatedBetStars(user, true) || 0;
-  const totalInput = getSelectedInvSum(inv) + betStars;
-  const minTargetPrice = totalInput * mult;
+  const selectedSum = getSelectedInvSum(inv);
+  const { target, fallback } = findTargetForMultiplier(selectedSum, mult);
 
-  const sorted = [...GIFTS].sort((a, b) => a.price - b.price);
-  const target = sorted.find(g => g.price >= minTargetPrice) || sorted[sorted.length - 1];
+  if (!target) {
+    return showToast("Для этого предмета нет цели дороже в каталоге", "error");
+  }
 
-  activeMultiplier = activeMultiplier === mult ? null : mult;
-  selectedTargetId = activeMultiplier ? target.id : selectedTargetId;
+  activeMultiplier = mult;
+  selectedTargetId = target.id;
   highlightMultiplierButtons();
   renderUpgrader();
+
+  if (fallback) {
+    showToast(`Нет x${mult} — выбрана цель ${target.name} (★ ${target.price})`, "gold", 1800);
+  }
 }
 
 function highlightMultiplierButtons() {
@@ -499,23 +737,37 @@ function onInputChange() {
   updateChance();
 }
 
-// UPGRADER
-function getValidatedBetStars(user, hasItem) {
+function getValidatedBetStars(user, selectedSum, silent = true) {
   const raw = Math.floor(Number(document.getElementById("bet-stars").value) || 0);
   if (raw === 0) return 0;
-  if (!hasItem) return null;
-  if (raw < 10 || raw > (user.balance || 0)) return null;
+  if (!selectedInvIndices.length) {
+    if (!silent) showToast("Сначала выберите подарок в инвентаре", "error");
+    return null;
+  }
+  if (raw < selectedSum) {
+    if (!silent) showToast(`Доп. звёзды не меньше цены предмета (мин. ${selectedSum} ★)`, "error");
+    return null;
+  }
+  if (raw > Number(user.balance || 0)) {
+    if (!silent) showToast("Недостаточно звёзд ★ на балансе", "error");
+    return null;
+  }
   return raw;
 }
 
 function fillFullBalance() {
   const user = getCurrentUser();
   if (!user) return;
-  const inv = user.inventory || [];
+  const inv = normalizeInventory(user.inventory);
   cleanSelectedIndices(inv);
   if (!selectedInvIndices.length) return showToast("Сначала выберите подарок в инвентаре", "error");
-  if ((user.balance || 0) < 10) return showToast("Минимум для доплаты — 10 ★", "error");
-  document.getElementById("bet-stars").value = user.balance;
+
+  const selectedSum = getSelectedInvSum(inv);
+  const balance = Number(user.balance || 0);
+  if (balance < selectedSum) {
+    return showToast(`Нужно минимум ${selectedSum} ★ на балансе`, "error");
+  }
+  document.getElementById("bet-stars").value = balance;
   onInputChange();
 }
 
@@ -523,15 +775,17 @@ function getChance() {
   const user = getCurrentUser();
   if (!user || !selectedTargetId) return 0;
   const target = GIFTS.find(g => g.id === selectedTargetId);
-  const inv = user.inventory || [];
+  const inv = normalizeInventory(user.inventory);
   cleanSelectedIndices(inv);
   if (!target || !selectedInvIndices.length) return 0;
 
-  const betStars = getValidatedBetStars(user, true);
+  const selectedSum = getSelectedInvSum(inv);
+  if (target.price <= selectedSum) return 0;
+
+  const betStars = getValidatedBetStars(user, selectedSum, true);
   if (betStars === null) return 0;
 
-  const totalInput = getSelectedInvSum(inv) + betStars;
-  if (target.price <= 0) return 0;
+  const totalInput = selectedSum + betStars;
   const rawChance = (totalInput / target.price) * 100;
   return Math.max(1, Math.min(80, Number(rawChance.toFixed(1))));
 }
@@ -545,6 +799,11 @@ function updateChance() {
 
 function selectInventory(idx) {
   if (isSpinning || activeBottomTab !== "inventory") return;
+  const user = getCurrentUser();
+  const inv = normalizeInventory(user?.inventory);
+  if (isItemWithdrawn(inv[idx])) {
+    return showToast("Предмет выведен (КД 2 дня)", "gold");
+  }
   const pos = selectedInvIndices.indexOf(idx);
   if (pos === -1) {
     selectedInvIndices.push(idx);
@@ -567,6 +826,16 @@ function clearSource() {
 
 function selectTarget(id) {
   if (isSpinning) return;
+  const user = getCurrentUser();
+  const inv = normalizeInventory(user?.inventory);
+  cleanSelectedIndices(inv);
+  const selectedSum = getSelectedInvSum(inv);
+  const target = GIFTS.find(g => g.id === id);
+
+  if (target && selectedInvIndices.length && target.price <= selectedSum) {
+    return showToast(`Цель должна быть дороже ★ ${selectedSum}`, "error");
+  }
+
   selectedTargetId = id;
   activeMultiplier = null;
   highlightMultiplierButtons();
@@ -593,7 +862,7 @@ function renderUpgrader() {
 
   const user = getCurrentUser();
   if (!user) return;
-  const inv = user.inventory || [];
+  const inv = normalizeInventory(user.inventory);
   cleanSelectedIndices(inv);
 
   const sourceSlot = document.getElementById("source-slot");
@@ -652,7 +921,7 @@ function spinOnce(targetGift, chance) {
       goldHits += 1;
       if (goldHits % 2 === 0) defuseCount += 1;
       goldChain *= 2;
-      lastWonGift = { id: targetGift.id, name: targetGift.name, price: targetGift.price, tier: targetGift.tier, file: targetGift.file };
+      lastWonGift = normalizeInvItem({ id: targetGift.id, name: targetGift.name, price: targetGift.price, tier: targetGift.tier, file: targetGift.file });
       autoChainActive = true;
       setGoldGlow(true);
 
@@ -667,7 +936,7 @@ function spinOnce(targetGift, chance) {
     }
 
     if (isWin) {
-      lastWonGift = { id: targetGift.id, name: targetGift.name, price: targetGift.price, tier: targetGift.tier, file: targetGift.file };
+      lastWonGift = normalizeInvItem({ id: targetGift.id, name: targetGift.name, price: targetGift.price, tier: targetGift.tier, file: targetGift.file });
       if (autoChainActive) {
         const nextTarget = getNextX2Target(targetGift);
         selectedTargetId = nextTarget.id;
@@ -679,7 +948,7 @@ function spinOnce(targetGift, chance) {
       }
 
       const updated = updateCurrentUser(u => {
-        u.inventory = u.inventory || [];
+        u.inventory = normalizeInventory(u.inventory);
         u.inventory.push(lastWonGift);
       });
       if (updated) await pushStateToSupabase(updated.balance, updated.inventory, defuseCount);
@@ -705,7 +974,7 @@ function spinOnce(targetGift, chance) {
     if (lastWonGift) {
       const prize = lastWonGift;
       const updated = updateCurrentUser(u => {
-        u.inventory = u.inventory || [];
+        u.inventory = normalizeInventory(u.inventory);
         u.inventory.push(prize);
       });
       if (updated) await pushStateToSupabase(updated.balance, updated.inventory, defuseCount);
@@ -731,14 +1000,21 @@ async function runUpgrade() {
   if (isSpinning) return;
   const user = getCurrentUser();
   const target = GIFTS.find(g => g.id === selectedTargetId);
-  const inv = user?.inventory || [];
+  const inv = normalizeInventory(user?.inventory);
   cleanSelectedIndices(inv);
-  if (!user || !target || !selectedInvIndices.length) return;
+  if (!user || !selectedInvIndices.length) return showToast("Сначала выберите подарок в инвентаре", "error");
 
-  const betStars = getValidatedBetStars(user, true);
-  if (betStars === null) return showToast("Доп. звёзды: 0 или от 10 до баланса", "error");
+  const selectedSum = getSelectedInvSum(inv);
+  if (!target || target.price <= selectedSum) {
+    return showToast("Цель должна быть дороже выбранного предмета", "error");
+  }
+
+  const betStars = getValidatedBetStars(user, selectedSum, false);
+  if (betStars === null) return;
 
   const chance = getChance();
+  if (chance <= 0) return showToast("Некорректный шанс апгрейда", "error");
+
   const removeSet = new Set(selectedInvIndices);
   const nextInv = inv.filter((_, i) => !removeSet.has(i));
   const nextBalance = Number(user.balance || 0) - betStars;
@@ -867,8 +1143,10 @@ function renderApp() {
 
   renderShop();
   renderUpgrader();
+  renderProfileInventory();
   syncFromSupabase();
 }
 
 renderApp();
+setInterval(tickProfileTimers, 1000);
 setInterval(syncFromSupabase, 10000);
